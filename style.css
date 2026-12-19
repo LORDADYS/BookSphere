@@ -96,3 +96,49 @@ footer span { color: #c5a77a; padding: 0 5px; }
 .book-actions button:hover:not(:disabled) { background: rgba(197,167,122,.27); }
 .book-actions button:disabled { opacity: .42; cursor: not-allowed; }
 .book-actions button[hidden] { display: none; }
+
+
+/* Settings menu */
+.topbar-actions { display: flex; align-items: center; gap: 18px; pointer-events: auto; }
+.menu-toggle {
+  border: 1px solid rgba(197,167,122,.5); border-radius: 4px;
+  background: rgba(8,11,20,.58); color: #f3e9d8;
+  padding: 9px 12px; font: inherit; font-size: 11px; cursor: pointer;
+}
+.menu-toggle span { margin-left: 8px; color: #d9bd91; }
+.settings-menu {
+  position: absolute; z-index: 8; top: 78px; right: clamp(20px, 4vw, 58px);
+  width: min(330px, calc(100vw - 40px)); padding: 17px;
+  border: 1px solid rgba(197,167,122,.42); border-radius: 7px;
+  background: rgba(8,11,20,.97); color: #f4f1eb;
+  box-shadow: 0 14px 44px rgba(0,0,0,.38);
+}
+.settings-menu[hidden] { display: none; }
+.settings-menu-heading { color: #c5a77a; font-size: 9px; letter-spacing: .2em; margin-bottom: 12px; }
+.setting-row { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid rgba(157,167,187,.15); cursor: pointer; }
+.setting-row strong, .setting-row small { display: block; }
+.setting-row strong { font-size: 12px; font-weight: 550; }
+.setting-row small { margin-top: 4px; color: #9da7bb; font-size: 10px; }
+.setting-row input { width: 36px; height: 19px; accent-color: #c5a77a; cursor: pointer; flex: 0 0 auto; }
+.setting-row-locked { cursor: not-allowed; opacity: .58; }
+.setting-row-locked input { cursor: not-allowed; }
+.settings-note { margin: 9px 0 0; color: #8994aa; font-size: 10px; line-height: 1.5; }
+body.light-theme { background: radial-gradient(ellipse at 50% 52%, #eef1f7 0%, #dce2ed 48%, #cbd3e1 100%); color: #20283a; }
+body.light-theme .brand { color: #20283a; }
+body.light-theme .status { color: #566177; }
+body.light-theme .menu-toggle { background: rgba(255,255,255,.78); color: #263047; }
+body.light-theme .settings-menu { background: rgba(248,250,255,.98); color: #20283a; border-color: rgba(112,126,151,.42); }
+body.light-theme .setting-row { border-top-color: rgba(80,95,120,.16); }
+body.light-theme .setting-row small, body.light-theme .settings-note { color: #66728a; }
+body.light-theme footer { color: #69758b; }
+body.light-theme .help { color: #566177; }
+body.light-theme .book-count { color: #566177; }
+body.light-theme .book-count strong { color: #263047; }
+body.light-theme .book-actions { background: rgba(248,250,255,.97); border-color: rgba(112,126,151,.45); }
+body.light-theme .book-actions-status { color: #35415a; }
+body.light-theme .book-actions button { color: #263047; background: rgba(197,167,122,.18); }
+@media (max-width: 700px) {
+  .topbar-actions { gap: 10px; }
+  .status { display: none; }
+  .settings-menu { top: 68px; right: 20px; }
+}
