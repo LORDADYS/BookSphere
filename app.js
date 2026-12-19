@@ -53,6 +53,11 @@ const sharedBookMaterials = Array.from({ length: 6 }, (_, i) => new THREE.MeshSt
 }));
 const viewedIds = new Set();
 const allBookIds = Array.from({ length: 1000 }, (_, i) => `demo-book-${i + 1}`);
+// Shuffle the catalogue on every page load so IDs start in different slots each time.
+for (let i = allBookIds.length - 1; i > 0; i--) {
+  const j = Math.floor(Math.random() * (i + 1));
+  [allBookIds[i], allBookIds[j]] = [allBookIds[j], allBookIds[i]];
+}
 let replacementCursor = 0;
 let yaw = 0;
 let pitch = 0;
@@ -172,6 +177,7 @@ function getRingSpeed(sphereIndex, bandIndex) {
 sphereConfigs.forEach((config, sphereIndex) => {
   const group = new THREE.Group();
   group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), config.axis);
+  group.rotateY(Math.random() * Math.PI * 2);
   world.add(group);
   const sphere = { ...config, group };
   latitudeBands.forEach((latitude, bandIndex) => {
@@ -181,7 +187,7 @@ sphereConfigs.forEach((config, sphereIndex) => {
       latitude,
       count: countsBySphereAndBand[sphereIndex][bandIndex],
       speed: getRingSpeed(sphereIndex, bandIndex),
-      phase: config.phase + bandIndex * 0.37
+      phase: Math.random() * Math.PI * 2
     });
   });
   sphere.group.userData.spinSpeed = config.speed;
