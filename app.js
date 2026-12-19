@@ -54,6 +54,8 @@ let pitch = 0;
 let dragging = false;
 let lastX = 0;
 let lastY = 0;
+let downX = 0;
+let downY = 0;
 let previousViewYaw = 0;
 let toastTimer;
 
@@ -168,17 +170,27 @@ function handlePick(event) {
 }
 
 function replaceBookBehindViewer() {
-  const viewYaw = yaw;
-  const delta = Math.atan2(Math.sin(viewYaw - previousViewYaw), Math.cos(viewYaw - previousViewYaw));
-  if (Math.abs(delta) < 0.00001) return;
+  // Camera looks along -Z at yaw 0. The rear-facing meridian is therefore PI/2 - yaw.
+  const rearAzimuth = Math.PI / 2 - yaw;
+  const previousRearAzimuth = Math.PI / 2 - previousViewYaw;
+  const targetDelta = Math.atan2(
+    Math.sin(rearAzimuth - previousRearAzimuth),
+    Math.cos(rearAzimuth - previousRearAzimuth)
+  );
+  if (Math.abs(targetDelta) < 0.00001) return;
   for (const ring of rings) {
     for (const book of ring.books) {
       const angle = book.userData.angle + ring.group.rotation.y;
-      const relative = Math.atan2(Math.sin(angle - viewYaw), Math.cos(angle - viewYaw));
-      const before = Math.atan2(Math.sin(angle - previousViewYaw), Math.cos(angle - previousViewYaw));
-      if ((before > 0 && relative <= 0 && delta > 0) || (before < 0 && relative >= 0 && delta < 0)) {
-        const nextId = allBookIds[replacementCursor++ % allBookIds.length];
+      const currentRelative = Math.atan2(Math.sin(angle - rearAzimuth), Math.cos(angle - rearAzimuth));
+      const previousRelative = Math.atan2(Math.sin(angle - previousRearAzimuth), Math.cos(angle - previousRearAzimuth));
+      const crossed = (previousRelative > 0 && currentRelative <= 0 && targetDelta > 0) ||
+        (previousRelative < 0 && currentRelative >= 0 && targetDelta < 0);
+      if (crossed) {
         viewedIds.add(book.userData.bookId);
+        let nextId;
+        do {
+          nextId = allBookIds[replacementCursor++ % allBookIds.length];
+        } while (viewedIds.has(nextId) && replacementCursor < allBookIds.length * 2);
         book.userData.bookId = nextId;
         book.material.map?.dispose();
         book.material.map = makeCoverTexture(replacementCursor);
@@ -186,7 +198,7 @@ function replaceBookBehindViewer() {
       }
     }
   }
-  previousViewYaw = viewYaw;
+  previousViewYaw = yaw;
 }
 
 function updateCamera() {
@@ -197,8 +209,8 @@ function updateCamera() {
 
 function onPointerDown(event) {
   dragging = true;
-  lastX = event.clientX;
-  lastY = event.clientY;
+  lastX = downX = event.clientX;
+  lastY = downY = event.clientY;
   renderer.domElement.setPointerCapture?.(event.pointerId);
 }
 function onPointerMove(event) {
@@ -215,7 +227,7 @@ function onPointerMove(event) {
 function onPointerUp(event) {
   if (!dragging) return;
   dragging = false;
-  if (Math.hypot(event.clientX - lastX, event.clientY - lastY) < 5) handlePick(event);
+  if (Math.hypot(event.clientX - downX, event.clientY - downY) < 7) handlePick(event);
 }
 renderer.domElement.addEventListener("pointerdown", onPointerDown);
 renderer.domElement.addEventListener("pointermove", onPointerMove);
