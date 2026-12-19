@@ -7,6 +7,21 @@ const toast = document.querySelector("#toast");
 const countNode = document.querySelector("#book-count strong");
 const help = document.querySelector("#help");
 
+const menuToggle = document.querySelector("#menu-toggle");
+const settingsMenu = document.querySelector("#settings-menu");
+const themeToggle = document.querySelector("#theme-toggle");
+
+menuToggle.addEventListener("click", () => {
+  const isOpening = settingsMenu.hidden;
+  settingsMenu.hidden = !isOpening;
+  menuToggle.setAttribute("aria-expanded", String(isOpening));
+});
+
+themeToggle.addEventListener("change", () => {
+  document.body.classList.toggle("light-theme", themeToggle.checked);
+});
+
+
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x080b14, 0.012);
 const camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.1, 180);
