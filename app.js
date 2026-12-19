@@ -14,7 +14,7 @@ camera.position.set(0, 0, 0);
 camera.lookAt(0, 0, -1);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 mount.appendChild(renderer.domElement);
@@ -46,6 +46,11 @@ scene.add(stars);
 
 const rings = [];
 const clickable = [];
+const sphereGroups = [];
+const sharedBookGeometry = new THREE.PlaneGeometry(1.05, 1.48);
+const sharedBookMaterials = Array.from({ length: 6 }, (_, i) => new THREE.MeshStandardMaterial({
+  map: makeCoverTexture(i), roughness: 0.82, metalness: 0.02
+}));
 const viewedIds = new Set();
 const allBookIds = Array.from({ length: 1000 }, (_, i) => `demo-book-${i + 1}`);
 let replacementCursor = 0;
@@ -106,10 +111,7 @@ function makeCoverTexture(index) {
 }
 
 function createBook(id, ringIndex, angle, slotIndex) {
-  const material = new THREE.MeshStandardMaterial({
-    map: makeCoverTexture(slotIndex), roughness: 0.82, metalness: 0.02
-  });
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 1.48), material);
+  const mesh = new THREE.Mesh(sharedBookGeometry, sharedBookMaterials[slotIndex % sharedBookMaterials.length]);
   mesh.userData = { bookId: id, ringIndex, angle, slotIndex };
   mesh.position.set(
     Math.cos(angle) * rings[ringIndex].radius,
@@ -147,10 +149,10 @@ const sphereConfigs = [
   { radius: 16.5, axis: new THREE.Vector3(-0.38, 0.62, 0.69).normalize(), speed: 0.006, phase: 1.4 },
   { radius: 20.5, axis: new THREE.Vector3(0.35, -0.28, 0.89).normalize(), speed: -0.005, phase: 2.1 }
 ];
-// Ten latitude rings per sphere, with 250 evenly spaced cards on each shell.
-const latitudeBands = [-1.25, -0.95, -0.65, -0.35, -0.1, 0.1, 0.35, 0.65, 0.95, 1.25];
-const countsByBand = [10, 18, 24, 32, 41, 41, 32, 24, 18, 10];
-const ringSpeeds = [0.014, -0.019, 0.022, -0.016, 0.018, -0.021, 0.015, -0.018, 0.020, -0.013];
+// Twelve latitude rings per sphere. More cards are allocated toward the upper and lower caps.
+const latitudeBands = [-1.42, -1.2, -0.98, -0.72, -0.42, -0.14, 0.14, 0.42, 0.72, 0.98, 1.2, 1.42];
+const countsByBand = [14, 18, 20, 22, 26, 25, 25, 26, 22, 20, 18, 14];
+const ringSpeeds = [0.014, -0.019, 0.022, -0.016, 0.018, -0.021, 0.015, -0.018, 0.020, -0.013, 0.017, -0.015];
 
 sphereConfigs.forEach((config, sphereIndex) => {
   const group = new THREE.Group();
@@ -212,9 +214,7 @@ function replaceBookBehindViewer() {
           nextId = allBookIds[replacementCursor++ % allBookIds.length];
         } while (viewedIds.has(nextId) && replacementCursor < allBookIds.length * 2);
         book.userData.bookId = nextId;
-        book.material.map?.dispose();
-        book.material.map = makeCoverTexture(replacementCursor);
-        book.material.needsUpdate = true;
+        book.material = sharedBookMaterials[replacementCursor % sharedBookMaterials.length];
       }
     }
   }
@@ -273,8 +273,7 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   for (const ring of rings) ring.group.rotation.y += ring.speed * dt;
-  const spinningSpheres = [...new Set(rings.map(ring => ring.sphereGroup))];
-  for (const sphere of spinningSpheres) sphere.rotation.y += sphere.userData.spinSpeed * dt;
+  for (const sphere of sphereGroups) sphere.rotation.y += sphere.userData.spinSpeed * dt;
   stars.rotation.y += dt * 0.002;
   renderer.render(scene, camera);
 }
