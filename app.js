@@ -260,6 +260,10 @@ function createWorkInfoTexture(work) {
   canvas.width = 512;
   canvas.height = 720;
   const ctx = canvas.getContext("2d");
+  // This texture is applied after the card turns around its local Y axis.
+  // Draw the reverse-side artwork mirrored so it reads normally to the viewer.
+  ctx.translate(canvas.width, 0);
+  ctx.scale(-1, 1);
   const gradient = ctx.createLinearGradient(0, 0, 512, 720);
   gradient.addColorStop(0, "#26374b");
   gradient.addColorStop(1, "#101827");
@@ -411,12 +415,7 @@ function flipSelectedBook() {
     else {
       book.quaternion.copy(flipQuaternion);
       const texture = createWorkInfoTexture(selectedWork);
-      // The viewer sees the reverse face after a 180° turn around local Y.
-      // Mirror the back-face UVs so text reads normally from the camera.
-      texture.wrapS = THREE.RepeatWrapping;
-      texture.repeat.x = -1;
-      texture.offset.x = 1;
-      texture.needsUpdate = true;
+      // The canvas artwork is pre-mirrored; the card's 180° turn makes it readable.
       book.material.map = texture;
       book.material.needsUpdate = true;
       setActionStage("revealed", "Это демонстрационные данные: каталог Author.Today ещё не подключён");
