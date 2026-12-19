@@ -47,7 +47,7 @@ scene.add(stars);
 const rings = [];
 const clickable = [];
 const viewedIds = new Set();
-const allBookIds = Array.from({ length: 180 }, (_, i) => `demo-book-${i + 1}`);
+const allBookIds = Array.from({ length: 500 }, (_, i) => `demo-book-${i + 1}`);
 let replacementCursor = 0;
 let yaw = 0;
 let pitch = 0;
@@ -122,34 +122,52 @@ function createBook(id, ringIndex, angle, slotIndex) {
   rings[ringIndex].books.push(mesh);
 }
 
-function createRing({ radius, height, count, speed, phase }) {
+function createRing({ sphere, sphereRadius, latitude, count, speed, phase }) {
+  const height = Math.sin(latitude) * sphereRadius;
+  const radius = Math.cos(latitude) * sphereRadius;
   const ringGroup = new THREE.Group();
-  world.add(ringGroup);
+  sphere.group.add(ringGroup);
   const curve = new THREE.EllipseCurve(0, 0, radius, radius, 0, Math.PI * 2, false, 0);
   const points = curve.getPoints(160).map(p => new THREE.Vector3(p.x, height, p.y));
   const geometry = new THREE.BufferGeometry().setFromPoints(points);
   const line = new THREE.LineLoop(geometry, new THREE.LineBasicMaterial({
-    color: 0x9eacc8, transparent: true, opacity: 0.16
+    color: 0x9eacc8, transparent: true, opacity: 0.13
   }));
   ringGroup.add(line);
-  rings.push({ radius, height, speed, phase, books: [], group: ringGroup });
+  rings.push({ radius, height, speed, phase, books: [], group: ringGroup, sphereGroup: sphere.group });
   const index = rings.length - 1;
   for (let i = 0; i < count; i++) {
     createBook(allBookIds[(replacementCursor++) % allBookIds.length], index, phase + i * Math.PI * 2 / count, i);
   }
 }
 
-[
-  { radius: 10.5, height: 0, count: 18, speed: 0.055, phase: 0 },
-  { radius: 10.5, height: 3.1, count: 16, speed: -0.035, phase: 0.2 },
-  { radius: 10.5, height: -3.1, count: 16, speed: 0.045, phase: 0.5 },
-  { radius: 9.1, height: 5.7, count: 13, speed: -0.06, phase: 0.4 },
-  { radius: 9.1, height: -5.7, count: 13, speed: 0.03, phase: 0.8 },
-  { radius: 7.1, height: 7.7, count: 11, speed: 0.04, phase: 0.1 },
-  { radius: 7.1, height: -7.7, count: 11, speed: -0.05, phase: 0.6 },
-  { radius: 11.2, height: 1.55, count: 17, speed: -0.022, phase: 0.9 },
-  { radius: 11.2, height: -1.55, count: 17, speed: 0.025, phase: 0.3 }
-].forEach(createRing);
+const sphereConfigs = [
+  { radius: 8.5, axis: new THREE.Vector3(0.12, 1, 0.18).normalize(), speed: 0.010, phase: 0.0 },
+  { radius: 12.5, axis: new THREE.Vector3(0.82, 0.48, -0.31).normalize(), speed: -0.008, phase: 0.7 },
+  { radius: 16.5, axis: new THREE.Vector3(-0.38, 0.62, 0.69).normalize(), speed: 0.006, phase: 1.4 },
+  { radius: 20.5, axis: new THREE.Vector3(0.35, -0.28, 0.89).normalize(), speed: -0.005, phase: 2.1 }
+];
+const latitudeBands = [-0.92, -0.52, 0, 0.52, 0.92];
+const countsByBand = [10, 15, 18, 15, 10];
+const ringSpeeds = [0.018, -0.024, 0.014, -0.020, 0.016];
+
+sphereConfigs.forEach((config, sphereIndex) => {
+  const group = new THREE.Group();
+  group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), config.axis);
+  world.add(group);
+  const sphere = { ...config, group };
+  latitudeBands.forEach((latitude, bandIndex) => {
+    createRing({
+      sphere,
+      sphereRadius: config.radius,
+      latitude,
+      count: countsByBand[bandIndex],
+      speed: ringSpeeds[(bandIndex + sphereIndex) % ringSpeeds.length] * (sphereIndex % 2 ? -1 : 1),
+      phase: config.phase + bandIndex * 0.37
+    });
+  });
+  sphere.group.userData.spinSpeed = config.speed;
+});
 for (const book of clickable) viewedIds.add(book.userData.bookId);
 
 countNode.textContent = String(clickable.length);
@@ -254,6 +272,8 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   for (const ring of rings) ring.group.rotation.y += ring.speed * dt;
+  const spinningSpheres = [...new Set(rings.map(ring => ring.sphereGroup))];
+  for (const sphere of spinningSpheres) sphere.rotation.y += sphere.userData.spinSpeed * dt;
   stars.rotation.y += dt * 0.002;
   renderer.render(scene, camera);
 }
