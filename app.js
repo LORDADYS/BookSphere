@@ -47,7 +47,7 @@ scene.add(stars);
 const rings = [];
 const clickable = [];
 const viewedIds = new Set();
-const allBookIds = Array.from({ length: 500 }, (_, i) => `demo-book-${i + 1}`);
+const allBookIds = Array.from({ length: 1000 }, (_, i) => `demo-book-${i + 1}`);
 let replacementCursor = 0;
 let yaw = 0;
 let pitch = 0;
@@ -147,9 +147,10 @@ const sphereConfigs = [
   { radius: 16.5, axis: new THREE.Vector3(-0.38, 0.62, 0.69).normalize(), speed: 0.006, phase: 1.4 },
   { radius: 20.5, axis: new THREE.Vector3(0.35, -0.28, 0.89).normalize(), speed: -0.005, phase: 2.1 }
 ];
-const latitudeBands = [-0.92, -0.52, 0, 0.52, 0.92];
-const countsByBand = [10, 15, 18, 15, 10];
-const ringSpeeds = [0.018, -0.024, 0.014, -0.020, 0.016];
+// Ten latitude rings per sphere, with 250 evenly spaced cards on each shell.
+const latitudeBands = [-1.25, -0.95, -0.65, -0.35, -0.1, 0.1, 0.35, 0.65, 0.95, 1.25];
+const countsByBand = [10, 18, 24, 32, 41, 41, 32, 24, 18, 10];
+const ringSpeeds = [0.014, -0.019, 0.022, -0.016, 0.018, -0.021, 0.015, -0.018, 0.020, -0.013];
 
 sphereConfigs.forEach((config, sphereIndex) => {
   const group = new THREE.Group();
