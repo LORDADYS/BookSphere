@@ -149,13 +149,13 @@ const sphereConfigs = [
   { radius: 16.5, axis: new THREE.Vector3(-0.38, 0.62, 0.69).normalize(), speed: 0.006, phase: 1.4 },
   { radius: 20.5, axis: new THREE.Vector3(0.35, -0.28, 0.89).normalize(), speed: -0.005, phase: 2.1 }
 ];
-// Twelve latitude rings per sphere. Card counts scale with each orbit's circumference: outer spheres carry more books, while short polar rings carry fewer.
+// Twelve latitude rings per sphere. Polar rings are deliberately sparse: the nearest sphere has two reduced rings at each pole, and outer spheres have one. Freed cards are redistributed across less polar rings.
 const latitudeBands = [-1.42, -1.2, -0.98, -0.72, -0.42, -0.14, 0.14, 0.42, 0.72, 0.98, 1.2, 1.42];
 const countsBySphereAndBand = [
-  [10, 12, 15, 17, 19, 20, 20, 19, 17, 15, 12, 10],
-  [11, 14, 18, 21, 24, 26, 26, 24, 21, 18, 14, 11],
-  [12, 17, 21, 26, 29, 31, 31, 29, 26, 21, 17, 12],
-  [12, 19, 24, 30, 35, 37, 37, 35, 30, 24, 19, 12]
+  [4, 4, 16, 18, 21, 22, 22, 21, 18, 16, 4, 4],
+  [4, 14, 20, 23, 26, 28, 28, 26, 23, 20, 14, 4],
+  [5, 17, 23, 28, 32, 34, 34, 32, 28, 23, 17, 5],
+  [5, 19, 26, 33, 38, 40, 40, 38, 33, 26, 19, 5]
 ];
 const ringSpeeds = [0.014, -0.019, 0.022, -0.016, 0.018, -0.021, 0.015, -0.018, 0.020, -0.013, 0.017, -0.015];
 
