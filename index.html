@@ -23,8 +23,23 @@
         <span class="brand-mark">B</span>
         <span>BookSphere</span>
       </a>
-      <div class="status"><span class="status-dot"></span> ПРОТОТИП</div>
+      <div class="topbar-actions">
+        <div class="status"><span class="status-dot"></span> ПРОТОТИП</div>
+        <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="settings-menu">Меню <span aria-hidden="true">☰</span></button>
+      </div>
     </header>
+    <section class="settings-menu" id="settings-menu" aria-label="Настройки" hidden>
+      <div class="settings-menu-heading">НАСТРОЙКИ</div>
+      <label class="setting-row" for="theme-toggle">
+        <span><strong>Светлая тема</strong><small>Переключить оформление</small></span>
+        <input id="theme-toggle" type="checkbox" role="switch">
+      </label>
+      <div class="setting-row setting-row-locked">
+        <span><strong>Показывать произведения 18+</strong><small>Недоступно в этой версии</small></span>
+        <input type="checkbox" role="switch" aria-label="Произведения 18+ выключены" disabled>
+      </div>
+      <p class="settings-note">Произведения с возрастным ограничением остаются скрытыми.</p>
+    </section>
     <section class="intro" id="intro">
       <p class="eyebrow">ТВОЯ КНИЖНАЯ ВСЕЛЕННАЯ</p>
       <h1>Найди свою<br><span>следующую историю.</span></h1>
