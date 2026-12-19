@@ -157,11 +157,14 @@ const countsBySphereAndBand = [
   [5, 17, 23, 28, 32, 34, 34, 32, 28, 23, 17, 5],
   [5, 19, 26, 33, 38, 40, 40, 38, 33, 26, 19, 5]
 ];
-// Each orbit gets its own steady speed and direction. Polar orbits receive a modest boost.
+// Each orbit gets its own steady speed and direction. The tightest polar rings
+// need a much stronger boost because their small radius makes motion hard to see.
 function getRingSpeed(sphereIndex, bandIndex) {
   const pattern = [0.024, -0.029, 0.027, -0.032, 0.025, -0.030, 0.028, -0.026, 0.031, -0.027, 0.029, -0.025];
   const sphereOffset = [0, 0.003, -0.002, 0.004][sphereIndex];
-  const polarBoost = bandIndex < 2 || bandIndex > 9 ? 1.22 : 1;
+  const polarBoost = (bandIndex === 0 || bandIndex === 11) ? 3.2
+    : (bandIndex === 1 || bandIndex === 10) ? 2.4
+    : 1;
   const direction = (sphereIndex + bandIndex) % 2 === 0 ? 1 : -1;
   return direction * (Math.abs(pattern[(bandIndex + sphereIndex * 3) % pattern.length]) + sphereOffset) * polarBoost;
 }
