@@ -207,12 +207,14 @@ actionPanel.innerHTML = `
     <button type="button" id="choose-book-button">Выбрать</button>
     <button type="button" id="flip-book-button" hidden>Перевернуть</button>
     <button type="button" id="open-book-button" hidden disabled>Открыть книгу</button>
+    <button type="button" id="close-book-button" hidden>Закрыть</button>
   </div>`;
 document.querySelector("#app").appendChild(actionPanel);
 const actionStatus = actionPanel.querySelector("#book-actions-status");
 const chooseButton = actionPanel.querySelector("#choose-book-button");
 const flipButton = actionPanel.querySelector("#flip-book-button");
 const openButton = actionPanel.querySelector("#open-book-button");
+const closeButton = actionPanel.querySelector("#close-book-button");
 
 let selectedBook = null;
 let selectedRing = null;
@@ -225,6 +227,7 @@ function setActionStage(stage, message) {
   chooseButton.hidden = stage !== "selected";
   flipButton.hidden = stage !== "arrived";
   openButton.hidden = stage !== "revealed";
+  closeButton.hidden = stage !== "revealed";
 }
 
 function hideActionPanel() {
@@ -431,6 +434,16 @@ chooseButton.addEventListener("click", chooseSelectedBook);
 flipButton.addEventListener("click", flipSelectedBook);
 openButton.addEventListener("click", () => {
   if (selectedWork?.url) window.open(selectedWork.url, "_blank", "noopener,noreferrer");
+});
+
+closeButton.addEventListener("click", () => {
+  if (interactionBusy) return;
+  if (selectedBook) {
+    scene.remove(selectedBook);
+    selectedBook.material?.map?.dispose();
+    selectedBook.material?.dispose();
+  }
+  hideActionPanel();
 });
 
 function handlePick(event) {
