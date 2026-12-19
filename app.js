@@ -116,7 +116,8 @@ function makeCoverTexture(index) {
 }
 
 function createBook(id, ringIndex, angle, slotIndex) {
-  const mesh = new THREE.Mesh(sharedBookGeometry, sharedBookMaterials[slotIndex % sharedBookMaterials.length]);
+  const materialIndex = Math.floor(Math.random() * sharedBookMaterials.length);
+  const mesh = new THREE.Mesh(sharedBookGeometry, sharedBookMaterials[materialIndex]);
   mesh.userData = { bookId: id, ringIndex, angle, slotIndex };
   mesh.position.set(
     Math.cos(angle) * rings[ringIndex].radius,
@@ -235,7 +236,7 @@ function replaceBookBehindViewer() {
           nextId = allBookIds[replacementCursor++ % allBookIds.length];
         } while (viewedIds.has(nextId) && replacementCursor < allBookIds.length * 2);
         book.userData.bookId = nextId;
-        book.material = sharedBookMaterials[replacementCursor % sharedBookMaterials.length];
+        book.material = sharedBookMaterials[Math.floor(Math.random() * sharedBookMaterials.length)];
       }
     }
   }
