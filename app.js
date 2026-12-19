@@ -46,7 +46,6 @@ scene.add(stars);
 
 const rings = [];
 const clickable = [];
-const sphereGroups = [];
 const sharedBookGeometry = new THREE.PlaneGeometry(1.05, 1.48);
 const sharedBookMaterials = Array.from({ length: 6 }, (_, i) => new THREE.MeshStandardMaterial({
   map: makeCoverTexture(i), roughness: 0.82, metalness: 0.02
@@ -66,7 +65,6 @@ let lastX = 0;
 let lastY = 0;
 let downX = 0;
 let downY = 0;
-let previousViewYaw = 0;
 let toastTimer;
 
 function showToast(message) {
@@ -199,48 +197,231 @@ countNode.textContent = String(clickable.length);
 
 const raycaster = new THREE.Raycaster();
 const pointer = new THREE.Vector2();
-function handlePick(event) {
+const actionPanel = document.createElement("section");
+actionPanel.className = "book-actions";
+actionPanel.setAttribute("aria-live", "polite");
+actionPanel.innerHTML = `
+  <div class="book-actions-status" id="book-actions-status">Карточка выбрана</div>
+  <div class="book-actions-buttons">
+    <button type="button" id="choose-book-button">Выбрать</button>
+    <button type="button" id="flip-book-button" hidden>Перевернуть</button>
+    <button type="button" id="open-book-button" hidden disabled>Открыть книгу</button>
+  </div>`;
+document.querySelector("#app").appendChild(actionPanel);
+const actionStatus = actionPanel.querySelector("#book-actions-status");
+const chooseButton = actionPanel.querySelector("#choose-book-button");
+const flipButton = actionPanel.querySelector("#flip-book-button");
+const openButton = actionPanel.querySelector("#open-book-button");
+
+let selectedBook = null;
+let selectedRing = null;
+let selectedWork = null;
+let interactionBusy = false;
+
+function setActionStage(stage, message) {
+  actionPanel.classList.add("visible");
+  actionStatus.textContent = message;
+  chooseButton.hidden = stage !== "selected";
+  flipButton.hidden = stage !== "arrived";
+  openButton.hidden = stage !== "revealed";
+}
+
+function hideActionPanel() {
+  actionPanel.classList.remove("visible");
+  selectedBook = null;
+  selectedRing = null;
+  selectedWork = null;
+}
+
+function pickBook(event) {
+  if (interactionBusy || selectedBook) return;
   const rect = renderer.domElement.getBoundingClientRect();
   pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
   pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
   const hits = raycaster.intersectObjects(clickable, false);
   if (!hits.length) return;
-  const book = hits[0].object;
-  // Demo cards are placeholders until the permitted Author.Today catalogue source is connected.
-  showToast("Это демонстрационная карточка. Подключение книг Author.Today — следующий этап.");
-  book.scale.setScalar(1.06);
-  setTimeout(() => book.scale.setScalar(1), 180);
+  selectedBook = hits[0].object;
+  selectedRing = rings[selectedBook.userData.ringIndex];
+  setActionStage("selected", "Карточка готова к выбору");
 }
 
-function replaceBookBehindViewer() {
-  // Camera looks along -Z at yaw 0. The rear-facing meridian is therefore PI/2 - yaw.
-  const rearAzimuth = Math.PI / 2 - yaw;
-  const previousRearAzimuth = Math.PI / 2 - previousViewYaw;
-  const targetDelta = Math.atan2(
-    Math.sin(rearAzimuth - previousRearAzimuth),
-    Math.cos(rearAzimuth - previousRearAzimuth)
-  );
-  if (Math.abs(targetDelta) < 0.00001) return;
-  for (const ring of rings) {
-    for (const book of ring.books) {
-      const angle = book.userData.angle + ring.group.rotation.y;
-      const currentRelative = Math.atan2(Math.sin(angle - rearAzimuth), Math.cos(angle - rearAzimuth));
-      const previousRelative = Math.atan2(Math.sin(angle - previousRearAzimuth), Math.cos(angle - previousRearAzimuth));
-      const crossed = (previousRelative > 0 && currentRelative <= 0 && targetDelta > 0) ||
-        (previousRelative < 0 && currentRelative >= 0 && targetDelta < 0);
-      if (crossed) {
-        viewedIds.add(book.userData.bookId);
-        let nextId;
-        do {
-          nextId = allBookIds[replacementCursor++ % allBookIds.length];
-        } while (viewedIds.has(nextId) && replacementCursor < allBookIds.length * 2);
-        book.userData.bookId = nextId;
-        book.material = sharedBookMaterials[Math.floor(Math.random() * sharedBookMaterials.length)];
-      }
+function getNextDemoId() {
+  let nextId = allBookIds[replacementCursor++ % allBookIds.length];
+  let attempts = 0;
+  while (viewedIds.has(nextId) && attempts++ < allBookIds.length) {
+    nextId = allBookIds[replacementCursor++ % allBookIds.length];
+  }
+  viewedIds.add(nextId);
+  return nextId;
+}
+
+function createWorkInfoTexture(work) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 720;
+  const ctx = canvas.getContext("2d");
+  const gradient = ctx.createLinearGradient(0, 0, 512, 720);
+  gradient.addColorStop(0, "#26374b");
+  gradient.addColorStop(1, "#101827");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 512, 720);
+  ctx.strokeStyle = "rgba(225,205,170,.55)";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(25, 25, 462, 670);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#d9bd91";
+  ctx.font = "22px sans-serif";
+  ctx.fillText("BOOKSPHERE", 256, 105);
+  ctx.fillStyle = "#f4f1eb";
+  ctx.font = "bold 34px Georgia";
+  const title = work.title || "Название произведения";
+  wrapCanvasText(ctx, title, 256, 290, 410, 48);
+  ctx.fillStyle = "#c2cada";
+  ctx.font = "25px sans-serif";
+  wrapCanvasText(ctx, work.author || "Автор не указан", 256, 505, 410, 38);
+  ctx.fillStyle = "#9da7bb";
+  ctx.font = "18px sans-serif";
+  ctx.fillText("Демонстрационные данные", 256, 635);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
+  const words = String(text).split(/\s+/);
+  let line = "";
+  let lineY = y;
+  for (const word of words) {
+    const test = line ? line + " " + word : word;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      ctx.fillText(line, x, lineY);
+      line = word;
+      lineY += lineHeight;
+    } else line = test;
+  }
+  if (line) ctx.fillText(line, x, lineY);
+}
+
+// Replace this demo resolver with a documented, permitted Author.Today catalogue source.
+// It deliberately does not pretend that the full Author.Today catalogue is available.
+async function resolveRandomWork() {
+  await new Promise(resolve => setTimeout(resolve, 450));
+  return {
+    title: "Каталог Author.Today ещё не подключён",
+    author: "Демонстрационная карточка",
+    coverUrl: null,
+    url: null
+  };
+}
+
+function chooseSelectedBook() {
+  if (!selectedBook || interactionBusy) return;
+  interactionBusy = true;
+  chooseButton.disabled = true;
+  const book = selectedBook;
+  const ring = selectedRing;
+  const slot = book.userData.slotIndex;
+  const ringIndex = book.userData.ringIndex;
+
+  const worldPosition = new THREE.Vector3();
+  const worldQuaternion = new THREE.Quaternion();
+  const worldScale = new THREE.Vector3();
+  book.updateWorldMatrix(true, false);
+  book.getWorldPosition(worldPosition);
+  book.getWorldQuaternion(worldQuaternion);
+  book.getWorldScale(worldScale);
+
+  const bookIndex = ring.books.indexOf(book);
+  if (bookIndex !== -1) ring.books.splice(bookIndex, 1);
+  const clickableIndex = clickable.indexOf(book);
+  if (clickableIndex !== -1) clickable.splice(clickableIndex, 1);
+  ring.group.remove(book);
+
+  // A fresh card takes the exact same orbit slot while the selected card flies forward.
+  const replacement = getNextDemoId();
+  createBook(replacement, ringIndex, book.userData.angle, slot);
+  const newBook = ring.books[ring.books.length - 1];
+  newBook.userData.slotIndex = slot;
+
+  scene.add(book);
+  book.position.copy(worldPosition);
+  book.quaternion.copy(camera.quaternion);
+  book.scale.set(1.72, 1.72, 1.72);
+  book.material = book.material.clone();
+  book.material.side = THREE.DoubleSide;
+
+  setActionStage("flying", "Подбираем случайное произведение…");
+  const targetDirection = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+  const targetPosition = camera.position.clone().add(targetDirection.multiplyScalar(3.5));
+  const startPosition = book.position.clone();
+  const startQuaternion = book.quaternion.clone();
+  const startTime = performance.now();
+  const duration = 950;
+
+  const workPromise = resolveRandomWork();
+  function fly(now) {
+    const raw = Math.min(1, (now - startTime) / duration);
+    const t = 1 - Math.pow(1 - raw, 3);
+    book.position.lerpVectors(startPosition, targetPosition, t);
+    book.quaternion.slerpQuaternions(startQuaternion, camera.quaternion, t);
+    if (raw < 1) requestAnimationFrame(fly);
+    else {
+      book.position.copy(targetPosition);
+      setActionStage("arrived", "Карточка перед вами");
+      interactionBusy = false;
+      chooseButton.disabled = false;
     }
   }
-  previousViewYaw = yaw;
+  requestAnimationFrame(fly);
+
+  workPromise.then(work => {
+    selectedWork = work;
+    actionStatus.textContent = "Произведение подготовлено — переверните карточку";
+  });
+  selectedBook = book;
+  selectedRing = null;
+}
+
+function flipSelectedBook() {
+  if (!selectedBook || !selectedWork || interactionBusy) return;
+  interactionBusy = true;
+  flipButton.disabled = true;
+  const book = selectedBook;
+  const startQuaternion = book.quaternion.clone();
+  const flipQuaternion = startQuaternion.clone().multiply(
+    new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI)
+  );
+  const startTime = performance.now();
+  const duration = 700;
+  function flip(now) {
+    const raw = Math.min(1, (now - startTime) / duration);
+    const t = raw * raw * (3 - 2 * raw);
+    book.quaternion.slerpQuaternions(startQuaternion, flipQuaternion, t);
+    if (raw < 1) requestAnimationFrame(flip);
+    else {
+      book.quaternion.copy(flipQuaternion);
+      const texture = createWorkInfoTexture(selectedWork);
+      book.material.map?.dispose();
+      book.material.map = texture;
+      book.material.needsUpdate = true;
+      setActionStage("revealed", "Это демонстрационные данные: каталог Author.Today ещё не подключён");
+      openButton.disabled = !selectedWork.url;
+      openButton.title = selectedWork.url ? "Открыть произведение на Author.Today" : "Ссылка появится после подключения каталога";
+      interactionBusy = false;
+    }
+  }
+  requestAnimationFrame(flip);
+}
+
+chooseButton.addEventListener("click", chooseSelectedBook);
+flipButton.addEventListener("click", flipSelectedBook);
+openButton.addEventListener("click", () => {
+  if (selectedWork?.url) window.open(selectedWork.url, "_blank", "noopener,noreferrer");
+});
+
+function handlePick(event) {
+  pickBook(event);
 }
 
 function updateCamera() {
@@ -264,7 +445,6 @@ function onPointerMove(event) {
   yaw -= dx * 0.0045;
   pitch = THREE.MathUtils.clamp(pitch - dy * 0.004, -1.35, 1.35);
   updateCamera();
-  replaceBookBehindViewer();
 }
 function onPointerUp(event) {
   if (!dragging) return;
@@ -295,7 +475,6 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   for (const ring of rings) ring.group.rotation.y += ring.speed * dt;
-  for (const sphere of sphereGroups) sphere.rotation.y += sphere.userData.spinSpeed * dt;
   stars.rotation.y += dt * 0.002;
   renderer.render(scene, camera);
 }
