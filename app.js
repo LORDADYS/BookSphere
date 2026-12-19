@@ -58,6 +58,7 @@ for (let i = allBookIds.length - 1; i > 0; i--) {
   [allBookIds[i], allBookIds[j]] = [allBookIds[j], allBookIds[i]];
 }
 let replacementCursor = 0;
+let demoReplacementSerial = 1001;
 let yaw = 0;
 let pitch = 0;
 let dragging = false;
@@ -243,15 +244,13 @@ function pickBook(event) {
   if (!hits.length) return;
   selectedBook = hits[0].object;
   selectedRing = rings[selectedBook.userData.ringIndex];
+  selectedWork = null;
+  chooseButton.disabled = false;
   setActionStage("selected", "Карточка готова к выбору");
 }
 
 function getNextDemoId() {
-  let nextId = allBookIds[replacementCursor++ % allBookIds.length];
-  let attempts = 0;
-  while (viewedIds.has(nextId) && attempts++ < allBookIds.length) {
-    nextId = allBookIds[replacementCursor++ % allBookIds.length];
-  }
+  const nextId = `demo-book-${demoReplacementSerial++}`;
   viewedIds.add(nextId);
   return nextId;
 }
@@ -319,6 +318,9 @@ function chooseSelectedBook() {
   if (!selectedBook || interactionBusy) return;
   interactionBusy = true;
   chooseButton.disabled = true;
+  flipButton.disabled = true;
+  selectedWork = null;
+  let flightArrived = false;
   const book = selectedBook;
   const ring = selectedRing;
   const slot = book.userData.slotIndex;
@@ -368,7 +370,11 @@ function chooseSelectedBook() {
     if (raw < 1) requestAnimationFrame(fly);
     else {
       book.position.copy(targetPosition);
-      setActionStage("arrived", "Карточка перед вами");
+      flightArrived = true;
+      setActionStage("arrived", selectedWork
+        ? "Произведение подготовлено — переверните карточку"
+        : "Карточка перед вами — загружаем данные произведения");
+      flipButton.disabled = !selectedWork;
       interactionBusy = false;
       chooseButton.disabled = false;
     }
@@ -377,7 +383,10 @@ function chooseSelectedBook() {
 
   workPromise.then(work => {
     selectedWork = work;
-    actionStatus.textContent = "Произведение подготовлено — переверните карточку";
+    if (flightArrived) {
+      actionStatus.textContent = "Произведение подготовлено — переверните карточку";
+      flipButton.disabled = false;
+    }
   });
   selectedBook = book;
   selectedRing = null;
