@@ -115,7 +115,7 @@ function createBook(id, ringIndex, angle, slotIndex) {
     Math.sin(angle) * rings[ringIndex].radius
   );
   mesh.lookAt(0, 0, 0);
-  world.add(mesh);
+  rings[ringIndex].group.add(mesh);
   clickable.push(mesh);
   rings[ringIndex].books.push(mesh);
 }
