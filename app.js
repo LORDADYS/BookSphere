@@ -321,6 +321,49 @@ async function resolveRandomWork() {
   };
 }
 
+// Let the selected card clear its orbit slot before the replacement appears.
+function animateReplacementCard(book) {
+  book.material = book.material.clone();
+  book.material.transparent = true;
+  book.material.opacity = 0;
+  book.material.depthWrite = false;
+  book.scale.setScalar(0.001);
+
+  const delay = 520;
+  const duration = 820;
+  const startedAt = performance.now() + delay;
+
+  function reveal(now) {
+    if (!book.parent) {
+      book.material.dispose();
+      return;
+    }
+    if (now < startedAt) {
+      requestAnimationFrame(reveal);
+      return;
+    }
+
+    const progress = Math.min(1, (now - startedAt) / duration);
+    // A soft overshoot gives the card a small, deliberate "materialising" pop.
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const pop = progress < 1
+      ? 1 + Math.sin(progress * Math.PI) * 0.16
+      : 1;
+    const scale = Math.max(0.001, eased * pop);
+    book.scale.setScalar(scale);
+    book.material.opacity = eased;
+
+    if (progress < 1) requestAnimationFrame(reveal);
+    else {
+      book.scale.setScalar(1);
+      book.material.opacity = 1;
+      book.material.depthWrite = true;
+    }
+  }
+
+  requestAnimationFrame(reveal);
+}
+
 function chooseSelectedBook() {
   if (!selectedBook || interactionBusy) return;
   interactionBusy = true;
@@ -352,6 +395,7 @@ function chooseSelectedBook() {
   createBook(replacement, ringIndex, book.userData.angle, slot);
   const newBook = ring.books[ring.books.length - 1];
   newBook.userData.slotIndex = slot;
+  animateReplacementCard(newBook);
 
   scene.add(book);
   book.position.copy(worldPosition);
