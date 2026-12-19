@@ -114,10 +114,12 @@ function makeCoverTexture(index) {
   return texture;
 }
 
+const mistColors = [0x426078, 0x855c70, 0x607e65, 0x98764c, 0x687d9c, 0x956d59];
+
 function createBook(id, ringIndex, angle, slotIndex) {
   const materialIndex = Math.floor(Math.random() * sharedBookMaterials.length);
   const mesh = new THREE.Mesh(sharedBookGeometry, sharedBookMaterials[materialIndex]);
-  mesh.userData = { bookId: id, ringIndex, angle, slotIndex };
+  mesh.userData = { bookId: id, ringIndex, angle, slotIndex, mistColor: mistColors[materialIndex] };
   mesh.position.set(
     Math.cos(angle) * rings[ringIndex].radius,
     rings[ringIndex].height,
@@ -352,6 +354,10 @@ function animateReplacementCard(book) {
     const scale = Math.max(0.001, eased * pop);
     book.scale.setScalar(scale);
     book.material.opacity = eased;
+    if (!book.userData.mistStarted && progress > 0.02) {
+      book.userData.mistStarted = true;
+      animateCardMist(book);
+    }
 
     if (progress < 1) requestAnimationFrame(reveal);
     else {
@@ -362,6 +368,61 @@ function animateReplacementCard(book) {
   }
 
   requestAnimationFrame(reveal);
+}
+
+function animateCardMist(book) {
+  const particleCount = 42;
+  const positions = new Float32Array(particleCount * 3);
+  const velocities = [];
+  for (let i = 0; i < particleCount; i++) {
+    positions[i * 3] = (Math.random() - 0.5) * 0.48;
+    positions[i * 3 + 1] = (Math.random() - 0.5) * 0.62;
+    positions[i * 3 + 2] = (Math.random() - 0.5) * 0.12;
+    velocities.push({
+      x: (Math.random() - 0.5) * 0.72,
+      y: 0.22 + Math.random() * 0.62,
+      z: (Math.random() - 0.5) * 0.42
+    });
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  const material = new THREE.PointsMaterial({
+    color: book.userData.mistColor || 0x687d9c,
+    size: 0.22,
+    transparent: true,
+    opacity: 0.52,
+    depthWrite: false,
+    sizeAttenuation: true,
+    blending: THREE.AdditiveBlending
+  });
+  const mist = new THREE.Points(geometry, material);
+  mist.position.copy(book.position);
+  book.parent.add(mist);
+
+  const startedAt = performance.now();
+  const duration = 1350;
+  function drift(now) {
+    if (!mist.parent) return;
+    const progress = Math.min(1, (now - startedAt) / duration);
+    const currentPositions = geometry.attributes.position.array;
+    for (let i = 0; i < particleCount; i++) {
+      const velocity = velocities[i];
+      currentPositions[i * 3] += velocity.x * 0.016;
+      currentPositions[i * 3 + 1] += velocity.y * 0.016;
+      currentPositions[i * 3 + 2] += velocity.z * 0.016;
+    }
+    geometry.attributes.position.needsUpdate = true;
+    material.opacity = 0.52 * (1 - progress) * (1 - progress);
+    material.size = 0.16 + progress * 0.15;
+    if (progress < 1) requestAnimationFrame(drift);
+    else {
+      mist.parent.remove(mist);
+      geometry.dispose();
+      material.dispose();
+    }
+  }
+  requestAnimationFrame(drift);
 }
 
 function chooseSelectedBook() {
