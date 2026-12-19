@@ -58,3 +58,5 @@ footer span { color: #c5a77a; padding: 0 5px; }
   .help { bottom: max(45px, env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
+.version { position: absolute; z-index: 2; left: 50%; bottom: max(9px, env(safe-area-inset-bottom)); transform: translateX(-50%); color: #566177; font-size: 8px; letter-spacing: .08em; font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; }
+@media (max-width: 700px) { .version { bottom: max(8px, env(safe-area-inset-bottom)); font-size: 7px; } }
