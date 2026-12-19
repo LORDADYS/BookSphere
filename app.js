@@ -411,6 +411,12 @@ function flipSelectedBook() {
     else {
       book.quaternion.copy(flipQuaternion);
       const texture = createWorkInfoTexture(selectedWork);
+      // The viewer sees the reverse face after a 180° turn around local Y.
+      // Mirror the back-face UVs so text reads normally from the camera.
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.repeat.x = -1;
+      texture.offset.x = 1;
+      texture.needsUpdate = true;
       book.material.map = texture;
       book.material.needsUpdate = true;
       setActionStage("revealed", "Это демонстрационные данные: каталог Author.Today ещё не подключён");
