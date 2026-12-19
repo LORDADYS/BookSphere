@@ -1,0 +1,253 @@
+import * as THREE from "three";
+
+const mount = document.querySelector("#scene");
+const intro = document.querySelector("#intro");
+const startButton = document.querySelector("#start-button");
+const toast = document.querySelector("#toast");
+const countNode = document.querySelector("#book-count strong");
+const help = document.querySelector("#help");
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x080b14, 0.012);
+const camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.1, 180);
+camera.position.set(0, 0, 0);
+camera.lookAt(0, 0, -1);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+mount.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0xffffff, 1.65));
+const glow = new THREE.PointLight(0xc5a77a, 22, 70);
+glow.position.set(-7, 9, 3);
+scene.add(glow);
+
+const world = new THREE.Group();
+scene.add(world);
+
+const starGeometry = new THREE.BufferGeometry();
+const starPositions = [];
+for (let i = 0; i < 900; i++) {
+  const v = new THREE.Vector3(
+    (Math.random() - 0.5) * 110,
+    (Math.random() - 0.5) * 85,
+    (Math.random() - 0.5) * 110
+  );
+  if (v.length() < 23) v.setLength(23 + Math.random() * 35);
+  starPositions.push(v.x, v.y, v.z);
+}
+starGeometry.setAttribute("position", new THREE.Float32BufferAttribute(starPositions, 3));
+const stars = new THREE.Points(starGeometry, new THREE.PointsMaterial({
+  color: 0x9eacc8, size: 0.075, transparent: true, opacity: 0.62, sizeAttenuation: true
+}));
+scene.add(stars);
+
+const rings = [];
+const clickable = [];
+const viewedIds = new Set();
+const allBookIds = Array.from({ length: 180 }, (_, i) => `demo-book-${i + 1}`);
+let replacementCursor = 0;
+let yaw = 0;
+let pitch = 0;
+let dragging = false;
+let lastX = 0;
+let lastY = 0;
+let previousViewYaw = 0;
+let toastTimer;
+
+function showToast(message) {
+  toast.textContent = message;
+  toast.classList.add("visible");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("visible"), 2600);
+}
+
+function makeCoverTexture(index) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 360;
+  const ctx = canvas.getContext("2d");
+  const palettes = [
+    ["#18283d", "#426078"], ["#33243a", "#855c70"], ["#25372f", "#607e65"],
+    ["#3d3025", "#98764c"], ["#202c42", "#687d9c"], ["#392b28", "#956d59"]
+  ];
+  const colors = palettes[index % palettes.length];
+  const gradient = ctx.createLinearGradient(0, 0, 256, 360);
+  gradient.addColorStop(0, colors[0]);
+  gradient.addColorStop(1, colors[1]);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 256, 360);
+  ctx.strokeStyle = "rgba(230,211,177,.28)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(14, 14, 228, 332);
+  ctx.strokeStyle = "rgba(230,211,177,.16)";
+  ctx.beginPath();
+  ctx.arc(128, 165, 73, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(128, 165, 57, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = "rgba(245,235,215,.9)";
+  ctx.font = "42px Georgia";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("?", 128, 165);
+  ctx.fillStyle = "rgba(245,235,215,.48)";
+  ctx.font = "10px sans-serif";
+  ctx.letterSpacing = "3px";
+  ctx.fillText("BOOKSPHERE", 128, 310);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+function createBook(id, ringIndex, angle, slotIndex) {
+  const material = new THREE.MeshStandardMaterial({
+    map: makeCoverTexture(slotIndex), roughness: 0.82, metalness: 0.02
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 1.48), material);
+  mesh.userData = { bookId: id, ringIndex, angle, slotIndex };
+  mesh.position.set(
+    Math.cos(angle) * rings[ringIndex].radius,
+    rings[ringIndex].height,
+    Math.sin(angle) * rings[ringIndex].radius
+  );
+  mesh.lookAt(0, 0, 0);
+  world.add(mesh);
+  clickable.push(mesh);
+  rings[ringIndex].books.push(mesh);
+}
+
+function createRing({ radius, height, count, speed, phase }) {
+  const ringGroup = new THREE.Group();
+  world.add(ringGroup);
+  const curve = new THREE.EllipseCurve(0, 0, radius, radius, 0, Math.PI * 2, false, 0);
+  const points = curve.getPoints(160).map(p => new THREE.Vector3(p.x, height, p.y));
+  const geometry = new THREE.BufferGeometry().setFromPoints(points);
+  const line = new THREE.LineLoop(geometry, new THREE.LineBasicMaterial({
+    color: 0x9eacc8, transparent: true, opacity: 0.16
+  }));
+  ringGroup.add(line);
+  rings.push({ radius, height, speed, phase, books: [], group: ringGroup });
+  const index = rings.length - 1;
+  for (let i = 0; i < count; i++) {
+    createBook(allBookIds[(replacementCursor++) % allBookIds.length], index, phase + i * Math.PI * 2 / count, i);
+  }
+}
+
+[
+  { radius: 10.5, height: 0, count: 18, speed: 0.055, phase: 0 },
+  { radius: 10.5, height: 3.1, count: 16, speed: -0.035, phase: 0.2 },
+  { radius: 10.5, height: -3.1, count: 16, speed: 0.045, phase: 0.5 },
+  { radius: 9.1, height: 5.7, count: 13, speed: -0.06, phase: 0.4 },
+  { radius: 9.1, height: -5.7, count: 13, speed: 0.03, phase: 0.8 },
+  { radius: 7.1, height: 7.7, count: 11, speed: 0.04, phase: 0.1 },
+  { radius: 7.1, height: -7.7, count: 11, speed: -0.05, phase: 0.6 },
+  { radius: 11.2, height: 1.55, count: 17, speed: -0.022, phase: 0.9 },
+  { radius: 11.2, height: -1.55, count: 17, speed: 0.025, phase: 0.3 }
+].forEach(createRing);
+
+countNode.textContent = String(clickable.length);
+
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+function handlePick(event) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(clickable, false);
+  if (!hits.length) return;
+  const book = hits[0].object;
+  // Demo cards are placeholders until the permitted Author.Today catalogue source is connected.
+  showToast("Это демонстрационная карточка. Подключение книг Author.Today — следующий этап.");
+  book.scale.setScalar(1.06);
+  setTimeout(() => book.scale.setScalar(1), 180);
+}
+
+function replaceBookBehindViewer() {
+  const viewYaw = yaw;
+  const delta = Math.atan2(Math.sin(viewYaw - previousViewYaw), Math.cos(viewYaw - previousViewYaw));
+  if (Math.abs(delta) < 0.00001) return;
+  for (const ring of rings) {
+    for (const book of ring.books) {
+      const angle = book.userData.angle + ring.group.rotation.y;
+      const relative = Math.atan2(Math.sin(angle - viewYaw), Math.cos(angle - viewYaw));
+      const before = Math.atan2(Math.sin(angle - previousViewYaw), Math.cos(angle - previousViewYaw));
+      if ((before > 0 && relative <= 0 && delta > 0) || (before < 0 && relative >= 0 && delta < 0)) {
+        const nextId = allBookIds[replacementCursor++ % allBookIds.length];
+        viewedIds.add(book.userData.bookId);
+        book.userData.bookId = nextId;
+        book.material.map?.dispose();
+        book.material.map = makeCoverTexture(replacementCursor);
+        book.material.needsUpdate = true;
+      }
+    }
+  }
+  previousViewYaw = viewYaw;
+}
+
+function updateCamera() {
+  camera.rotation.order = "YXZ";
+  camera.rotation.y = yaw;
+  camera.rotation.x = pitch;
+}
+
+function onPointerDown(event) {
+  dragging = true;
+  lastX = event.clientX;
+  lastY = event.clientY;
+  renderer.domElement.setPointerCapture?.(event.pointerId);
+}
+function onPointerMove(event) {
+  if (!dragging) return;
+  const dx = event.clientX - lastX;
+  const dy = event.clientY - lastY;
+  lastX = event.clientX;
+  lastY = event.clientY;
+  yaw -= dx * 0.0045;
+  pitch = THREE.MathUtils.clamp(pitch - dy * 0.004, -1.35, 1.35);
+  updateCamera();
+  replaceBookBehindViewer();
+}
+function onPointerUp(event) {
+  if (!dragging) return;
+  dragging = false;
+  if (Math.hypot(event.clientX - lastX, event.clientY - lastY) < 5) handlePick(event);
+}
+renderer.domElement.addEventListener("pointerdown", onPointerDown);
+renderer.domElement.addEventListener("pointermove", onPointerMove);
+renderer.domElement.addEventListener("pointerup", onPointerUp);
+renderer.domElement.addEventListener("pointercancel", () => { dragging = false; });
+
+startButton.addEventListener("click", () => {
+  intro.classList.add("hidden");
+  help.style.opacity = "1";
+  setTimeout(() => { intro.hidden = true; }, 650);
+});
+let introDismissed = false;
+renderer.domElement.addEventListener("pointerdown", () => {
+  if (!introDismissed) {
+    introDismissed = true;
+    intro.classList.add("hidden");
+    setTimeout(() => { intro.hidden = true; }, 650);
+  }
+}, { once: true });
+
+const clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  for (const ring of rings) ring.group.rotation.y += ring.speed * dt;
+  stars.rotation.y += dt * 0.002;
+  renderer.render(scene, camera);
+}
+animate();
+
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
