@@ -150,6 +150,7 @@ function createRing({ radius, height, count, speed, phase }) {
   { radius: 11.2, height: 1.55, count: 17, speed: -0.022, phase: 0.9 },
   { radius: 11.2, height: -1.55, count: 17, speed: 0.025, phase: 0.3 }
 ].forEach(createRing);
+for (const book of clickable) viewedIds.add(book.userData.bookId);
 
 countNode.textContent = String(clickable.length);
 
