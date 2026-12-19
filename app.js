@@ -411,7 +411,6 @@ function flipSelectedBook() {
     else {
       book.quaternion.copy(flipQuaternion);
       const texture = createWorkInfoTexture(selectedWork);
-      book.material.map?.dispose();
       book.material.map = texture;
       book.material.needsUpdate = true;
       setActionStage("revealed", "Это демонстрационные данные: каталог Author.Today ещё не подключён");
