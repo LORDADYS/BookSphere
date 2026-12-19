@@ -60,3 +60,39 @@ footer span { color: #c5a77a; padding: 0 5px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
 .version { position: absolute; z-index: 2; left: 50%; bottom: max(9px, env(safe-area-inset-bottom)); transform: translateX(-50%); color: #566177; font-size: 8px; letter-spacing: .08em; font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; }
 @media (max-width: 700px) { .version { bottom: max(8px, env(safe-area-inset-bottom)); font-size: 7px; } }
+
+
+/* Selection, approach, reveal and book-opening controls */
+.book-actions {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  bottom: max(105px, calc(env(safe-area-inset-bottom) + 82px));
+  transform: translate(-50%, 12px);
+  width: min(92vw, 390px);
+  padding: 14px 16px;
+  border: 1px solid rgba(197,167,122,.38);
+  border-radius: 7px;
+  background: rgba(8,11,20,.94);
+  box-shadow: 0 12px 42px rgba(0,0,0,.35);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .22s ease, transform .22s ease;
+  text-align: center;
+}
+.book-actions.visible { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.book-actions-status { color: #c9cddd; font-size: 12px; line-height: 1.5; margin-bottom: 11px; }
+.book-actions-buttons { display: flex; justify-content: center; gap: 9px; flex-wrap: wrap; }
+.book-actions button {
+  border: 1px solid rgba(210,184,142,.65);
+  border-radius: 4px;
+  background: rgba(197,167,122,.14);
+  color: #f3e9d8;
+  padding: 10px 15px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.book-actions button:hover:not(:disabled) { background: rgba(197,167,122,.27); }
+.book-actions button:disabled { opacity: .42; cursor: not-allowed; }
+.book-actions button[hidden] { display: none; }
