@@ -73,7 +73,22 @@ scene.add(stars);
 
 const rings = [];
 const clickable = [];
-const sharedBookGeometry = new THREE.PlaneGeometry(1.05, 1.48);
+function createRoundedCardGeometry(width = 1.05, height = 1.48, radius = 0.075) {
+  const shape = new THREE.Shape();
+  const x = -width / 2;
+  const y = -height / 2;
+  shape.moveTo(x + radius, y);
+  shape.lineTo(x + width - radius, y);
+  shape.quadraticCurveTo(x + width, y, x + width, y + radius);
+  shape.lineTo(x + width, y + height - radius);
+  shape.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+  shape.lineTo(x + radius, y + height);
+  shape.quadraticCurveTo(x, y + height, x, y + height - radius);
+  shape.lineTo(x, y + radius);
+  shape.quadraticCurveTo(x, y, x + radius, y);
+  return new THREE.ShapeGeometry(shape, 8);
+}
+const sharedBookGeometry = createRoundedCardGeometry();
 const sharedBookMaterials = Array.from({ length: 6 }, (_, i) => new THREE.MeshStandardMaterial({
   map: makeCoverTexture(i), roughness: 0.82, metalness: 0.02
 }));
@@ -100,41 +115,74 @@ function showToast(message) {
 
 function makeCoverTexture(index) {
   const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 360;
+  canvas.width = 768;
+  canvas.height = 1080;
   const ctx = canvas.getContext("2d");
   const palettes = [
     ["#18283d", "#426078"], ["#33243a", "#855c70"], ["#25372f", "#607e65"],
     ["#3d3025", "#98764c"], ["#202c42", "#687d9c"], ["#392b28", "#956d59"]
   ];
   const colors = palettes[index % palettes.length];
-  const gradient = ctx.createLinearGradient(0, 0, 256, 360);
+  const gradient = ctx.createLinearGradient(0, 0, 768, 1080);
   gradient.addColorStop(0, colors[0]);
   gradient.addColorStop(1, colors[1]);
   ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 256, 360);
+  ctx.fillRect(0, 0, 768, 1080);
   ctx.strokeStyle = "rgba(230,211,177,.28)";
   ctx.lineWidth = 2;
-  ctx.strokeRect(14, 14, 228, 332);
+  ctx.lineJoin = "round";
+  ctx.strokeRect(42, 42, 684, 996);
   ctx.strokeStyle = "rgba(230,211,177,.16)";
   ctx.beginPath();
-  ctx.arc(128, 165, 73, 0, Math.PI * 2);
+  ctx.arc(384, 495, 219, 0, Math.PI * 2);
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(128, 165, 57, 0, Math.PI * 2);
+  ctx.arc(384, 495, 171, 0, Math.PI * 2);
   ctx.stroke();
   ctx.fillStyle = "rgba(245,235,215,.9)";
-  ctx.font = "42px Georgia";
+  ctx.font = "600 126px Georgia";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("?", 128, 165);
+  ctx.fillText("?", 384, 495);
   ctx.fillStyle = "rgba(245,235,215,.48)";
-  ctx.font = "10px sans-serif";
-  ctx.letterSpacing = "3px";
-  ctx.fillText("BOOKSPHERE", 128, 310);
+  ctx.font = "600 30px sans-serif";
+  ctx.letterSpacing = "9px";
+  ctx.fillText("BOOKSPHERE", 384, 930);
+  drawFiligree(ctx, 384, 790, 0.72, "rgba(230,211,177,.34)");
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
   return texture;
+}
+
+function drawFiligree(ctx, x, y, scale = 1, color = "rgba(217,189,145,.48)") {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(-150, 0);
+  ctx.bezierCurveTo(-112, -2, -112, -42, -76, -42);
+  ctx.bezierCurveTo(-38, -42, -52, 24, -18, 18);
+  ctx.bezierCurveTo(-4, 16, -6, -12, 0, -16);
+  ctx.bezierCurveTo(6, -12, 4, 16, 18, 18);
+  ctx.bezierCurveTo(52, 24, 38, -42, 76, -42);
+  ctx.bezierCurveTo(112, -42, 112, -2, 150, 0);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-174, 0);
+  ctx.quadraticCurveTo(-198, -28, -214, 0);
+  ctx.quadraticCurveTo(-198, 28, -174, 0);
+  ctx.moveTo(174, 0);
+  ctx.quadraticCurveTo(198, -28, 214, 0);
+  ctx.quadraticCurveTo(198, 28, 174, 0);
+  ctx.stroke();
+  ctx.restore();
 }
 
 const mistColors = [0x426078, 0x855c70, 0x607e65, 0x98764c, 0x687d9c, 0x956d59];
@@ -283,46 +331,63 @@ function getNextDemoId() {
 
 function createWorkInfoTexture(work) {
   const canvas = document.createElement("canvas");
-  canvas.width = 512;
-  canvas.height = 720;
+  canvas.width = 1024;
+  canvas.height = 1440;
   const ctx = canvas.getContext("2d");
   // The reverse-side mesh is rotated toward the viewer, so draw text normally.
-  const gradient = ctx.createLinearGradient(0, 0, 512, 720);
+  const gradient = ctx.createLinearGradient(0, 0, 1024, 1440);
   gradient.addColorStop(0, "#26374b");
   gradient.addColorStop(1, "#101827");
   ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 512, 720);
-  ctx.strokeStyle = "rgba(225,205,170,.55)";
-  ctx.lineWidth = 4;
-  ctx.strokeRect(25, 25, 462, 670);
+  ctx.fillRect(0, 0, 1024, 1440);
+  ctx.strokeStyle = "rgba(225,205,170,.62)";
+  ctx.lineWidth = 5;
+  ctx.lineJoin = "round";
+  ctx.strokeRect(50, 50, 924, 1340);
   ctx.textAlign = "center";
 
-  ctx.fillStyle = "#d9bd91";
-  ctx.font = "22px sans-serif";
-  ctx.fillText("BOOKSPHERE", 256, 92);
+  ctx.fillStyle = "#e2c99f";
+  ctx.font = "600 38px sans-serif";
+  ctx.letterSpacing = "5px";
+  ctx.fillText("BOOKSPHERE", 512, 178);
+  drawFiligree(ctx, 512, 270, 1.05, "rgba(217,189,145,.56)");
 
-  ctx.fillStyle = "#f4f1eb";
-  ctx.font = "bold 32px Georgia";
-  wrapCanvasText(ctx, work.title || "Название произведения", 256, 205, 410, 42, 3);
+  ctx.fillStyle = "#fffaf0";
+  ctx.shadowColor = "rgba(0,0,0,.34)";
+  ctx.shadowBlur = 3;
+  ctx.font = "600 54px Georgia";
+  wrapCanvasText(ctx, work.title || "Название произведения", 512, 410, 820, 70, 3);
+  ctx.shadowBlur = 0;
+  drawFiligree(ctx, 512, 655, 0.78, "rgba(217,189,145,.42)");
 
-  ctx.fillStyle = "#d9bd91";
-  ctx.font = "20px sans-serif";
-  ctx.fillText("АВТОР", 256, 370);
-  ctx.fillStyle = "#c2cada";
-  ctx.font = "23px sans-serif";
-  wrapCanvasText(ctx, (work.authors || []).join(", ") || "Автор не указан", 256, 408, 410, 30, 2);
+  ctx.fillStyle = "#e2c99f";
+  ctx.font = "600 34px sans-serif";
+  ctx.letterSpacing = "4px";
+  ctx.fillText("АВТОР", 512, 760);
+  ctx.fillStyle = "#e1e6ef";
+  ctx.font = "500 42px sans-serif";
+  ctx.letterSpacing = "0px";
+  wrapCanvasText(ctx, (work.authors || []).join(", ") || "Автор не указан", 512, 820, 820, 52, 2);
 
   if (work.audioBook) {
-    ctx.fillStyle = "#d9bd91";
-    ctx.font = "20px sans-serif";
-    ctx.fillText("ЧТЕЦ", 256, 510);
-    ctx.fillStyle = "#c2cada";
-    ctx.font = "23px sans-serif";
-    wrapCanvasText(ctx, (work.narrators || []).join(", ") || "Не указан в данных Author.Today", 256, 548, 410, 30, 2);
+    drawFiligree(ctx, 512, 990, 0.58, "rgba(217,189,145,.34)");
+    ctx.fillStyle = "#e2c99f";
+    ctx.font = "600 34px sans-serif";
+    ctx.letterSpacing = "4px";
+    ctx.fillText("ЧТЕЦ", 512, 1080);
+    ctx.fillStyle = "#e1e6ef";
+    ctx.font = "500 42px sans-serif";
+    ctx.letterSpacing = "0px";
+    wrapCanvasText(ctx, (work.narrators || []).join(", ") || "Не указан в данных Author.Today", 512, 1140, 820, 52, 2);
   }
 
+  if (!work.audioBook) drawFiligree(ctx, 512, 1120, 0.62, "rgba(217,189,145,.34)");
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
   return texture;
 }
 
