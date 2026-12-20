@@ -324,32 +324,83 @@ function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
 async function requestCataloguePage(page) {
   const url = new URL("https://api.author.today/v1/catalog/search");
   url.searchParams.set("page", String(page));
+  // Author.Today's API uses "ps" for page size. Keep pageSize as a
+  // compatibility alias because some deployments/proxies accept it instead.
+  url.searchParams.set("ps", String(CATALOGUE_PAGE_SIZE));
   url.searchParams.set("pageSize", String(CATALOGUE_PAGE_SIZE));
-  const response = await fetch(url, {
-    headers: { Authorization: "Bearer guest", Accept: "application/json" },
-    mode: "cors",
-    cache: "no-store"
-  });
-  if (!response.ok) throw new Error(`Author.Today API ответил HTTP ${response.status}`);
-  return response.json();
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch(url, {
+      headers: { Authorization: "Bearer guest", Accept: "application/json" },
+      mode: "cors",
+      cache: "no-store",
+      signal: controller.signal
+    });
+    if (!response.ok) throw new Error(`Author.Today API ответил HTTP ${response.status}`);
+    return await response.json();
+  } catch (error) {
+    if (error.name === "AbortError") throw new Error("Author.Today не ответил за 12 секунд.");
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 function extractCatalogueItems(payload) {
   if (Array.isArray(payload)) return payload;
-  return payload?.searchResults || payload?.items || payload?.results || payload?.works || [];
+  if (!payload || typeof payload !== "object") return [];
+
+  // The API response shape has varied between versions. Check common
+  // wrappers, but never treat arbitrary object properties as book records.
+  const candidates = [
+    payload.searchResults, payload.items, payload.results, payload.works,
+    payload.data, payload.result, payload.catalog
+  ];
+  for (const candidate of candidates) {
+    if (Array.isArray(candidate)) return candidate;
+    if (candidate && typeof candidate === "object") {
+      const nested = extractCatalogueItems(candidate);
+      if (nested.length) return nested;
+    }
+  }
+  return [];
+}
+
+function isAgeRestricted(item) {
+  // Be conservative: any explicit adult/18+ marker excludes the work.
+  const flags = [
+    item.adultOnly, item.isAdultOnly, item.isAdult, item.adult,
+    item.containsAdultContent, item.is18Plus, item.ageRestricted
+  ];
+  if (flags.some(value => value === true || value === 1 || value === "true")) return true;
+
+  const labels = [item.ageLimit, item.ageRating, item.rating, item.restriction]
+    .filter(value => value !== undefined && value !== null)
+    .map(value => String(value).toLowerCase());
+  return labels.some(value => /(^|\\D)(18|21)(\\+|\\s|$)|adult|эрот|18\s*\+/.test(value));
 }
 
 function normalizeWork(item) {
-  const id = Number(item.id ?? item.workId);
-  if (!Number.isSafeInteger(id) || id <= 0 || item.adultOnly === true || item.isAdultOnly === true || item.isDraft === true) return null;
+  if (!item || typeof item !== "object" || isAgeRestricted(item)) return null;
+  const id = Number(item.id ?? item.workId ?? item.workID);
+  if (!Number.isSafeInteger(id) || id <= 0 || item.isDraft === true || item.draft === true) return null;
+
+  const authorList = Array.isArray(item.authors) ? item.authors : [];
   const authors = [
-    item.authorUserName,
-    item.coAuthorUserName,
-    ...(Array.isArray(item.authors) ? item.authors.map(author => author.userName || author.username || author.name) : [])
-  ].filter((value, index, all) => typeof value === "string" && value.trim() && all.indexOf(value) === index);
+    item.authorUserName, item.authorUsername, item.authorName,
+    item.coAuthorUserName, item.coAuthorUsername,
+    ...authorList.map(author => typeof author === "string"
+      ? author
+      : author?.userName || author?.username || author?.pseudonym || author?.name)
+  ].filter((value, index, all) =>
+    typeof value === "string" && value.trim() && all.indexOf(value) === index
+  );
+
   return {
     id,
-    title: String(item.title || "Без названия"),
+    title: String(item.title || item.name || "Без названия"),
     authors: authors.length ? authors : [item.authorFIO || "Автор не указан"],
     url: `https://author.today/work/${id}`
   };
@@ -359,20 +410,41 @@ async function loadCatalogue() {
   if (catalogueCache.length && Date.now() - catalogueLoadedAt < CATALOGUE_CACHE_MS) return catalogueCache;
   if (catalogueLoading) return catalogueLoading;
   catalogueLoading = (async () => {
+    // Try several pages if the first page is empty or contains only excluded
+    // entries. This avoids relying on a guessed maximum work ID.
     const firstPayload = await requestCataloguePage(1);
     const firstItems = extractCatalogueItems(firstPayload);
-    if (!firstItems.length) throw new Error("Каталог вернул пустой список произведений.");
-    const total = Number(firstPayload.totalCount ?? firstPayload.total ?? firstPayload.count ?? 0);
+    const total = Number(
+      firstPayload?.totalCount ?? firstPayload?.total ?? firstPayload?.count ??
+      firstPayload?.data?.totalCount ?? firstPayload?.data?.total ?? 0
+    );
     const pageCount = total > CATALOGUE_PAGE_SIZE
       ? Math.min(20, Math.ceil(total / CATALOGUE_PAGE_SIZE))
-      : 1;
-    const randomPage = 1 + Math.floor(Math.random() * pageCount);
-    const pages = randomPage === 1
-      ? [firstItems]
-      : [extractCatalogueItems(await requestCataloguePage(randomPage))];
+      : 4;
+    const pages = [firstItems];
+    if (pageCount > 1) {
+      const candidates = Array.from({ length: pageCount - 1 }, (_, i) => i + 2);
+      // Shuffle and inspect up to three additional pages to keep startup quick.
+      for (let i = candidates.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+      }
+      const extraPages = await Promise.all(
+        candidates.slice(0, Math.min(3, candidates.length)).map(async page => {
+          try { return extractCatalogueItems(await requestCataloguePage(page)); }
+          catch (error) { console.warn(`BookSphere: не удалось загрузить страницу каталога ${page}`, error); return []; }
+        })
+      );
+      pages.push(...extraPages);
+    }
+
     const normalized = pages.flat().map(normalizeWork).filter(Boolean);
     const unique = [...new Map(normalized.map(work => [work.id, work])).values()];
-    if (!unique.length) throw new Error("В каталоге не найдено доступных произведений без возрастного ограничения.");
+    if (!unique.length) {
+      throw new Error(firstItems.length
+        ? "В полученных страницах не нашлось произведений, которые можно показать."
+        : "Каталог вернул пустой или неизвестный формат ответа.");
+    }
     catalogueCache = unique;
     catalogueLoadedAt = Date.now();
     return catalogueCache;
