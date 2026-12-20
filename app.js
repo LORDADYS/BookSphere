@@ -345,11 +345,12 @@ function hideActionPanel() {
 
 function makeBackTexture(work) {
   const canvas = document.createElement("canvas");
-  // Render the unchanged 384×540 design at 3× resolution for sharper lettering.
-  canvas.width = 1152;
-  canvas.height = 1620;
+  // Use 4× on capable devices; fall back automatically when the GPU texture limit is lower.
+  const textureScale = Math.max(1, Math.min(4, Math.floor(renderer.capabilities.maxTextureSize / 540)));
+  canvas.width = 384 * textureScale;
+  canvas.height = 540 * textureScale;
   const ctx = canvas.getContext("2d");
-  ctx.scale(3, 3);
+  ctx.scale(textureScale, textureScale);
   const gradient = ctx.createLinearGradient(0, 0, 384, 540);
   gradient.addColorStop(0, "#26374b");
   gradient.addColorStop(1, "#101827");
