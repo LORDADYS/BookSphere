@@ -652,13 +652,9 @@ async function resolveRandomAudiobook() {
   const maxPageChecks = Math.min(lastPage, 16);
 
   while (triedPages.size < maxPageChecks) {
-    let page;
-    if (!triedPages.has(1)) page = 1;
-    else {
-      const available = [];
-      for (let n = 1; n <= lastPage; n++) if (!triedPages.has(n)) available.push(n);
-      page = available[Math.floor(Math.random() * available.length)];
-    }
+    const available = [];
+    for (let n = 1; n <= lastPage; n++) if (!triedPages.has(n)) available.push(n);
+    const page = available[Math.floor(Math.random() * available.length)];
     triedPages.add(page);
 
     let catalog;
