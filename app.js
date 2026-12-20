@@ -379,7 +379,7 @@ function isAgeRestricted(item) {
   const labels = [item.ageLimit, item.ageRating, item.rating, item.restriction]
     .filter(value => value !== undefined && value !== null)
     .map(value => String(value).toLowerCase());
-  return labels.some(value => /(^|\\D)(18|21)(\\+|\\s|$)|adult|эрот|18\s*\+/.test(value));
+  return labels.some(value => /(^|\D)(18|21)(\+|\\s|$)|adult|эрот|18\s*\+/.test(value));
 }
 
 function normalizeWork(item) {
