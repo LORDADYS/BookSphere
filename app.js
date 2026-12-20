@@ -116,9 +116,12 @@ function makeCoverTexture(index) {
   canvas.height = 450;
   const ctx = canvas.getContext("2d");
   const palettes = [
-    ["#142b55", "#6356a6", "#ffb86b"], ["#392052", "#b44e83", "#ffbd8a"],
-    ["#064b54", "#2d9b91", "#c4f1c8"], ["#56311f", "#c16c55", "#ffd18a"],
-    ["#173b68", "#3988b8", "#b9e5ff"], ["#4a244e", "#a34c9b", "#ffc1df"]
+    ["#26364b", "#53677d", "#aebdca"],
+    ["#403747", "#716477", "#c2b2bd"],
+    ["#304743", "#5e756c", "#b8c8bd"],
+    ["#51443d", "#827064", "#c9b9a6"],
+    ["#293e50", "#587286", "#b4c4ce"],
+    ["#443b4c", "#75677d", "#c2b6c7"]
   ];
   const [deep, bright, accent] = palettes[index % palettes.length];
   const gradient = ctx.createLinearGradient(0, 0, 320, 450);
@@ -129,7 +132,7 @@ function makeCoverTexture(index) {
 
   // Abstract luminous shapes: a contemporary collectible-card look, not a paper book cover.
   let glow = ctx.createRadialGradient(225, 130, 8, 225, 130, 230);
-  glow.addColorStop(0, "rgba(255,255,255,.30)");
+  glow.addColorStop(0, "rgba(255,255,255,.13)");
   glow.addColorStop(1, "rgba(255,255,255,0)");
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, 320, 450);
@@ -139,24 +142,24 @@ function makeCoverTexture(index) {
   ctx.rotate(-0.42);
   const ribbon = ctx.createLinearGradient(-190, 0, 190, 0);
   ribbon.addColorStop(0, "rgba(255,255,255,0)");
-  ribbon.addColorStop(.5, "rgba(255,255,255,.16)");
+  ribbon.addColorStop(.5, "rgba(255,255,255,.09)");
   ribbon.addColorStop(1, "rgba(255,255,255,0)");
   ctx.fillStyle = ribbon;
   ctx.fillRect(-190, -34, 380, 68);
   ctx.restore();
 
-  ctx.strokeStyle = "rgba(255,255,255,.24)";
+  ctx.strokeStyle = "rgba(255,255,255,.16)";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.arc(160, 204, 91, -.8, 4.9);
   ctx.stroke();
-  ctx.strokeStyle = "rgba(255,255,255,.13)";
+  ctx.strokeStyle = "rgba(255,255,255,.09)";
   ctx.beginPath();
   ctx.arc(160, 204, 112, .3, 5.7);
   ctx.stroke();
 
   const orb = ctx.createRadialGradient(137, 173, 5, 160, 204, 78);
-  orb.addColorStop(0, "rgba(255,255,255,.92)");
+  orb.addColorStop(0, "rgba(255,255,255,.58)");
   orb.addColorStop(.16, accent);
   orb.addColorStop(.58, "rgba(255,255,255,.12)");
   orb.addColorStop(1, "rgba(255,255,255,0)");
@@ -167,7 +170,7 @@ function makeCoverTexture(index) {
 
   const sparkles = [[61,88,3],[258,92,2],[265,300,3],[73,323,2],[220,365,2]];
   for (const [sx, sy, r] of sparkles) {
-    ctx.fillStyle = "rgba(255,255,255,.78)";
+    ctx.fillStyle = "rgba(255,255,255,.48)";
     ctx.beginPath();
     ctx.arc(sx, sy, r, 0, Math.PI * 2);
     ctx.fill();
@@ -176,7 +179,7 @@ function makeCoverTexture(index) {
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#ffffff";
   ctx.shadowColor = "rgba(12,18,40,.45)";
-  ctx.shadowBlur = 22;
+  ctx.shadowBlur = 12;
   ctx.font = "italic 88px Georgia";
   ctx.fillText("?", 160, 207);
   ctx.shadowBlur = 0;
@@ -196,7 +199,7 @@ function makeCoverTexture(index) {
   return texture;
 }
 
-const mistColors = [0x426078, 0x855c70, 0x607e65, 0x98764c, 0x687d9c, 0x956d59];
+const mistColors = [0x718397, 0x8a7b88, 0x71877d, 0x988778, 0x71899a, 0x887b8d];
 
 function createBook(id, ringIndex, angle, slotIndex) {
   const materialIndex = Math.floor(Math.random() * sharedBookMaterials.length);
