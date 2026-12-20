@@ -222,7 +222,7 @@ function createBook(id, ringIndex, angle, slotIndex) {
     new THREE.MeshBasicMaterial({
       color: mistColors[materialIndex],
       transparent: true,
-      opacity: 0.48,
+      opacity: 0.68,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       toneMapped: false
@@ -1030,7 +1030,7 @@ function flipSelectedBook() {
     new THREE.MeshBasicMaterial({
       color: book.userData.mistColor || 0x687d9c,
       transparent: true,
-      opacity: 0.48,
+      opacity: 0.68,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       toneMapped: false
