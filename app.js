@@ -633,6 +633,65 @@ async function requestWorkById(id) {
   return normalizeWork(unwrapWork(payload), id);
 }
 
+async function requestAudiobookCatalogPage(page) {
+  const payload = await requestAuthorApi(`${AUTHOR_API_PROXY}/audiobooks?page=${page}`);
+  if (!Array.isArray(payload?.ids) || !payload.ids.length) {
+    throw new Error("Каталог Author.Today не вернул ID аудиокниг.");
+  }
+  return {
+    ids: payload.ids.map(Number).filter(id => Number.isSafeInteger(id) && id > 0),
+    lastPage: Math.max(1, Math.min(400, Number(payload.lastPage) || 1))
+  };
+}
+
+async function resolveRandomAudiobook() {
+  const firstPage = await requestAudiobookCatalogPage(1);
+  const lastPage = firstPage.lastPage;
+  const triedPages = new Set();
+  const triedIds = new Set();
+  const maxPageChecks = Math.min(lastPage, 16);
+
+  while (triedPages.size < maxPageChecks) {
+    let page;
+    if (!triedPages.has(1)) page = 1;
+    else {
+      const available = [];
+      for (let n = 1; n <= lastPage; n++) if (!triedPages.has(n)) available.push(n);
+      page = available[Math.floor(Math.random() * available.length)];
+    }
+    triedPages.add(page);
+
+    let catalog;
+    try {
+      catalog = page === 1 ? firstPage : await requestAudiobookCatalogPage(page);
+    } catch (error) {
+      if (error.status === 404 || error.isTimeout) continue;
+      throw error;
+    }
+
+    const ids = catalog.ids.slice().sort(() => Math.random() - 0.5);
+    for (const id of ids) {
+      if (triedIds.has(id) || viewedIds.has(id)) continue;
+      triedIds.add(id);
+      try {
+        const work = await requestWorkById(id);
+        if (!work) continue;
+        // The dedicated /audiobook/{id} catalogue entry is authoritative:
+        // details endpoints may omit the format flag for audio editions.
+        work.audioBook = true;
+        work.url = `https://author.today/audiobook/${id}`;
+        viewedIds.add(work.id);
+        return work;
+      } catch (error) {
+        if (error.status === 404 || error.isRestrictedWork || error.isTimeout) continue;
+        throw error;
+      }
+    }
+  }
+
+  throw new Error("Не удалось найти доступную аудиокнигу в каталоге. Попробуй ещё раз.");
+}
+
 function matchesAudioBooksMode(work) {
   if (audioBooksFilter === "exclude") return !work.audioBook;
   if (audioBooksFilter === "only") return work.audioBook;
@@ -640,6 +699,8 @@ function matchesAudioBooksMode(work) {
 }
 
 async function resolveRandomWork() {
+  if (audioBooksFilter === "only") return resolveRandomAudiobook();
+
   const MAX_ATTEMPTS = 160;
   const BATCH_SIZE = 8;
   const tried = new Set();
