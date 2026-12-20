@@ -365,8 +365,10 @@ function createWorkInfoObject(work) {
   }
   selectedWorkElement = element;
   selectedWorkObject = new CSS3DObject(element);
-  // Preload the HTML layer, but keep it hidden until the reverse face turns toward the viewer.
-  selectedWorkObject.element.style.visibility = "hidden";
+  // Keep the HTML layer in the compositor from the start to avoid a costly
+  // visibility/layout change while the card is edge-on.
+  selectedWorkObject.element.style.opacity = "0";
+  selectedWorkObject.element.style.willChange = "opacity, transform";
   selectedWorkObject.element.style.backfaceVisibility = "hidden";
   selectedWorkObject.element.style.webkitBackfaceVisibility = "hidden";
   selectedWorkObject.scale.set(0.001, 0.001, 0.001);
@@ -948,9 +950,9 @@ function flipSelectedBook() {
     const raw = Math.min(1, (now - startTime) / duration);
     const t = raw * raw * (3 - 2 * raw);
     book.quaternion.slerpQuaternions(startQuaternion, flipQuaternion, t);
-    // Reveal just after the card passes edge-on, as the reverse side comes into view.
-    if (!reverseVisible && raw >= 0.51) {
-      reverseSide.element.style.visibility = "visible";
+    // Fade in the already-composited layer before the card reaches edge-on.
+    if (!reverseVisible && raw >= 0.34) {
+      reverseSide.element.style.opacity = "1";
       reverseVisible = true;
     }
     if (raw < 1) requestAnimationFrame(flip);
