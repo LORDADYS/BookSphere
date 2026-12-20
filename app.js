@@ -10,6 +10,8 @@ const help = document.querySelector("#help");
 const menuToggle = document.querySelector("#menu-toggle");
 const settingsMenu = document.querySelector("#settings-menu");
 const themeToggle = document.querySelector("#theme-toggle");
+const audioBooksToggle = document.querySelector("#audio-books-toggle");
+let includeAudioBooks = audioBooksToggle.checked;
 
 menuToggle.addEventListener("click", () => {
   const isOpening = settingsMenu.hidden;
@@ -19,6 +21,13 @@ menuToggle.addEventListener("click", () => {
 
 themeToggle.addEventListener("change", () => {
   document.body.classList.toggle("light-theme", themeToggle.checked);
+});
+
+audioBooksToggle.addEventListener("change", () => {
+  includeAudioBooks = audioBooksToggle.checked;
+  showToast(includeAudioBooks
+    ? "Аудиокниги включены в подбор"
+    : "Аудиокниги исключены из подбора");
 });
 
 
@@ -370,8 +379,28 @@ function isAgeRestricted(item) {
   return labels.some(value => /(^|\D)(18|21)(\+|\s|$)|adult|эрот|18\s*\+/.test(value));
 }
 
+function isAudioBook(item) {
+  const audioKeys = /^(isAudioBook|audioBook|audiobook|isAudio|hasAudioVersion|audioAvailable|isAudioAvailable)$/i;
+  const audioWords = /аудиокниг|аудиоверси|audio.?book/i;
+  const seen = new Set();
+  const stack = [{ value: item, depth: 0 }];
+  while (stack.length) {
+    const { value, depth } = stack.pop();
+    if (!value || typeof value !== "object" || seen.has(value) || depth > 3) continue;
+    seen.add(value);
+    for (const [key, field] of Object.entries(value)) {
+      if (audioKeys.test(key) && (field === true || field === 1 || field === "true")) return true;
+      if (audioWords.test(key) && field) return true;
+      if (typeof field === "string" && audioWords.test(field)) return true;
+      if (field && typeof field === "object") stack.push({ value: field, depth: depth + 1 });
+    }
+  }
+  return false;
+}
+
 function normalizeWork(item, expectedId) {
   if (!item || typeof item !== "object" || isAgeRestricted(item)) return null;
+  if (!includeAudioBooks && isAudioBook(item)) return null;
   const id = Number(item.id ?? item.workId ?? item.workID ?? expectedId);
   if (!Number.isSafeInteger(id) || id <= 0 || id !== expectedId) return null;
 
