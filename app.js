@@ -474,7 +474,9 @@ async function resolveRandomWork() {
         return work;
       }
     } catch (error) {
-      if (error.status !== 404) {
+      // Author.Today returns 403 for individual works restricted to friends/subscribers.
+      // Such a work is simply not a valid public random pick, so skip it like a missing ID.
+      if (error.status !== 404 && error.status !== 403) {
         console.warn(`BookSphere: не удалось проверить ID ${id}`, error);
         throw error;
       }
