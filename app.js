@@ -86,7 +86,21 @@ function createRoundedCardGeometry(width = 1.05, height = 1.48, radius = 0.075) 
   shape.quadraticCurveTo(x, y + height, x, y + height - radius);
   shape.lineTo(x, y + radius);
   shape.quadraticCurveTo(x, y, x + radius, y);
-  return new THREE.ShapeGeometry(shape, 8);
+  const geometry = new THREE.ShapeGeometry(shape, 8);
+  // ShapeGeometry uses shape-space coordinates for UVs by default.
+  // Remap them to the full 0..1 texture range so the artwork stays centered.
+  const positions = geometry.attributes.position;
+  const uvs = geometry.attributes.uv;
+  for (let i = 0; i < positions.count; i++) {
+    uvs.setXY(
+      i,
+      positions.getX(i) / width + 0.5,
+      positions.getY(i) / height + 0.5
+    );
+  }
+  uvs.needsUpdate = true;
+  geometry.computeBoundingSphere();
+  return geometry;
 }
 const sharedBookGeometry = createRoundedCardGeometry();
 const sharedBookMaterials = Array.from({ length: 6 }, (_, i) => new THREE.MeshStandardMaterial({
