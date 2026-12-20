@@ -473,19 +473,29 @@ function normalizeWork(item, expectedId) {
 
   // Author.Today may expose audiobook performers under different property names
   // (narrators/readers/voice actors/performers). Search nested metadata too.
-  const narratorKey = /narrat|reader|voice.?actor|performer|чтец|озвуч|исполнител/i;
+  // Narrator details may be plain text or an object without any Author.Today account.
+  // Look for descriptive performer fields, not only linked user/profile fields.
+  const narratorKey = /narrat|reader|voice|perform|speaker|recit| диктор|чтец|озвуч|исполнител|чита[етю]/i;
   const extractPeople = (value, depth = 0, seen = new Set()) => {
-    if (depth > 4 || value == null) return [];
-    if (typeof value === "string") return [value];
+    if (depth > 5 || value == null) return [];
+    if (typeof value === "string" || typeof value === "number") return [String(value)];
     if (Array.isArray(value)) return value.flatMap(entry => extractPeople(entry, depth + 1, seen));
     if (typeof value !== "object" || seen.has(value)) return [];
     seen.add(value);
     const names = [];
-    const nameFields = ["fio", "fullName", "displayName", "name", "pseudonym", "nickName", "nickname", "userName", "username"];
+    const nameFields = ["fio", "fullName", "full_name", "displayName", "name", "pseudonym", "nickName", "nickname", "userName", "username", "readerName", "narratorName", "performerName", "voiceName", "speakerName", "firstName", "lastName", "label", "value", "text"];
     for (const key of nameFields) {
-      if (typeof value[key] === "string") names.push(value[key]);
+      if (typeof value[key] === "string" || typeof value[key] === "number") {
+        const part = String(value[key]).trim();
+        if (part) names.push(part);
+      }
     }
-    if (names.length) return names;
+    if (names.length) {
+      const first = typeof value.firstName === "string" ? value.firstName.trim() : "";
+      const last = typeof value.lastName === "string" ? value.lastName.trim() : "";
+      if (first && last) return [first + " " + last];
+      return names;
+    }
     return Object.values(value).flatMap(entry => extractPeople(entry, depth + 1, seen));
   };
   const narrators = uniqueNames((function collectNarrators(root) {
