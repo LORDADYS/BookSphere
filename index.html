@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#080b14">
   <meta name="description" content="BookSphere — исследуй книги Author.Today в трёхмерном пространстве.">
   <title>BookSphere — книжная вселенная</title>
-  <link rel="stylesheet" href="./style.css?v=0.5.18">
+  <link rel="stylesheet" href="./style.css?v=0.5.19">
   <script type="importmap">
     {
       "imports": {
@@ -34,9 +34,13 @@
         <span><strong>Светлая тема</strong><small>Переключить оформление</small></span>
         <input id="theme-toggle" type="checkbox" role="switch">
       </label>
-      <label class="setting-row" for="audio-books-toggle">
-        <span><strong>Аудиокниги</strong><small>Разрешить попадание аудиокниг в подбор</small></span>
-        <input id="audio-books-toggle" type="checkbox" role="switch" checked>
+      <label class="setting-row" for="audio-books-mode">
+        <span><strong>Аудиокниги</strong><small>Выбери, какие произведения попадут в подбор</small></span>
+        <select id="audio-books-mode" aria-label="Режим подбора аудиокниг">
+          <option value="exclude">Аудиокниги не попадаются</option>
+          <option value="all" selected>Аудиокниги попадаются</option>
+          <option value="only">Только аудиокниги</option>
+        </select>
       </label>
     </section>
     <section class="intro" id="intro">
@@ -51,8 +55,8 @@
     </div>
     <div class="book-count" id="book-count">КНИГИ В ПРОСТРАНСТВЕ <strong>—</strong></div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <footer>BOOKSPHERE v.0.5.18 <span>·</span> ПРОСТРАНСТВО ИСТОРИЙ</footer>
+    <footer>BOOKSPHERE v.0.5.19 <span>·</span> ПРОСТРАНСТВО ИСТОРИЙ</footer>
   </main>
-  <script type="module" src="./app.js?v=0.5.18"></script>
+  <script type="module" src="./app.js?v=0.5.19"></script>
 </body>
 </html>
