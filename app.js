@@ -319,18 +319,11 @@ function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
   if (line) ctx.fillText(line, x, lineY);
 }
 
-// Author.Today exposes a v1 catalogue API. We request metadata only:
-// title, author pseudonyms, numeric ID and the adultOnly flag. No covers or book text.
-async function requestCataloguePage(page) {
-  const url = new URL("https://api.author.today/v1/catalog/search");
-  url.searchParams.set("page", String(page));
-  // Author.Today's API uses "ps" for page size. Keep pageSize as a
-  // compatibility alias because some deployments/proxies accept it instead.
-  url.searchParams.set("ps", String(CATALOGUE_PAGE_SIZE));
-  url.searchParams.set("pageSize", String(CATALOGUE_PAGE_SIZE));
-
+// Random-ID resolver: ask Author.Today for the newest public work ID,
+// then probe individual IDs. Missing, draft, and age-restricted works are skipped.
+async function requestAuthorApi(url) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 12000);
+  const timeout = setTimeout(() => controller.abort(), 10000);
   try {
     const response = await fetch(url, {
       headers: { Authorization: "Bearer guest", Accept: "application/json" },
@@ -338,10 +331,14 @@ async function requestCataloguePage(page) {
       cache: "no-store",
       signal: controller.signal
     });
-    if (!response.ok) throw new Error(`Author.Today API ответил HTTP ${response.status}`);
+    if (!response.ok) {
+      const error = new Error(`Author.Today API: HTTP ${response.status}`);
+      error.status = response.status;
+      throw error;
+    }
     return await response.json();
   } catch (error) {
-    if (error.name === "AbortError") throw new Error("Author.Today не ответил за 12 секунд.");
+    if (error.name === "AbortError") throw new Error("Author.Today не ответил за 10 секунд.");
     throw error;
   } finally {
     clearTimeout(timeout);
@@ -351,14 +348,10 @@ async function requestCataloguePage(page) {
 function extractCatalogueItems(payload) {
   if (Array.isArray(payload)) return payload;
   if (!payload || typeof payload !== "object") return [];
-
-  // The API response shape has varied between versions. Check common
-  // wrappers, but never treat arbitrary object properties as book records.
-  const candidates = [
+  for (const candidate of [
     payload.searchResults, payload.items, payload.results, payload.works,
     payload.data, payload.result, payload.catalog
-  ];
-  for (const candidate of candidates) {
+  ]) {
     if (Array.isArray(candidate)) return candidate;
     if (candidate && typeof candidate === "object") {
       const nested = extractCatalogueItems(candidate);
@@ -368,97 +361,108 @@ function extractCatalogueItems(payload) {
   return [];
 }
 
+function unwrapWork(payload) {
+  let current = payload;
+  for (let depth = 0; depth < 4 && current && typeof current === "object"; depth++) {
+    if (current.id || current.workId || current.title || current.name) return current;
+    current = current.work || current.details || current.data || current.result;
+  }
+  return current && typeof current === "object" ? current : null;
+}
+
 function isAgeRestricted(item) {
-  // Be conservative: any explicit adult/18+ marker excludes the work.
   const flags = [
     item.adultOnly, item.isAdultOnly, item.isAdult, item.adult,
     item.containsAdultContent, item.is18Plus, item.ageRestricted
   ];
   if (flags.some(value => value === true || value === 1 || value === "true")) return true;
-
   const labels = [item.ageLimit, item.ageRating, item.rating, item.restriction]
     .filter(value => value !== undefined && value !== null)
     .map(value => String(value).toLowerCase());
-  return labels.some(value => /(^|\D)(18|21)(\+|\\s|$)|adult|эрот|18\s*\+/.test(value));
+  return labels.some(value => /(^|\\D)(18|21)(\\+|\\s|$)|adult|эрот|18\\s*\\+/.test(value));
 }
 
-function normalizeWork(item) {
+function normalizeWork(item, expectedId) {
   if (!item || typeof item !== "object" || isAgeRestricted(item)) return null;
-  const id = Number(item.id ?? item.workId ?? item.workID);
-  if (!Number.isSafeInteger(id) || id <= 0 || item.isDraft === true || item.draft === true) return null;
+  const id = Number(item.id ?? item.workId ?? item.workID ?? expectedId);
+  if (!Number.isSafeInteger(id) || id <= 0 || id !== expectedId) return null;
 
-  const authorList = Array.isArray(item.authors) ? item.authors : [];
+  // Do not surface drafts, unpublished entries, or works explicitly unavailable to guests.
+  if (item.isDraft === true || item.draft === true || item.isPublished === false ||
+      item.isPublic === false || item.isAvailable === false || item.deleted === true) return null;
+
+  const authorsList = Array.isArray(item.authors) ? item.authors : [];
   const authors = [
     item.authorUserName, item.authorUsername, item.authorName,
     item.coAuthorUserName, item.coAuthorUsername,
-    ...authorList.map(author => typeof author === "string"
+    ...authorsList.map(author => typeof author === "string"
       ? author
       : author?.userName || author?.username || author?.pseudonym || author?.name)
   ].filter((value, index, all) =>
     typeof value === "string" && value.trim() && all.indexOf(value) === index
   );
 
+  const title = item.title || item.name;
+  if (typeof title !== "string" || !title.trim()) return null;
   return {
     id,
-    title: String(item.title || item.name || "Без названия"),
+    title: title.trim(),
     authors: authors.length ? authors : [item.authorFIO || "Автор не указан"],
     url: `https://author.today/work/${id}`
   };
 }
 
-async function loadCatalogue() {
-  if (catalogueCache.length && Date.now() - catalogueLoadedAt < CATALOGUE_CACHE_MS) return catalogueCache;
-  if (catalogueLoading) return catalogueLoading;
-  catalogueLoading = (async () => {
-    // Try several pages if the first page is empty or contains only excluded
-    // entries. This avoids relying on a guessed maximum work ID.
-    const firstPayload = await requestCataloguePage(1);
-    const firstItems = extractCatalogueItems(firstPayload);
-    const total = Number(
-      firstPayload?.totalCount ?? firstPayload?.total ?? firstPayload?.count ??
-      firstPayload?.data?.totalCount ?? firstPayload?.data?.total ?? 0
-    );
-    const pageCount = total > CATALOGUE_PAGE_SIZE
-      ? Math.min(20, Math.ceil(total / CATALOGUE_PAGE_SIZE))
-      : 4;
-    const pages = [firstItems];
-    if (pageCount > 1) {
-      const candidates = Array.from({ length: pageCount - 1 }, (_, i) => i + 2);
-      // Shuffle and inspect up to three additional pages to keep startup quick.
-      for (let i = candidates.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
-      }
-      const extraPages = await Promise.all(
-        candidates.slice(0, Math.min(3, candidates.length)).map(async page => {
-          try { return extractCatalogueItems(await requestCataloguePage(page)); }
-          catch (error) { console.warn(`BookSphere: не удалось загрузить страницу каталога ${page}`, error); return []; }
-        })
-      );
-      pages.push(...extraPages);
-    }
+async function getLatestWorkId() {
+  const url = new URL("https://api.author.today/v1/catalog/search");
+  url.searchParams.set("page", "1");
+  url.searchParams.set("ps", "1");
+  url.searchParams.set("sorting", "recent");
+  const payload = await requestAuthorApi(url);
+  const items = extractCatalogueItems(payload);
+  const ids = items.map(item => Number(item.id ?? item.workId ?? item.workID))
+    .filter(id => Number.isSafeInteger(id) && id > 0);
+  if (!ids.length) throw new Error("Не удалось определить верхнюю границу ID произведений.");
+  return Math.max(...ids);
+}
 
-    const normalized = pages.flat().map(normalizeWork).filter(Boolean);
-    const unique = [...new Map(normalized.map(work => [work.id, work])).values()];
-    if (!unique.length) {
-      throw new Error(firstItems.length
-        ? "В полученных страницах не нашлось произведений, которые можно показать."
-        : "Каталог вернул пустой или неизвестный формат ответа.");
-    }
-    catalogueCache = unique;
-    catalogueLoadedAt = Date.now();
-    return catalogueCache;
-  })().finally(() => { catalogueLoading = null; });
-  return catalogueLoading;
+async function requestWorkById(id) {
+  const payload = await requestAuthorApi(`https://api.author.today/v1/work/${id}/details`);
+  return normalizeWork(unwrapWork(payload), id);
 }
 
 async function resolveRandomWork() {
-  const works = await loadCatalogue();
-  const unseen = works.filter(work => !viewedIds.has(work.id));
-  const pool = unseen.length ? unseen : works;
-  const work = pool[Math.floor(Math.random() * pool.length)];
-  viewedIds.add(work.id);
-  return work;
+  if (!catalogueCache.length || Date.now() - catalogueLoadedAt >= CATALOGUE_CACHE_MS) {
+    const latestId = await getLatestWorkId();
+    catalogueCache = [{ latestId }];
+    catalogueLoadedAt = Date.now();
+  }
+  const latestId = catalogueCache[0].latestId;
+  const MAX_ATTEMPTS = 35;
+  const tried = new Set();
+
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    let id;
+    do {
+      id = 1 + Math.floor(Math.random() * latestId);
+    } while (tried.has(id));
+    tried.add(id);
+
+    try {
+      const work = await requestWorkById(id);
+      if (work && !viewedIds.has(work.id)) {
+        viewedIds.add(work.id);
+        return work;
+      }
+    } catch (error) {
+      // 404 is an ordinary gap in the ID sequence. Other errors are logged;
+      // continue probing unless the browser cannot reach the API at all.
+      if (error.status !== 404) {
+        console.warn(`BookSphere: пропускаем ID ${id}`, error);
+        if (error.message.includes("не ответил")) throw error;
+      }
+    }
+  }
+  throw new Error("За 35 попыток не нашлось новой опубликованной книги. Попробуй ещё раз.");
 }
 
 // Let the selected card clear its orbit slot before the replacement appears.
