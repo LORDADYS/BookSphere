@@ -140,6 +140,9 @@ function makeCoverTexture(index) {
   canvas.width = 384;
   canvas.height = 540;
   const ctx = canvas.getContext("2d");
+  // Drawing coordinates below remain in the original 768×1080 design space.
+  // Scale the context to fit the optimized 384×540 backing canvas.
+  ctx.scale(0.5, 0.5);
   const palettes = [
     ["#18283d", "#426078"], ["#33243a", "#855c70"], ["#25372f", "#607e65"],
     ["#3d3025", "#98764c"], ["#202c42", "#687d9c"], ["#392b28", "#956d59"]
