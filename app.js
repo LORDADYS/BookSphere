@@ -432,9 +432,12 @@ function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 3) {
 // Pick random work IDs directly. No catalogue/search endpoint is used.
 // Each candidate is checked through the individual work-details endpoint,
 // and age-restricted or unavailable works are rejected.
+const activeAuthorRequests = new Set();
+
 async function requestAuthorApi(url) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 10000);
+  activeAuthorRequests.add(controller);
+  const timeout = setTimeout(() => controller.abort(), 7000);
   try {
     const response = await fetch(url, {
       headers: { Accept: "application/json" },
@@ -464,13 +467,18 @@ async function requestAuthorApi(url) {
     }
     return payload;
   } catch (error) {
-    if (error.name === "AbortError") throw new Error("Запрос к прокси Author.Today превысил 10 секунд.");
+    if (error.name === "AbortError") {
+      const timeoutError = new Error("Запрос к прокси Author.Today превысил 7 секунд.");
+      timeoutError.isTimeout = true;
+      throw timeoutError;
+    }
     if (!error.status && !/Прокси вернул не JSON/.test(error.message || "")) {
       throw new Error(`Не удалось связаться с Cloudflare Worker. Проверь доступность прокси и CORS. Детали: ${error.message || error}`);
     }
     throw error;
   } finally {
     clearTimeout(timeout);
+    activeAuthorRequests.delete(controller);
   }
 }
 
@@ -640,24 +648,37 @@ async function resolveRandomWork() {
       candidates.push(id);
     }
 
-    const results = await Promise.allSettled(candidates.map(id => requestWorkById(id)));
-    for (let index = 0; index < results.length; index++) {
-      const result = results[index];
-      if (result.status === "fulfilled") {
-        const work = result.value;
-        if (work && matchesAudioBooksMode(work) && !viewedIds.has(work.id)) {
-          viewedIds.add(work.id);
-          return work;
+    // Process responses as they arrive; one slow request cannot block a match.
+    const pending = new Map(candidates.map(id => [
+      id,
+      requestWorkById(id).then(
+        work => ({ id, work }),
+        error => ({ id, error })
+      )
+    ]));
+
+    while (pending.size) {
+      const result = await Promise.race(pending.values());
+      pending.delete(result.id);
+
+      if (result.error) {
+        const error = result.error;
+        // Skip missing, restricted and timed-out candidates. Surface other
+        // API/proxy failures instead of silently hiding them.
+        if (error.status !== 404 && !error.isRestrictedWork && !error.isTimeout) {
+          for (const controller of activeAuthorRequests) controller.abort();
+          console.warn(`BookSphere: не удалось проверить ID ${result.id}`, error);
+          throw error;
         }
         continue;
       }
 
-      const error = result.reason;
-      // Skip missing IDs and only those 403 responses explicitly identifying
-      // a friends/subscribers-only work. A generic 403 is an API/proxy problem.
-      if (error.status !== 404 && !error.isRestrictedWork) {
-        console.warn(`BookSphere: не удалось проверить ID ${candidates[index]}`, error);
-        throw error;
+      const work = result.work;
+      if (work && matchesAudioBooksMode(work) && !viewedIds.has(work.id)) {
+        viewedIds.add(work.id);
+        // Stop the remaining checks once a suitable work has been found.
+        for (const controller of activeAuthorRequests) controller.abort();
+        return work;
       }
     }
   }
