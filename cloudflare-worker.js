@@ -66,11 +66,17 @@ export default {
       });
 
       const body = await upstream.text();
+      const contentType = upstream.headers.get("Content-Type") || "";
+      if (!contentType.toLowerCase().includes("json")) {
+        return json({
+          error: "Author.Today returned a non-JSON response",
+          upstreamStatus: upstream.status,
+          upstreamContentType: contentType || "not provided",
+          hint: "The API may be returning an edge-protection or maintenance page instead of book data."
+        }, 502, headers);
+      }
       const responseHeaders = new Headers(headers);
-      responseHeaders.set(
-        "Content-Type",
-        upstream.headers.get("Content-Type") || "application/json; charset=utf-8"
-      );
+      responseHeaders.set("Content-Type", contentType);
       responseHeaders.set("Cache-Control", "no-store");
       return new Response(body, {
         status: upstream.status,
