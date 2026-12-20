@@ -365,6 +365,8 @@ function createWorkInfoObject(work) {
   }
   selectedWorkElement = element;
   selectedWorkObject = new CSS3DObject(element);
+  // Keep the reverse-side DOM hidden until the 3D card finishes flipping.
+  selectedWorkObject.element.style.visibility = "hidden";
   selectedWorkObject.scale.set(0.001, 0.001, 0.001);
   selectedWorkObject.position.z = -0.004;
   selectedWorkObject.rotation.y = Math.PI;
@@ -946,6 +948,7 @@ function flipSelectedBook() {
     if (raw < 1) requestAnimationFrame(flip);
     else {
       book.quaternion.copy(flipQuaternion);
+      reverseSide.element.style.visibility = "visible";
       setActionStage("revealed", "Случайная книга Author.Today");
       openButton.disabled = !selectedWork.url;
       openButton.title = "Открыть произведение на Author.Today";
