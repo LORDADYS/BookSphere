@@ -216,6 +216,21 @@ const mistColors = [0x426078, 0x855c70, 0x607e65, 0x98764c, 0x687d9c, 0x956d59];
 function createBook(id, ringIndex, angle, slotIndex) {
   const materialIndex = Math.floor(Math.random() * sharedBookMaterials.length);
   const mesh = new THREE.Mesh(sharedBookGeometry, sharedBookMaterials[materialIndex]);
+  // A restrained additive rim follows each card's own cover palette.
+  const edgeGlow = new THREE.Mesh(
+    sharedBookGeometry,
+    new THREE.MeshBasicMaterial({
+      color: mistColors[materialIndex],
+      transparent: true,
+      opacity: 0.28,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false
+    })
+  );
+  edgeGlow.scale.setScalar(1.025);
+  edgeGlow.position.z = -0.006;
+  mesh.add(edgeGlow);
   mesh.userData = { bookId: id, ringIndex, angle, slotIndex, mistColor: mistColors[materialIndex] };
   mesh.position.set(
     Math.cos(angle) * rings[ringIndex].radius,
