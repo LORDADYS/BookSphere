@@ -366,12 +366,10 @@ async function loadCatalogue() {
     const pageCount = total > CATALOGUE_PAGE_SIZE
       ? Math.min(20, Math.ceil(total / CATALOGUE_PAGE_SIZE))
       : 1;
-    const pages = [firstItems];
-    if (pageCount > 1) {
-      const randomPage = 2 + Math.floor(Math.random() * (pageCount - 1));
-      const pagePayload = await requestCataloguePage(randomPage);
-      pages.push(extractCatalogueItems(pagePayload));
-    }
+    const randomPage = 1 + Math.floor(Math.random() * pageCount);
+    const pages = randomPage === 1
+      ? [firstItems]
+      : [extractCatalogueItems(await requestCataloguePage(randomPage))];
     const normalized = pages.flat().map(normalizeWork).filter(Boolean);
     const unique = [...new Map(normalized.map(work => [work.id, work])).values()];
     if (!unique.length) throw new Error("В каталоге не найдено доступных произведений без возрастного ограничения.");
@@ -500,6 +498,7 @@ function chooseSelectedBook() {
   flipButton.disabled = true;
   selectedWork = null;
   let flightArrived = false;
+  let workLoadError = false;
   const book = selectedBook;
   const ring = selectedRing;
   const slot = book.userData.slotIndex;
@@ -553,7 +552,9 @@ function chooseSelectedBook() {
       flightArrived = true;
       setActionStage("arrived", selectedWork
         ? "Произведение подготовлено — переверните карточку"
-        : "Карточка перед вами — загружаем данные произведения");
+        : workLoadError
+          ? "Не удалось загрузить каталог. Закрой карточку и попробуй ещё раз."
+          : "Карточка перед вами — загружаем данные произведения");
       flipButton.disabled = !selectedWork;
       interactionBusy = false;
       chooseButton.disabled = false;
@@ -570,6 +571,7 @@ function chooseSelectedBook() {
   }).catch(error => {
     console.error("BookSphere catalogue error:", error);
     selectedWork = null;
+    workLoadError = true;
     actionStatus.textContent = "Не удалось загрузить каталог Author.Today. Проверь подключение и попробуй ещё раз.";
     flipButton.disabled = true;
     if (flightArrived) interactionBusy = false;
