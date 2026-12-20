@@ -327,7 +327,7 @@ function createWorkInfoTexture(work) {
 }
 
 function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 3) {
-  const words = String(text).split(/\\s+/);
+  const words = String(text).split(/\s+/);
   const lines = [];
   let line = "";
   for (const word of words) {
@@ -439,7 +439,7 @@ function normalizeWork(item, expectedId) {
   const cleanPersonName = value => {
     if (typeof value !== "string") return null;
     const name = value.trim();
-    if (!name || /^\\d+$/.test(name) || /^https?:\\/\\//i.test(name)) return null;
+    if (!name || /^\d+$/.test(name) || /^https?:\/\//i.test(name)) return null;
     return name;
   };
   const uniqueNames = values => values.map(cleanPersonName)
