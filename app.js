@@ -365,8 +365,8 @@ function createWorkInfoObject(work) {
   }
   selectedWorkElement = element;
   selectedWorkObject = new CSS3DObject(element);
-  // Keep the reverse-side DOM hidden until the 3D card finishes flipping.
-  selectedWorkObject.element.style.visibility = "hidden";
+  // Keep the reverse text mounted behind the front cover; CSS backface-visibility
+  // hides it naturally until the card rotates and exposes its reverse side.
   selectedWorkObject.scale.set(0.001, 0.001, 0.001);
   selectedWorkObject.position.z = -0.004;
   selectedWorkObject.rotation.y = Math.PI;
@@ -941,20 +941,13 @@ function flipSelectedBook() {
   );
   const startTime = performance.now();
   const duration = 700;
-  let reverseTextShown = false;
   function flip(now) {
     const raw = Math.min(1, (now - startTime) / duration);
     const t = raw * raw * (3 - 2 * raw);
     book.quaternion.slerpQuaternions(startQuaternion, flipQuaternion, t);
-    // Reveal once the reverse face has turned clearly toward the camera.
-    if (!reverseTextShown && raw >= 0.58) {
-      reverseSide.element.style.visibility = "visible";
-      reverseTextShown = true;
-    }
     if (raw < 1) requestAnimationFrame(flip);
     else {
       book.quaternion.copy(flipQuaternion);
-      reverseSide.element.style.visibility = "visible";
       setActionStage("revealed", "Случайная книга Author.Today");
       openButton.disabled = !selectedWork.url;
       openButton.title = "Открыть произведение на Author.Today";
