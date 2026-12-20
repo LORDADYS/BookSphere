@@ -959,6 +959,13 @@ function chooseSelectedBook() {
 
   workPromise.then(work => {
     selectedWork = work;
+    // Build and upload the reverse-side canvas texture while the selected card is flying.
+    const backTexture = makeBackTexture(work);
+    renderer.initTexture(backTexture);
+    book.userData.preloadedBackTexture?.dispose();
+    book.userData.preloadedBackMaterial?.dispose();
+    book.userData.preloadedBackTexture = backTexture;
+    book.userData.preloadedBackMaterial = new THREE.MeshBasicMaterial({ map: backTexture });
     if (flightArrived) {
       actionStatus.textContent = "Произведение готово — переверните карточку";
       primaryButton.disabled = false;
@@ -1038,8 +1045,10 @@ closeButton.addEventListener("click", () => {
     const reverseSide = selectedBook.userData.reverseSide;
     if (reverseSide) {
       selectedBook.remove(reverseSide);
-      reverseSide.element?.remove();
+      reverseSide.material?.dispose();
     }
+    selectedBook.userData.preloadedBackMaterial?.dispose();
+    selectedBook.userData.preloadedBackTexture?.dispose();
     // Cover textures are shared by orbit cards, so dispose only the cloned material.
     selectedBook.material?.dispose();
   }
