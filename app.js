@@ -63,7 +63,7 @@ const rings = [];
 const clickable = [];
 const sharedBookGeometry = new THREE.PlaneGeometry(1.05, 1.48);
 const sharedBookMaterials = Array.from({ length: 6 }, (_, i) => new THREE.MeshStandardMaterial({
-  map: makeCoverTexture(i), roughness: 0.82, metalness: 0.02
+  map: makeCoverTexture(i), roughness: 0.58, metalness: 0.08, transparent: true, alphaTest: 0.035
 }));
 const viewedIds = new Set();
 let replacementSerial = 1;
@@ -88,38 +88,85 @@ function showToast(message) {
 
 function makeCoverTexture(index) {
   const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 360;
+  canvas.width = 320;
+  canvas.height = 450;
   const ctx = canvas.getContext("2d");
   const palettes = [
-    ["#18283d", "#426078"], ["#33243a", "#855c70"], ["#25372f", "#607e65"],
-    ["#3d3025", "#98764c"], ["#202c42", "#687d9c"], ["#392b28", "#956d59"]
+    ["#17283b", "#526d82", "#c5a77a"], ["#302239", "#805b75", "#d3a9bd"],
+    ["#20352e", "#5f8069", "#b9cda8"], ["#38291f", "#94704c", "#e0c18b"],
+    ["#1d2b43", "#607b9b", "#b8c9df"], ["#382725", "#966c58", "#e0b49a"]
   ];
-  const colors = palettes[index % palettes.length];
-  const gradient = ctx.createLinearGradient(0, 0, 256, 360);
-  gradient.addColorStop(0, colors[0]);
-  gradient.addColorStop(1, colors[1]);
+  const [top, bottom, accent] = palettes[index % palettes.length];
+  const radius = 25;
+
+  // Rounded silhouette and a layered, book-jacket-like finish.
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(3, 3, 314, 444, radius);
+  ctx.clip();
+
+  const gradient = ctx.createLinearGradient(0, 0, 320, 450);
+  gradient.addColorStop(0, top);
+  gradient.addColorStop(1, bottom);
   ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 256, 360);
-  ctx.strokeStyle = "rgba(230,211,177,.28)";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(14, 14, 228, 332);
-  ctx.strokeStyle = "rgba(230,211,177,.16)";
+  ctx.fillRect(0, 0, 320, 450);
+
+  const glow = ctx.createRadialGradient(160, 190, 12, 160, 190, 205);
+  glow.addColorStop(0, "rgba(255,255,255,.13)");
+  glow.addColorStop(1, "rgba(0,0,0,.20)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 320, 450);
+
+  // Subtle vertical spine and a pair of inset metallic rules.
+  const spine = ctx.createLinearGradient(24, 0, 54, 0);
+  spine.addColorStop(0, "rgba(0,0,0,.28)");
+  spine.addColorStop(.5, "rgba(255,255,255,.09)");
+  spine.addColorStop(1, "rgba(0,0,0,.04)");
+  ctx.fillStyle = spine;
+  ctx.fillRect(20, 0, 36, 450);
+
+  ctx.strokeStyle = "rgba(0,0,0,.22)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(12, 12, 296, 426);
+  ctx.strokeStyle = "rgba(245,224,190,.58)";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(22, 22, 276, 406);
+  ctx.strokeStyle = "rgba(245,224,190,.25)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(29, 29, 262, 392);
+
+  ctx.fillStyle = accent;
+  ctx.globalAlpha = .9;
   ctx.beginPath();
-  ctx.arc(128, 165, 73, 0, Math.PI * 2);
+  ctx.arc(160, 193, 79, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(245,224,190,.38)";
+  ctx.lineWidth = 1.2;
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(128, 165, 57, 0, Math.PI * 2);
+  ctx.arc(160, 193, 66, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(245,224,190,.22)";
   ctx.stroke();
-  ctx.fillStyle = "rgba(245,235,215,.9)";
-  ctx.font = "42px Georgia";
+
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("?", 128, 165);
-  ctx.fillStyle = "rgba(245,235,215,.48)";
-  ctx.font = "10px sans-serif";
-  ctx.letterSpacing = "3px";
-  ctx.fillText("BOOKSPHERE", 128, 310);
+  ctx.fillStyle = "rgba(250,241,225,.96)";
+  ctx.shadowColor = "rgba(0,0,0,.28)";
+  ctx.shadowBlur = 16;
+  ctx.font = "italic 92px Georgia";
+  ctx.fillText("?", 160, 195);
+  ctx.shadowBlur = 0;
+
+  ctx.fillStyle = "rgba(250,241,225,.78)";
+  ctx.font = "600 12px sans-serif";
+  ctx.letterSpacing = "4px";
+  ctx.fillText("BOOKSPHERE", 160, 365);
+  ctx.fillStyle = "rgba(250,241,225,.42)";
+  ctx.font = "9px sans-serif";
+  ctx.letterSpacing = "2px";
+  ctx.fillText("A STORY AWAITS", 160, 389);
+  ctx.restore();
+
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
@@ -274,26 +321,54 @@ function createWorkInfoTexture(work) {
   canvas.width = 512;
   canvas.height = 720;
   const ctx = canvas.getContext("2d");
-  // The reverse-side mesh is rotated toward the viewer, so draw text normally.
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(5, 5, 502, 710, 34);
+  ctx.clip();
+
   const gradient = ctx.createLinearGradient(0, 0, 512, 720);
-  gradient.addColorStop(0, "#26374b");
+  gradient.addColorStop(0, "#34475e");
+  gradient.addColorStop(.5, "#1c2b40");
   gradient.addColorStop(1, "#101827");
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 512, 720);
-  ctx.strokeStyle = "rgba(225,205,170,.55)";
-  ctx.lineWidth = 4;
-  ctx.strokeRect(25, 25, 462, 670);
+  const glow = ctx.createRadialGradient(256, 270, 20, 256, 270, 390);
+  glow.addColorStop(0, "rgba(255,255,255,.10)");
+  glow.addColorStop(1, "rgba(0,0,0,.18)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 512, 720);
+
+  ctx.strokeStyle = "rgba(225,205,170,.22)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(16, 16, 480, 688);
+  ctx.strokeStyle = "rgba(225,205,170,.72)";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(28, 28, 456, 664);
+  ctx.strokeStyle = "rgba(225,205,170,.25)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(39, 39, 434, 642);
+
   ctx.textAlign = "center";
   ctx.fillStyle = "#d9bd91";
-  ctx.font = "22px sans-serif";
-  ctx.fillText("BOOKSPHERE", 256, 105);
+  ctx.font = "600 20px sans-serif";
+  ctx.letterSpacing = "5px";
+  ctx.fillText("BOOKSPHERE", 256, 112);
+  ctx.fillStyle = "rgba(225,205,170,.55)";
+  ctx.fillRect(205, 145, 102, 2);
+
   ctx.fillStyle = "#f4f1eb";
-  ctx.font = "bold 34px Georgia";
+  ctx.font = "bold 35px Georgia";
+  ctx.letterSpacing = "0px";
   const title = work.title || "Название произведения";
   wrapCanvasText(ctx, title, 256, 290, 410, 48);
+  ctx.fillStyle = "#d9bd91";
+  ctx.fillRect(220, 430, 72, 2);
   ctx.fillStyle = "#c2cada";
   ctx.font = "25px sans-serif";
   wrapCanvasText(ctx, (work.authors || []).join(", ") || "Автор не указан", 256, 505, 410, 38);
+  ctx.restore();
+
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
