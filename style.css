@@ -148,3 +148,7 @@ body.light-theme .book-actions button { color: #263047; background: rgba(197,167
 body.light-theme .setting-row select { background: rgba(255,255,255,.9); border-color: rgba(80,95,120,.25); color: #263047; }
 body.light-theme .setting-row select option { background: #fff; color: #263047; }
 @media (max-width: 420px) { .setting-row select { max-width: 160px; font-size: 10px; } }
+
+/* Give the audiobook selector its own full-width row so every option is readable. */
+.setting-row[for="audio-books-mode"] { align-items: stretch; flex-direction: column; gap: 10px; }
+.setting-row[for="audio-books-mode"] select { display: block; width: 100%; max-width: none; min-width: 0; padding: 10px 30px 10px 12px; font-size: 12px; line-height: 1.35; white-space: normal; }
