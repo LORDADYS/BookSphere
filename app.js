@@ -346,9 +346,11 @@ function getNextDemoId() {
 
 function createWorkInfoTexture(work) {
   const canvas = document.createElement("canvas");
-  canvas.width = 1024;
-  canvas.height = 1440;
+  canvas.width = 1536;
+  canvas.height = 2160;
   const ctx = canvas.getContext("2d");
+  // Render the same layout at 1.5x resolution for sharper lettering on 3D cards.
+  ctx.scale(1.5, 1.5);
   // The reverse-side mesh is rotated toward the viewer, so draw text normally.
   const gradient = ctx.createLinearGradient(0, 0, 1024, 1440);
   gradient.addColorStop(0, "#26374b");
@@ -369,7 +371,7 @@ function createWorkInfoTexture(work) {
 
   ctx.fillStyle = "#fffaf0";
   ctx.shadowColor = "rgba(0,0,0,.34)";
-  ctx.shadowBlur = 3;
+  ctx.shadowBlur = 0;
   ctx.font = "600 54px Georgia";
   wrapCanvasText(ctx, work.title || "Название произведения", 512, 410, 820, 70, 3);
   ctx.shadowBlur = 0;
