@@ -296,34 +296,57 @@ function createWorkInfoTexture(work) {
   ctx.lineWidth = 4;
   ctx.strokeRect(25, 25, 462, 670);
   ctx.textAlign = "center";
+
   ctx.fillStyle = "#d9bd91";
   ctx.font = "22px sans-serif";
-  ctx.fillText("BOOKSPHERE", 256, 105);
+  ctx.fillText("BOOKSPHERE", 256, 92);
+
   ctx.fillStyle = "#f4f1eb";
-  ctx.font = "bold 34px Georgia";
-  const title = work.title || "Название произведения";
-  wrapCanvasText(ctx, title, 256, 290, 410, 48);
+  ctx.font = "bold 32px Georgia";
+  wrapCanvasText(ctx, work.title || "Название произведения", 256, 205, 410, 42, 3);
+
+  ctx.fillStyle = "#d9bd91";
+  ctx.font = "20px sans-serif";
+  ctx.fillText("АВТОР", 256, 370);
   ctx.fillStyle = "#c2cada";
-  ctx.font = "25px sans-serif";
-  wrapCanvasText(ctx, (work.authors || []).join(", ") || "Автор не указан", 256, 505, 410, 38);
+  ctx.font = "23px sans-serif";
+  wrapCanvasText(ctx, (work.authors || []).join(", ") || "Автор не указан", 256, 408, 410, 30, 2);
+
+  if (work.audioBook) {
+    ctx.fillStyle = "#d9bd91";
+    ctx.font = "20px sans-serif";
+    ctx.fillText("ЧТЕЦ", 256, 510);
+    ctx.fillStyle = "#c2cada";
+    ctx.font = "23px sans-serif";
+    wrapCanvasText(ctx, (work.narrators || []).join(", ") || "Не указан в данных Author.Today", 256, 548, 410, 30, 2);
+  }
+
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }
 
-function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
-  const words = String(text).split(/\s+/);
+function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 3) {
+  const words = String(text).split(/\\s+/);
+  const lines = [];
   let line = "";
-  let lineY = y;
   for (const word of words) {
     const test = line ? line + " " + word : word;
     if (ctx.measureText(test).width > maxWidth && line) {
-      ctx.fillText(line, x, lineY);
+      lines.push(line);
       line = word;
-      lineY += lineHeight;
-    } else line = test;
+      if (lines.length >= maxLines) break;
+    } else {
+      line = test;
+    }
   }
-  if (line) ctx.fillText(line, x, lineY);
+  if (lines.length < maxLines && line) lines.push(line);
+  if (lines.length === maxLines && words.join(" ").length > lines.join(" ").length) {
+    let last = lines[maxLines - 1];
+    while (last.length && ctx.measureText(last + "…").width > maxWidth) last = last.slice(0, -1);
+    lines[maxLines - 1] = last.trimEnd() + "…";
+  }
+  lines.forEach((value, index) => ctx.fillText(value, x, y + index * lineHeight));
 }
 
 // Pick random work IDs directly. No catalogue/search endpoint is used.
@@ -413,14 +436,13 @@ function normalizeWork(item, expectedId) {
       item.isPublic === false || item.isAvailable === false || item.deleted === true) return null;
 
   const authorsList = Array.isArray(item.authors) ? item.authors : [];
-  // Profile usernames are URL slugs, not additional public author names.
-  const cleanAuthorName = value => {
+  const cleanPersonName = value => {
     if (typeof value !== "string") return null;
     const name = value.trim();
-    if (!name || /^\d+$/.test(name) || /^https?:\/\//i.test(name)) return null;
+    if (!name || /^\\d+$/.test(name) || /^https?:\\/\\//i.test(name)) return null;
     return name;
   };
-  const uniqueNames = values => values.map(cleanAuthorName)
+  const uniqueNames = values => values.map(cleanPersonName)
     .filter((value, index, all) => value && all.indexOf(value) === index);
   const publicAuthors = uniqueNames([
     item.authorFIO, item.coAuthorFIO,
@@ -441,12 +463,46 @@ function normalizeWork(item, expectedId) {
     item.coAuthorUserName, item.coAuthorUsername
   ]);
 
+  // Author.Today may expose audiobook performers under different property names
+  // (narrators/readers/voice actors/performers). Search nested metadata too.
+  const narratorKey = /narrat|reader|voice.?actor|performer|чтец|озвуч|исполнител/i;
+  const extractPeople = (value, depth = 0, seen = new Set()) => {
+    if (depth > 4 || value == null) return [];
+    if (typeof value === "string") return [value];
+    if (Array.isArray(value)) return value.flatMap(entry => extractPeople(entry, depth + 1, seen));
+    if (typeof value !== "object" || seen.has(value)) return [];
+    seen.add(value);
+    const names = [];
+    const nameFields = ["fio", "fullName", "displayName", "name", "pseudonym", "nickName", "nickname", "userName", "username"];
+    for (const key of nameFields) {
+      if (typeof value[key] === "string") names.push(value[key]);
+    }
+    if (names.length) return names;
+    return Object.values(value).flatMap(entry => extractPeople(entry, depth + 1, seen));
+  };
+  const narrators = uniqueNames((function collectNarrators(root) {
+    const found = [];
+    const visited = new Set();
+    const scan = (value, depth = 0) => {
+      if (!value || typeof value !== "object" || depth > 5 || visited.has(value)) return;
+      visited.add(value);
+      for (const [key, field] of Object.entries(value)) {
+        if (narratorKey.test(key)) found.push(...extractPeople(field));
+        if (field && typeof field === "object") scan(field, depth + 1);
+      }
+    };
+    scan(root);
+    return found;
+  })(item));
+
   const title = item.title || item.name;
   if (typeof title !== "string" || !title.trim()) return null;
   return {
     id,
     title: title.trim(),
     authors: authors.length ? authors : [item.authorFIO || "Автор не указан"],
+    audioBook,
+    narrators,
     url: `https://author.today/work/${id}`
   };
 }
