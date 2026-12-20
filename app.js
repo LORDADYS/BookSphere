@@ -382,15 +382,16 @@ function normalizeWork(item, expectedId) {
       item.isPublic === false || item.isAvailable === false || item.deleted === true) return null;
 
   const authorsList = Array.isArray(item.authors) ? item.authors : [];
-  // Author.Today's authorUserName is the profile login/URL slug.
-  // authorFIO and coAuthorFIO contain the public author names shown with a work.
+  // Profile usernames are URL slugs, not additional public author names.
   const cleanAuthorName = value => {
     if (typeof value !== "string") return null;
     const name = value.trim();
     if (!name || /^\d+$/.test(name) || /^https?:\/\//i.test(name)) return null;
     return name;
   };
-  const authors = [
+  const uniqueNames = values => values.map(cleanAuthorName)
+    .filter((value, index, all) => value && all.indexOf(value) === index);
+  const publicAuthors = uniqueNames([
     item.authorFIO, item.coAuthorFIO,
     item.authorDisplayName, item.coAuthorDisplayName,
     item.authorPseudonym, item.coAuthorPseudonym,
@@ -398,12 +399,16 @@ function normalizeWork(item, expectedId) {
       ? author
       : author?.fio || author?.fullName || author?.displayName ||
         author?.name || author?.pseudonym || author?.nickName ||
-        author?.nickname || author?.userName || author?.username),
-    // Use profile logins only as a last resort, never ahead of public names.
+        author?.nickname)
+  ]);
+  // Only fall back to profile usernames when no public name is available.
+  const authors = publicAuthors.length ? publicAuthors : uniqueNames([
+    ...authorsList.map(author => typeof author === "object"
+      ? author?.userName || author?.username
+      : null),
     item.authorUserName, item.authorUsername,
     item.coAuthorUserName, item.coAuthorUsername
-  ].map(cleanAuthorName)
-    .filter((value, index, all) => value && all.indexOf(value) === index);
+  ]);
 
   const title = item.title || item.name;
   if (typeof title !== "string" || !title.trim()) return null;
