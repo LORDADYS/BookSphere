@@ -495,8 +495,16 @@ function isAgeRestricted(item) {
 }
 
 function isAudioBook(item) {
-  const audioKeys = /^(isAudioBook|audioBook|audiobook|isAudio|hasAudioVersion|audioAvailable|isAudioAvailable)$/i;
-  const audioWords = /аудиокниг|аудиоверси|audio.?book/i;
+  // Only explicit audio flags or dedicated type/format fields count.
+  // Do not scan descriptions, tags, or arbitrary text: a text book may
+  // mention an audiobook without actually having an audio version.
+  const audioFlagKeys = /^(isAudioBook|audioBook|audiobook|isAudio|hasAudioVersion|audioAvailable|isAudioAvailable)$/i;
+  const typeKeys = /^(type|workType|format|workFormat|mediaType|contentType|kind)$/i;
+  const positiveFlag = value =>
+    value === true || value === 1 ||
+    (typeof value === "string" && /^(true|1|yes|available|да|есть)$/i.test(value.trim()));
+  const audioLabel = value =>
+    typeof value === "string" && /аудиокниг|аудиоверси|audio.?book/i.test(value.trim());
   const seen = new Set();
   const stack = [{ value: item, depth: 0 }];
   while (stack.length) {
@@ -504,9 +512,8 @@ function isAudioBook(item) {
     if (!value || typeof value !== "object" || seen.has(value) || depth > 3) continue;
     seen.add(value);
     for (const [key, field] of Object.entries(value)) {
-      if (audioKeys.test(key) && (field === true || field === 1 || field === "true")) return true;
-      if (audioWords.test(key) && field) return true;
-      if (typeof field === "string" && audioWords.test(field)) return true;
+      if (audioFlagKeys.test(key) && positiveFlag(field)) return true;
+      if (typeKeys.test(key) && audioLabel(field)) return true;
       if (field && typeof field === "object") stack.push({ value: field, depth: depth + 1 });
     }
   }
