@@ -68,7 +68,7 @@ const sharedBookMaterials = Array.from({ length: 6 }, (_, i) => new THREE.MeshSt
 const viewedIds = new Set();
 let replacementSerial = 1;
 const MIN_WORK_ID = 1;
-const MAX_WORK_ID = 2000000;
+const MAX_WORK_ID = 1000000;
 let yaw = 0;
 let pitch = 0;
 let dragging = false;
@@ -337,6 +337,9 @@ async function requestAuthorApi(url) {
     return await response.json();
   } catch (error) {
     if (error.name === "AbortError") throw new Error("Author.Today не ответил за 10 секунд.");
+    if (!error.status) {
+      throw new Error("Браузер не смог подключиться к Author.Today API. Возможно, сайт блокирует запрос (CORS) или временно недоступен.");
+    }
     throw error;
   } finally {
     clearTimeout(timeout);
@@ -399,7 +402,7 @@ async function requestWorkById(id) {
 }
 
 async function resolveRandomWork() {
-  const MAX_ATTEMPTS = 35;
+  const MAX_ATTEMPTS = 80;
   const tried = new Set();
 
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
@@ -418,11 +421,11 @@ async function resolveRandomWork() {
     } catch (error) {
       if (error.status !== 404) {
         console.warn(`BookSphere: не удалось проверить ID ${id}`, error);
-        if (error.message.includes("не ответил")) throw error;
+        throw error;
       }
     }
   }
-  throw new Error("Не удалось найти доступную случайную книгу. Попробуй ещё раз.");
+  throw new Error("80 случайных ID оказались пустыми или недоступными. Попробуй ещё раз.");
 }
 
 // Let the selected card clear its orbit slot before the replacement appears.
@@ -609,12 +612,12 @@ function chooseSelectedBook() {
   }).catch(error => {
     console.error("BookSphere randomizer error:", error);
     selectedWork = {
-      title: "Книга не найдена",
-      authors: ["Не удалось получить данные с Author.Today"],
+      title: "Не удалось загрузить книгу",
+      authors: [error.message || "Неизвестная ошибка"],
       url: null
     };
     workLoadError = true;
-    actionStatus.textContent = "Не удалось найти книгу. Попробуй выбрать другую карточку.";
+    actionStatus.textContent = error.message || "Не удалось загрузить данные книги.";
     if (flightArrived) {
       flipButton.disabled = false;
       interactionBusy = false;
