@@ -274,10 +274,7 @@ function createWorkInfoTexture(work) {
   canvas.width = 512;
   canvas.height = 720;
   const ctx = canvas.getContext("2d");
-  // This texture is applied after the card turns around its local Y axis.
-  // Draw the reverse-side artwork mirrored so it reads normally to the viewer.
-  ctx.translate(canvas.width, 0);
-  ctx.scale(-1, 1);
+  // The reverse-side mesh is rotated toward the viewer, so draw text normally.
   const gradient = ctx.createLinearGradient(0, 0, 512, 720);
   gradient.addColorStop(0, "#26374b");
   gradient.addColorStop(1, "#101827");
