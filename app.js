@@ -656,6 +656,19 @@ function flipSelectedBook() {
   interactionBusy = true;
   flipButton.disabled = true;
   const book = selectedBook;
+  // Prepare the reverse side before the animation so it is revealed naturally
+  // as the card turns, rather than appearing after the turn has finished.
+  const texture = createWorkInfoTexture(selectedWork);
+  const reverseMaterial = new THREE.MeshBasicMaterial({
+    map: texture,
+    side: THREE.FrontSide
+  });
+  const reverseSide = new THREE.Mesh(sharedBookGeometry, reverseMaterial);
+  reverseSide.position.z = -0.004;
+  reverseSide.rotation.y = Math.PI;
+  book.add(reverseSide);
+  book.userData.reverseSide = reverseSide;
+
   const startQuaternion = book.quaternion.clone();
   const flipQuaternion = startQuaternion.clone().multiply(
     new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI)
@@ -669,10 +682,6 @@ function flipSelectedBook() {
     if (raw < 1) requestAnimationFrame(flip);
     else {
       book.quaternion.copy(flipQuaternion);
-      const texture = createWorkInfoTexture(selectedWork);
-      // The canvas artwork is pre-mirrored; the card's 180° turn makes it readable.
-      book.material.map = texture;
-      book.material.needsUpdate = true;
       setActionStage("revealed", "Случайная книга Author.Today");
       openButton.disabled = !selectedWork.url;
       openButton.title = "Открыть произведение на Author.Today";
@@ -692,6 +701,9 @@ closeButton.addEventListener("click", () => {
   if (interactionBusy) return;
   if (selectedBook) {
     scene.remove(selectedBook);
+    const reverseSide = selectedBook.userData.reverseSide;
+    reverseSide?.material?.map?.dispose();
+    reverseSide?.material?.dispose();
     selectedBook.material?.map?.dispose();
     selectedBook.material?.dispose();
   }
