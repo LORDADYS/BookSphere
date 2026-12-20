@@ -34,10 +34,7 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 mount.appendChild(renderer.domElement);
 
-scene.add(new THREE.AmbientLight(0xffffff, 1.65));
-const glow = new THREE.PointLight(0xc5a77a, 22, 70);
-glow.position.set(-7, 9, 3);
-scene.add(glow);
+scene.add(new THREE.AmbientLight(0xffffff, 1.8));
 
 const world = new THREE.Group();
 scene.add(world);
@@ -87,7 +84,7 @@ function createRoundedCardGeometry(width = 1.05, height = 1.48, radius = 0.085) 
 }
 const sharedBookGeometry = createRoundedCardGeometry();
 const sharedBookMaterials = Array.from({ length: 6 }, (_, i) => new THREE.MeshStandardMaterial({
-  map: makeCoverTexture(i), roughness: 0.42, metalness: 0.12, transparent: true, alphaTest: 0.12
+  map: makeCoverTexture(i), roughness: 0.78, metalness: 0.025, transparent: true, alphaTest: 0.12
 }));
 const viewedIds = new Set();
 let replacementSerial = 1;
@@ -116,12 +113,12 @@ function makeCoverTexture(index) {
   canvas.height = 450;
   const ctx = canvas.getContext("2d");
   const palettes = [
-    ["#26364b", "#53677d", "#aebdca"],
-    ["#403747", "#716477", "#c2b2bd"],
-    ["#304743", "#5e756c", "#b8c8bd"],
-    ["#51443d", "#827064", "#c9b9a6"],
-    ["#293e50", "#587286", "#b4c4ce"],
-    ["#443b4c", "#75677d", "#c2b6c7"]
+    ["#142d62", "#315fa5", "#a9c8ff"],
+    ["#482044", "#8c3f78", "#f0b6d9"],
+    ["#124b42", "#23856c", "#a9e6c7"],
+    ["#71372c", "#bd6547", "#ffd0a5"],
+    ["#12465e", "#16839a", "#a4e8e8"],
+    ["#38265f", "#7650a5", "#d4baff"]
   ];
   const [deep, bright, accent] = palettes[index % palettes.length];
   const gradient = ctx.createLinearGradient(0, 0, 320, 450);
@@ -130,56 +127,61 @@ function makeCoverTexture(index) {
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 320, 450);
 
-  // Abstract luminous shapes: a contemporary collectible-card look, not a paper book cover.
-  let glow = ctx.createRadialGradient(225, 130, 8, 225, 130, 230);
-  glow.addColorStop(0, "rgba(255,255,255,.13)");
-  glow.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, 320, 450);
+  // Symmetrical ornamental filigree: crisp linework, no glow, lens flare or floating sparkles.
+  function drawFiligree(mirrorX, mirrorY) {
+    ctx.save();
+    ctx.translate(160, 225);
+    ctx.scale(mirrorX, mirrorY);
+    ctx.strokeStyle = "rgba(255,245,232,.62)";
+    ctx.lineWidth = 2.1;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
 
-  ctx.save();
-  ctx.translate(160, 205);
-  ctx.rotate(-0.42);
-  const ribbon = ctx.createLinearGradient(-190, 0, 190, 0);
-  ribbon.addColorStop(0, "rgba(255,255,255,0)");
-  ribbon.addColorStop(.5, "rgba(255,255,255,.09)");
-  ribbon.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = ribbon;
-  ctx.fillRect(-190, -34, 380, 68);
-  ctx.restore();
+    // Mirrored corner tendrils with restrained leaf-shaped curls.
+    ctx.beginPath();
+    ctx.moveTo(-126, -174);
+    ctx.bezierCurveTo(-96, -174, -91, -150, -110, -137);
+    ctx.bezierCurveTo(-127, -126, -145, -143, -132, -155);
+    ctx.bezierCurveTo(-123, -163, -112, -151, -121, -145);
+    ctx.moveTo(-126, -174);
+    ctx.bezierCurveTo(-126, -143, -105, -120, -82, -112);
+    ctx.bezierCurveTo(-62, -105, -58, -88, -73, -79);
+    ctx.bezierCurveTo(-89, -70, -102, -87, -90, -97);
+    ctx.stroke();
 
-  ctx.strokeStyle = "rgba(255,255,255,.16)";
+    ctx.beginPath();
+    ctx.moveTo(-126, 174);
+    ctx.bezierCurveTo(-96, 174, -91, 150, -110, 137);
+    ctx.bezierCurveTo(-127, 126, -145, 143, -132, 155);
+    ctx.bezierCurveTo(-123, 163, -112, 151, -121, 145);
+    ctx.moveTo(-126, 174);
+    ctx.bezierCurveTo(-126, 143, -105, 120, -82, 112);
+    ctx.bezierCurveTo(-62, 105, -58, 88, -73, 79);
+    ctx.bezierCurveTo(-89, 70, -102, 87, -90, 97);
+    ctx.stroke();
+    ctx.restore();
+  }
+  drawFiligree(1, 1);
+  drawFiligree(-1, 1);
+  drawFiligree(1, -1);
+  drawFiligree(-1, -1);
+
+  // Fine, balanced ornamental arcs frame the central question mark.
+  ctx.strokeStyle = "rgba(255,245,232,.34)";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.arc(160, 204, 91, -.8, 4.9);
-  ctx.stroke();
-  ctx.strokeStyle = "rgba(255,255,255,.09)";
-  ctx.beginPath();
-  ctx.arc(160, 204, 112, .3, 5.7);
+  ctx.moveTo(160, 72);
+  ctx.bezierCurveTo(133, 93, 132, 116, 160, 128);
+  ctx.bezierCurveTo(188, 116, 187, 93, 160, 72);
+  ctx.moveTo(160, 378);
+  ctx.bezierCurveTo(133, 357, 132, 334, 160, 322);
+  ctx.bezierCurveTo(188, 334, 187, 357, 160, 378);
   ctx.stroke();
 
-  const orb = ctx.createRadialGradient(137, 173, 5, 160, 204, 78);
-  orb.addColorStop(0, "rgba(255,255,255,.58)");
-  orb.addColorStop(.16, accent);
-  orb.addColorStop(.58, "rgba(255,255,255,.12)");
-  orb.addColorStop(1, "rgba(255,255,255,0)");
-  ctx.fillStyle = orb;
-  ctx.beginPath();
-  ctx.arc(160, 204, 78, 0, Math.PI * 2);
-  ctx.fill();
-
-  const sparkles = [[61,88,3],[258,92,2],[265,300,3],[73,323,2],[220,365,2]];
-  for (const [sx, sy, r] of sparkles) {
-    ctx.fillStyle = "rgba(255,255,255,.48)";
-    ctx.beginPath();
-    ctx.arc(sx, sy, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#ffffff";
-  ctx.shadowColor = "rgba(12,18,40,.45)";
-  ctx.shadowBlur = 12;
+  ctx.shadowBlur = 0;
   ctx.font = "italic 88px Georgia";
   ctx.fillText("?", 160, 207);
   ctx.shadowBlur = 0;
@@ -199,7 +201,7 @@ function makeCoverTexture(index) {
   return texture;
 }
 
-const mistColors = [0x718397, 0x8a7b88, 0x71877d, 0x988778, 0x71899a, 0x887b8d];
+const mistColors = [0x477bd0, 0xb45a9a, 0x35a889, 0xd17b52, 0x27a6b8, 0x8d68c7];
 
 function createBook(id, ringIndex, angle, slotIndex) {
   const materialIndex = Math.floor(Math.random() * sharedBookMaterials.length);
