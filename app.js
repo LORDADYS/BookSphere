@@ -382,15 +382,31 @@ function normalizeWork(item, expectedId) {
       item.isPublic === false || item.isAvailable === false || item.deleted === true) return null;
 
   const authorsList = Array.isArray(item.authors) ? item.authors : [];
+  // Author.Today may expose a profile ID/URL separately from the public pen name.
+  // Prefer explicit nickname/pseudonym fields and never display a numeric ID or URL slug.
+  const getAuthorNickname = author => {
+    if (typeof author === "string") {
+      const value = author.trim();
+      return value && !/^\\d+$/.test(value) && !/^https?:\\/\\//i.test(value) ? value : null;
+    }
+    if (!author || typeof author !== "object") return null;
+    const candidates = [
+      author.pseudonym, author.userName, author.username,
+      author.nickName, author.nickname, author.displayName,
+      author.authorUserName, author.authorUsername, author.name
+    ];
+    return candidates.find(value =>
+      typeof value === "string" && value.trim() &&
+      !/^\\d+$/.test(value.trim()) && !/^https?:\\/\\//i.test(value.trim())
+    )?.trim() || null;
+  };
   const authors = [
-    item.authorUserName, item.authorUsername, item.authorName,
-    item.coAuthorUserName, item.coAuthorUsername,
-    ...authorsList.map(author => typeof author === "string"
-      ? author
-      : author?.userName || author?.username || author?.pseudonym || author?.name)
-  ].filter((value, index, all) =>
-    typeof value === "string" && value.trim() && all.indexOf(value) === index
-  );
+    item.authorPseudonym, item.authorUserName, item.authorUsername,
+    item.authorNickname, item.coAuthorPseudonym, item.coAuthorUserName,
+    item.coAuthorUsername, item.coAuthorNickname,
+    ...authorsList.map(getAuthorNickname)
+  ].map(value => typeof value === "string" ? value.trim() : null)
+    .filter((value, index, all) => value && all.indexOf(value) === index);
 
   const title = item.title || item.name;
   if (typeof title !== "string" || !title.trim()) return null;
