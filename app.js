@@ -306,6 +306,7 @@ const closeButton = actionPanel.querySelector("#close-book-button");
 let selectedBook = null;
 let selectedRing = null;
 let selectedWork = null;
+let selectedWorkTexture = null;
 let interactionBusy = false;
 
 function setActionStage(stage, message) {
@@ -321,9 +322,36 @@ function setActionStage(stage, message) {
 
 function hideActionPanel() {
   actionPanel.classList.remove("visible");
+  selectedWorkTexture?.dispose();
+  selectedWorkTexture = null;
   selectedBook = null;
   selectedRing = null;
   selectedWork = null;
+}
+
+function prepareWorkInfoTexture(work) {
+  selectedWorkTexture?.dispose();
+  selectedWorkTexture = null;
+  const prepare = () => {
+    if (selectedWork !== work) return;
+    const texture = createWorkInfoTexture(work);
+    if (selectedWork !== work) {
+      texture.dispose();
+      return;
+    }
+    selectedWorkTexture = texture;
+    // Upload during idle time, not on the user's flip click.
+    renderer.initTexture(texture);
+    if (actionStage === "arrived") {
+      actionStatus.textContent = "Произведение подготовлено — переверните карточку";
+      primaryButton.disabled = false;
+    }
+  };
+  if ("requestIdleCallback" in window) {
+    window.requestIdleCallback(prepare, { timeout: 1500 });
+  } else {
+    setTimeout(prepare, 0);
+  }
 }
 
 function pickBook(event) {
@@ -910,12 +938,12 @@ function chooseSelectedBook() {
     else {
       book.position.copy(targetPosition);
       flightArrived = true;
-      setActionStage("arrived", selectedWork
+      setActionStage("arrived", selectedWorkTexture
         ? "Произведение подготовлено — переверните карточку"
-        : workLoadError
-          ? "Не удалось найти книгу. Закрой карточку и попробуй ещё раз."
+        : selectedWork
+          ? "Подготавливаем чёткий текст на карточке…"
           : "Карточка перед вами — загружаем данные произведения");
-      primaryButton.disabled = !selectedWork;
+      primaryButton.disabled = !selectedWorkTexture;
       interactionBusy = false;
     }
   }
@@ -923,11 +951,10 @@ function chooseSelectedBook() {
 
   workPromise.then(work => {
     selectedWork = work;
+    prepareWorkInfoTexture(work);
     if (flightArrived) {
-      actionStatus.textContent = workLoadError
-        ? "Карточку можно перевернуть, но данные произведения недоступны"
-        : "Произведение подготовлено — переверните карточку";
-      primaryButton.disabled = false;
+      actionStatus.textContent = "Подготавливаем чёткий текст на карточке…";
+      primaryButton.disabled = true;
     }
   }).catch(error => {
     console.error("BookSphere randomizer error:", error);
@@ -938,8 +965,9 @@ function chooseSelectedBook() {
     };
     workLoadError = true;
     actionStatus.textContent = error.message || "Не удалось загрузить данные книги.";
+    prepareWorkInfoTexture(selectedWork);
     if (flightArrived) {
-      primaryButton.disabled = false;
+      primaryButton.disabled = true;
       interactionBusy = false;
     }
   });
@@ -954,7 +982,12 @@ function flipSelectedBook() {
   const book = selectedBook;
   // Prepare the reverse side before the animation so it is revealed naturally
   // as the card turns, rather than appearing after the turn has finished.
-  const texture = createWorkInfoTexture(selectedWork);
+  const texture = selectedWorkTexture;
+  if (!texture) {
+    primaryButton.disabled = true;
+    actionStatus.textContent = "Карточка ещё подготавливается…";
+    return;
+  }
   const reverseMaterial = new THREE.MeshBasicMaterial({
     map: texture,
     side: THREE.FrontSide
