@@ -10,8 +10,8 @@ const help = document.querySelector("#help");
 const menuToggle = document.querySelector("#menu-toggle");
 const settingsMenu = document.querySelector("#settings-menu");
 const themeToggle = document.querySelector("#theme-toggle");
-const audioBooksToggle = document.querySelector("#audio-books-toggle");
-let includeAudioBooks = audioBooksToggle.checked;
+const audioBooksMode = document.querySelector("#audio-books-mode");
+let audioBooksFilter = audioBooksMode.value;
 
 menuToggle.addEventListener("click", () => {
   const isOpening = settingsMenu.hidden;
@@ -23,11 +23,14 @@ themeToggle.addEventListener("change", () => {
   document.body.classList.toggle("light-theme", themeToggle.checked);
 });
 
-audioBooksToggle.addEventListener("change", () => {
-  includeAudioBooks = audioBooksToggle.checked;
-  showToast(includeAudioBooks
-    ? "Аудиокниги включены в подбор"
-    : "Аудиокниги исключены из подбора");
+audioBooksMode.addEventListener("change", () => {
+  audioBooksFilter = audioBooksMode.value;
+  const messages = {
+    exclude: "Аудиокниги не будут попадаться",
+    all: "Аудиокниги могут попадаться",
+    only: "Будут попадаться только аудиокниги"
+  };
+  showToast(messages[audioBooksFilter]);
 });
 
 
@@ -400,7 +403,9 @@ function isAudioBook(item) {
 
 function normalizeWork(item, expectedId) {
   if (!item || typeof item !== "object" || isAgeRestricted(item)) return null;
-  if (!includeAudioBooks && isAudioBook(item)) return null;
+  const audioBook = isAudioBook(item);
+  if (audioBooksFilter === "exclude" && audioBook) return null;
+  if (audioBooksFilter === "only" && !audioBook) return null;
   const id = Number(item.id ?? item.workId ?? item.workID ?? expectedId);
   if (!Number.isSafeInteger(id) || id <= 0 || id !== expectedId) return null;
 
