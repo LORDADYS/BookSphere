@@ -475,7 +475,7 @@ function normalizeWork(item, expectedId) {
   // (narrators/readers/voice actors/performers). Search nested metadata too.
   // Narrator details may be plain text or an object without any Author.Today account.
   // Look for descriptive performer fields, not only linked user/profile fields.
-  const narratorKey = /narrat|reader|voice|perform|speaker|recit| диктор|чтец|озвуч|исполнител|чита[етю]/i;
+  const narratorKey = /narrat|reader|voice|perform|speaker|recit|диктор|чтец|озвуч|исполнител|чита[етю]/i;
   const extractPeople = (value, depth = 0, seen = new Set()) => {
     if (depth > 5 || value == null) return [];
     if (typeof value === "string" || typeof value === "number") return [String(value)];
