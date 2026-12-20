@@ -362,30 +362,31 @@ function makeBackTexture(work) {
   ctx.stroke();
   ctx.textAlign = "center";
   ctx.fillStyle = "#e2c99f";
-  ctx.font = "600 13px sans-serif";
+  ctx.font = "700 13px Arial, sans-serif";
   ctx.fillText("BOOKSPHERE", 192, 48);
   ctx.fillStyle = "rgba(217,189,145,.72)";
   ctx.font = "28px Georgia";
   ctx.fillText("✧  ·  ✧", 192, 91);
   const title = String(work.title || "Название произведения");
   ctx.fillStyle = "#fffaf0";
-  ctx.font = "600 23px Georgia";
+  ctx.font = "700 23px Georgia, serif";
+  ctx.lineJoin = "round";
   wrapCanvasText(ctx, title, 192, 180, 310, 31, 5);
   ctx.fillStyle = "rgba(217,189,145,.72)";
   ctx.font = "34px Georgia";
   ctx.fillText("❧", 192, 365);
   ctx.fillStyle = "#e2c99f";
-  ctx.font = "600 13px sans-serif";
+  ctx.font = "700 13px Arial, sans-serif";
   ctx.fillText("АВТОР", 192, 411);
   ctx.fillStyle = "#e1e6ef";
-  ctx.font = "17px sans-serif";
+  ctx.font = "600 17px Arial, sans-serif";
   wrapCanvasText(ctx, (work.authors || []).join(", ") || "Автор не указан", 192, 442, 310, 22, 3);
   if (work.audioBook) {
     ctx.fillStyle = "#e2c99f";
-    ctx.font = "600 12px sans-serif";
+    ctx.font = "700 12px Arial, sans-serif";
     ctx.fillText("ЧТЕЦ", 192, 500);
     ctx.fillStyle = "#e1e6ef";
-    ctx.font = "14px sans-serif";
+    ctx.font = "600 14px Arial, sans-serif";
     wrapCanvasText(ctx, (work.narrators || []).join(", ") || "Не указан", 192, 522, 310, 17, 1);
   }
   const texture = new THREE.CanvasTexture(canvas);
