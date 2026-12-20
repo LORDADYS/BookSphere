@@ -291,15 +291,14 @@ actionPanel.setAttribute("aria-live", "polite");
 actionPanel.innerHTML = `
   <div class="book-actions-status" id="book-actions-status" hidden>Карточка выбрана</div>
   <div class="book-actions-buttons">
-    <button type="button" id="choose-book-button">Выбрать</button>
-    <button type="button" id="flip-book-button" hidden>Перевернуть</button>
+    <button type="button" id="primary-book-button">Выбрать</button>
     <button type="button" id="open-book-button" hidden disabled>Открыть книгу</button>
     <button type="button" id="close-book-button" hidden>Закрыть</button>
   </div>`;
 document.querySelector("#app").appendChild(actionPanel);
 const actionStatus = actionPanel.querySelector("#book-actions-status");
-const chooseButton = actionPanel.querySelector("#choose-book-button");
-const flipButton = actionPanel.querySelector("#flip-book-button");
+const primaryButton = actionPanel.querySelector("#primary-book-button");
+let actionStage = "idle";
 const openButton = actionPanel.querySelector("#open-book-button");
 const closeButton = actionPanel.querySelector("#close-book-button");
 
@@ -310,9 +309,11 @@ let interactionBusy = false;
 
 function setActionStage(stage, message) {
   actionPanel.classList.add("visible");
+  actionStage = stage;
   actionStatus.textContent = message;
-  chooseButton.hidden = stage !== "selected";
-  flipButton.hidden = stage !== "arrived";
+  primaryButton.hidden = stage === "revealed";
+  primaryButton.textContent = stage === "arrived" ? "Перевернуть" : "Выбрать";
+  primaryButton.disabled = stage === "flying" || (stage === "arrived" && !selectedWork);
   openButton.hidden = stage !== "revealed";
   closeButton.hidden = stage !== "revealed";
 }
@@ -335,7 +336,7 @@ function pickBook(event) {
   selectedBook = hits[0].object;
   selectedRing = rings[selectedBook.userData.ringIndex];
   selectedWork = null;
-  chooseButton.disabled = false;
+  primaryButton.disabled = false;
   setActionStage("selected", "Карточка готова к выбору");
 }
 
@@ -765,8 +766,7 @@ function animateCardMist(book) {
 function chooseSelectedBook() {
   if (!selectedBook || interactionBusy) return;
   interactionBusy = true;
-  chooseButton.disabled = true;
-  flipButton.disabled = true;
+  primaryButton.disabled = true;
   selectedWork = null;
   let flightArrived = false;
   let workLoadError = false;
@@ -826,9 +826,8 @@ function chooseSelectedBook() {
         : workLoadError
           ? "Не удалось найти книгу. Закрой карточку и попробуй ещё раз."
           : "Карточка перед вами — загружаем данные произведения");
-      flipButton.disabled = false;
+      primaryButton.disabled = !selectedWork;
       interactionBusy = false;
-      chooseButton.disabled = false;
     }
   }
   requestAnimationFrame(fly);
@@ -839,7 +838,7 @@ function chooseSelectedBook() {
       actionStatus.textContent = workLoadError
         ? "Карточку можно перевернуть, но данные произведения недоступны"
         : "Произведение подготовлено — переверните карточку";
-      flipButton.disabled = false;
+      primaryButton.disabled = false;
     }
   }).catch(error => {
     console.error("BookSphere randomizer error:", error);
@@ -851,7 +850,7 @@ function chooseSelectedBook() {
     workLoadError = true;
     actionStatus.textContent = error.message || "Не удалось загрузить данные книги.";
     if (flightArrived) {
-      flipButton.disabled = false;
+      primaryButton.disabled = false;
       interactionBusy = false;
     }
   });
@@ -862,7 +861,7 @@ function chooseSelectedBook() {
 function flipSelectedBook() {
   if (!selectedBook || !selectedWork || interactionBusy) return;
   interactionBusy = true;
-  flipButton.disabled = true;
+  primaryButton.disabled = true;
   const book = selectedBook;
   // Prepare the reverse side before the animation so it is revealed naturally
   // as the card turns, rather than appearing after the turn has finished.
@@ -899,8 +898,10 @@ function flipSelectedBook() {
   requestAnimationFrame(flip);
 }
 
-chooseButton.addEventListener("click", chooseSelectedBook);
-flipButton.addEventListener("click", flipSelectedBook);
+primaryButton.addEventListener("click", () => {
+  if (actionStage === "selected") chooseSelectedBook();
+  else if (actionStage === "arrived") flipSelectedBook();
+});
 openButton.addEventListener("click", () => {
   if (selectedWork?.url) window.open(selectedWork.url, "_blank", "noopener,noreferrer");
 });
