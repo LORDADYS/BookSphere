@@ -343,6 +343,58 @@ function hideActionPanel() {
   selectedWork = null;
 }
 
+function makeBackTexture(work) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 384;
+  canvas.height = 540;
+  const ctx = canvas.getContext("2d");
+  const gradient = ctx.createLinearGradient(0, 0, 384, 540);
+  gradient.addColorStop(0, "#26374b");
+  gradient.addColorStop(1, "#101827");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 384, 540);
+  ctx.strokeStyle = "rgba(225,205,170,.62)";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(7, 7, 370, 526, 24);
+  ctx.stroke();
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#e2c99f";
+  ctx.font = "600 13px sans-serif";
+  ctx.fillText("BOOKSPHERE", 192, 48);
+  ctx.fillStyle = "rgba(217,189,145,.72)";
+  ctx.font = "28px Georgia";
+  ctx.fillText("✧  ·  ✧", 192, 91);
+  const title = String(work.title || "Название произведения");
+  ctx.fillStyle = "#fffaf0";
+  ctx.font = "600 23px Georgia";
+  wrapCanvasText(ctx, title, 192, 180, 310, 31, 5);
+  ctx.fillStyle = "rgba(217,189,145,.72)";
+  ctx.font = "34px Georgia";
+  ctx.fillText("❧", 192, 365);
+  ctx.fillStyle = "#e2c99f";
+  ctx.font = "600 13px sans-serif";
+  ctx.fillText("АВТОР", 192, 411);
+  ctx.fillStyle = "#e1e6ef";
+  ctx.font = "17px sans-serif";
+  wrapCanvasText(ctx, (work.authors || []).join(", ") || "Автор не указан", 192, 442, 310, 22, 3);
+  if (work.audioBook) {
+    ctx.fillStyle = "#e2c99f";
+    ctx.font = "600 12px sans-serif";
+    ctx.fillText("ЧТЕЦ", 192, 500);
+    ctx.fillStyle = "#e1e6ef";
+    ctx.font = "14px sans-serif";
+    wrapCanvasText(ctx, (work.narrators || []).join(", ") || "Не указан", 192, 522, 310, 17, 1);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return texture;
+}
+
 function createWorkInfoObject(work) {
   const element = document.createElement("article");
   element.className = "book-reverse-card";
@@ -935,7 +987,17 @@ function flipSelectedBook() {
   primaryButton.disabled = true;
   const book = selectedBook;
   // A DOM element is attached to the same 3D card and follows its flip.
-  const reverseSide = createWorkInfoObject(selectedWork);
+  const backTexture = book.userData.preloadedBackTexture;
+  const backMaterial = book.userData.preloadedBackMaterial;
+  if (!backTexture || !backMaterial) {
+    interactionBusy = false;
+    primaryButton.disabled = false;
+    showToast("Текстура обратной стороны ещё загружается. Попробуйте через секунду.");
+    return;
+  }
+  const reverseSide = new THREE.Mesh(sharedBookGeometry, backMaterial);
+  reverseSide.position.z = -0.003;
+  reverseSide.rotation.y = Math.PI;
   book.add(reverseSide);
   book.userData.reverseSide = reverseSide;
 
@@ -945,16 +1007,10 @@ function flipSelectedBook() {
   );
   const startTime = performance.now();
   const duration = 700;
-  let reverseVisible = false;
   function flip(now) {
     const raw = Math.min(1, (now - startTime) / duration);
     const t = raw * raw * (3 - 2 * raw);
     book.quaternion.slerpQuaternions(startQuaternion, flipQuaternion, t);
-    // Fade in the already-composited layer before the card reaches edge-on.
-    if (!reverseVisible && raw >= 0.34) {
-      reverseSide.element.style.opacity = "1";
-      reverseVisible = true;
-    }
     if (raw < 1) requestAnimationFrame(flip);
     else {
       book.quaternion.copy(flipQuaternion);
