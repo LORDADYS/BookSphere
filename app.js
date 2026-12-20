@@ -365,8 +365,10 @@ function createWorkInfoObject(work) {
   }
   selectedWorkElement = element;
   selectedWorkObject = new CSS3DObject(element);
-  // Keep the reverse text mounted behind the front cover; CSS backface-visibility
-  // hides it naturally until the card rotates and exposes its reverse side.
+  // Preload the HTML layer, but keep it hidden until the reverse face turns toward the viewer.
+  selectedWorkObject.element.style.visibility = "hidden";
+  selectedWorkObject.element.style.backfaceVisibility = "hidden";
+  selectedWorkObject.element.style.webkitBackfaceVisibility = "hidden";
   selectedWorkObject.scale.set(0.001, 0.001, 0.001);
   selectedWorkObject.position.z = -0.004;
   selectedWorkObject.rotation.y = Math.PI;
@@ -941,10 +943,16 @@ function flipSelectedBook() {
   );
   const startTime = performance.now();
   const duration = 700;
+  let reverseVisible = false;
   function flip(now) {
     const raw = Math.min(1, (now - startTime) / duration);
     const t = raw * raw * (3 - 2 * raw);
     book.quaternion.slerpQuaternions(startQuaternion, flipQuaternion, t);
+    // Reveal just after the card passes edge-on, as the reverse side comes into view.
+    if (!reverseVisible && raw >= 0.51) {
+      reverseSide.element.style.visibility = "visible";
+      reverseVisible = true;
+    }
     if (raw < 1) requestAnimationFrame(flip);
     else {
       book.quaternion.copy(flipQuaternion);
