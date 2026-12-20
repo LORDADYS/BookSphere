@@ -44,7 +44,7 @@ export default {
       return json({ error: "Origin not allowed" }, 403, headers);
     }
 
-    const match = new URL(request.url).pathname.match(/^\\/work\\/(\\d+)\\/details\\/?$/);
+    const match = new URL(request.url).pathname.match(/^\/work\/(\d+)\/details\/?$/);
     if (!match) {
       return json({ error: "Not found" }, 404, headers);
     }
