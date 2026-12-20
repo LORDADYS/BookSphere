@@ -48,7 +48,7 @@ mount.appendChild(renderer.domElement);
 
 scene.add(new THREE.AmbientLight(0xffffff, 1.65));
 const glow = new THREE.PointLight(0xc5a77a, 22, 70);
-glow.position.set(-7, 9, 3);
+glow.position.set(0, 0, 0);
 scene.add(glow);
 
 const world = new THREE.Group();
