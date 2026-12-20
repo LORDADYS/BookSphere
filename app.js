@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { CSS3DObject, CSS3DRenderer } from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/renderers/CSS3DRenderer.js";
 
 const mount = document.querySelector("#scene");
 const intro = document.querySelector("#intro");
@@ -45,6 +46,13 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 mount.appendChild(renderer.domElement);
+const cssRenderer = new CSS3DRenderer();
+cssRenderer.setSize(innerWidth, innerHeight);
+cssRenderer.domElement.style.position = 'absolute';
+cssRenderer.domElement.style.inset = '0';
+cssRenderer.domElement.style.pointerEvents = 'none';
+cssRenderer.domElement.style.overflow = 'hidden';
+mount.appendChild(cssRenderer.domElement);
 
 scene.add(new THREE.AmbientLight(0xffffff, 1.65));
 const glow = new THREE.PointLight(0xc5a77a, 22, 70);
@@ -129,8 +137,8 @@ function showToast(message) {
 
 function makeCoverTexture(index) {
   const canvas = document.createElement("canvas");
-  canvas.width = 768;
-  canvas.height = 1080;
+  canvas.width = 384;
+  canvas.height = 540;
   const ctx = canvas.getContext("2d");
   const palettes = [
     ["#18283d", "#426078"], ["#33243a", "#855c70"], ["#25372f", "#607e65"],
@@ -306,7 +314,8 @@ const closeButton = actionPanel.querySelector("#close-book-button");
 let selectedBook = null;
 let selectedRing = null;
 let selectedWork = null;
-let selectedWorkTexture = null;
+let selectedWorkElement = null;
+let selectedWorkObject = null;
 let interactionBusy = false;
 
 function setActionStage(stage, message) {
@@ -322,38 +331,42 @@ function setActionStage(stage, message) {
 
 function hideActionPanel() {
   actionPanel.classList.remove("visible");
-  selectedWorkTexture?.dispose();
-  selectedWorkTexture = null;
+  if (selectedWorkObject?.parent) selectedWorkObject.parent.remove(selectedWorkObject);
+  selectedWorkElement?.remove();
+  selectedWorkElement = null;
+  selectedWorkObject = null;
   selectedBook = null;
   selectedRing = null;
   selectedWork = null;
 }
 
-function prepareWorkInfoTexture(work) {
-  selectedWorkTexture?.dispose();
-  selectedWorkTexture = null;
-  const prepare = () => {
-    if (selectedWork !== work) return;
-    const texture = createWorkInfoTexture(work);
-    if (selectedWork !== work) {
-      texture.dispose();
-      return;
-    }
-    selectedWorkTexture = texture;
-    // Upload during idle time, not on the user's flip click.
-    renderer.initTexture(texture);
-    if (actionStage === "arrived") {
-      actionStatus.textContent = "Произведение подготовлено — переверните карточку";
-      primaryButton.disabled = false;
-    }
+function createWorkInfoObject(work) {
+  const element = document.createElement("article");
+  element.className = "book-reverse-card";
+  const addText = (tag, className, value) => {
+    const node = document.createElement(tag);
+    node.className = className;
+    node.textContent = value;
+    element.appendChild(node);
+    return node;
   };
-  if ("requestIdleCallback" in window) {
-    window.requestIdleCallback(prepare, { timeout: 1500 });
-  } else {
-    setTimeout(prepare, 0);
+  addText("div", "book-reverse-brand", "BOOKSPHERE");
+  addText("div", "book-reverse-ornament", "✧  ·  ✧");
+  addText("h2", "book-reverse-title", work.title || "Название произведения");
+  addText("div", "book-reverse-ornament book-reverse-ornament-middle", "❧");
+  addText("div", "book-reverse-label", "АВТОР");
+  addText("p", "book-reverse-value", (work.authors || []).join(", ") || "Автор не указан");
+  if (work.audioBook) {
+    addText("div", "book-reverse-label book-reverse-narrator-label", "ЧТЕЦ");
+    addText("p", "book-reverse-value", (work.narrators || []).join(", ") || "Не указан в данных Author.Today");
   }
+  selectedWorkElement = element;
+  selectedWorkObject = new CSS3DObject(element);
+  selectedWorkObject.scale.set(0.001, 0.001, 0.001);
+  selectedWorkObject.position.z = -0.004;
+  selectedWorkObject.rotation.y = Math.PI;
+  return selectedWorkObject;
 }
-
 function pickBook(event) {
   if (interactionBusy || selectedBook) return;
   const rect = renderer.domElement.getBoundingClientRect();
@@ -371,71 +384,6 @@ function pickBook(event) {
 
 function getNextDemoId() {
   return `orbit-replacement-${replacementSerial++}`;
-}
-
-function createWorkInfoTexture(work) {
-  const canvas = document.createElement("canvas");
-  // High-resolution text stays crisp; the texture is uploaded during idle preparation,
-  // not during the flip animation, so the larger image does not block the click.
-  canvas.width = 3072;
-  canvas.height = 4320;
-  const ctx = canvas.getContext("2d");
-  ctx.scale(3, 3);
-  // The reverse-side mesh is rotated toward the viewer, so draw text normally.
-  const gradient = ctx.createLinearGradient(0, 0, 1024, 1440);
-  gradient.addColorStop(0, "#26374b");
-  gradient.addColorStop(1, "#101827");
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 1024, 1440);
-  ctx.strokeStyle = "rgba(225,205,170,.62)";
-  ctx.lineWidth = 5;
-  ctx.lineJoin = "round";
-  ctx.strokeRect(50, 50, 924, 1340);
-  ctx.textAlign = "center";
-
-  ctx.fillStyle = "#e2c99f";
-  ctx.font = "600 38px sans-serif";
-  ctx.letterSpacing = "5px";
-  ctx.fillText("BOOKSPHERE", 512, 178);
-  drawFiligree(ctx, 512, 270, 1.05, "rgba(217,189,145,.56)");
-
-  ctx.fillStyle = "#fffaf0";
-  ctx.shadowColor = "rgba(0,0,0,.34)";
-  ctx.shadowBlur = 0;
-  ctx.font = "600 54px Georgia";
-  wrapCanvasText(ctx, work.title || "Название произведения", 512, 410, 820, 70, 3);
-  ctx.shadowBlur = 0;
-  drawFiligree(ctx, 512, 655, 0.78, "rgba(217,189,145,.42)");
-
-  ctx.fillStyle = "#e2c99f";
-  ctx.font = "600 34px sans-serif";
-  ctx.letterSpacing = "4px";
-  ctx.fillText("АВТОР", 512, 760);
-  ctx.fillStyle = "#e1e6ef";
-  ctx.font = "500 42px sans-serif";
-  ctx.letterSpacing = "0px";
-  wrapCanvasText(ctx, (work.authors || []).join(", ") || "Автор не указан", 512, 820, 820, 52, 2);
-
-  if (work.audioBook) {
-    drawFiligree(ctx, 512, 990, 0.58, "rgba(217,189,145,.34)");
-    ctx.fillStyle = "#e2c99f";
-    ctx.font = "600 34px sans-serif";
-    ctx.letterSpacing = "4px";
-    ctx.fillText("ЧТЕЦ", 512, 1080);
-    ctx.fillStyle = "#e1e6ef";
-    ctx.font = "500 42px sans-serif";
-    ctx.letterSpacing = "0px";
-    wrapCanvasText(ctx, (work.narrators || []).join(", ") || "Не указан в данных Author.Today", 512, 1140, 820, 52, 2);
-  }
-
-  if (!work.audioBook) drawFiligree(ctx, 512, 1120, 0.62, "rgba(217,189,145,.34)");
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  texture.generateMipmaps = true;
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
-  texture.magFilter = THREE.LinearFilter;
-  return texture;
 }
 
 function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 3) {
@@ -939,12 +887,10 @@ function chooseSelectedBook() {
     else {
       book.position.copy(targetPosition);
       flightArrived = true;
-      setActionStage("arrived", selectedWorkTexture
-        ? "Произведение подготовлено — переверните карточку"
-        : selectedWork
-          ? "Подготавливаем чёткий текст на карточке…"
-          : "Карточка перед вами — загружаем данные произведения");
-      primaryButton.disabled = !selectedWorkTexture;
+      setActionStage("arrived", selectedWork
+        ? "Произведение готово — переверните карточку"
+        : "Карточка перед вами — загружаем данные произведения");
+      primaryButton.disabled = !selectedWork;
       interactionBusy = false;
     }
   }
@@ -952,10 +898,9 @@ function chooseSelectedBook() {
 
   workPromise.then(work => {
     selectedWork = work;
-    prepareWorkInfoTexture(work);
     if (flightArrived) {
-      actionStatus.textContent = "Подготавливаем чёткий текст на карточке…";
-      primaryButton.disabled = true;
+      actionStatus.textContent = "Произведение готово — переверните карточку";
+      primaryButton.disabled = false;
     }
   }).catch(error => {
     console.error("BookSphere randomizer error:", error);
@@ -966,7 +911,6 @@ function chooseSelectedBook() {
     };
     workLoadError = true;
     actionStatus.textContent = error.message || "Не удалось загрузить данные книги.";
-    prepareWorkInfoTexture(selectedWork);
     if (flightArrived) {
       primaryButton.disabled = true;
       interactionBusy = false;
@@ -981,21 +925,8 @@ function flipSelectedBook() {
   interactionBusy = true;
   primaryButton.disabled = true;
   const book = selectedBook;
-  // Prepare the reverse side before the animation so it is revealed naturally
-  // as the card turns, rather than appearing after the turn has finished.
-  const texture = selectedWorkTexture;
-  if (!texture) {
-    primaryButton.disabled = true;
-    actionStatus.textContent = "Карточка ещё подготавливается…";
-    return;
-  }
-  const reverseMaterial = new THREE.MeshBasicMaterial({
-    map: texture,
-    side: THREE.FrontSide
-  });
-  const reverseSide = new THREE.Mesh(sharedBookGeometry, reverseMaterial);
-  reverseSide.position.z = -0.004;
-  reverseSide.rotation.y = Math.PI;
+  // A DOM element is attached to the same 3D card and follows its flip.
+  const reverseSide = createWorkInfoObject(selectedWork);
   book.add(reverseSide);
   book.userData.reverseSide = reverseSide;
 
@@ -1034,9 +965,11 @@ closeButton.addEventListener("click", () => {
   if (selectedBook) {
     scene.remove(selectedBook);
     const reverseSide = selectedBook.userData.reverseSide;
-    reverseSide?.material?.map?.dispose();
-    reverseSide?.material?.dispose();
-    selectedBook.material?.map?.dispose();
+    if (reverseSide) {
+      selectedBook.remove(reverseSide);
+      reverseSide.element?.remove();
+    }
+    // Cover textures are shared by orbit cards, so dispose only the cloned material.
     selectedBook.material?.dispose();
   }
   hideActionPanel();
@@ -1099,6 +1032,7 @@ function animate() {
   for (const ring of rings) ring.group.rotation.y += ring.speed * dt;
   stars.rotation.y += dt * 0.002;
   renderer.render(scene, camera);
+  cssRenderer.render(scene, camera);
 }
 animate();
 
@@ -1106,4 +1040,5 @@ addEventListener("resize", () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+  cssRenderer.setSize(innerWidth, innerHeight);
 });
