@@ -66,14 +66,12 @@ const sharedBookMaterials = Array.from({ length: 6 }, (_, i) => new THREE.MeshSt
   map: makeCoverTexture(i), roughness: 0.82, metalness: 0.02
 }));
 const viewedIds = new Set();
-const allBookIds = Array.from({ length: 1000 }, (_, i) => `demo-book-${i + 1}`);
-// Shuffle the catalogue on every page load so IDs start in different slots each time.
-for (let i = allBookIds.length - 1; i > 0; i--) {
-  const j = Math.floor(Math.random() * (i + 1));
-  [allBookIds[i], allBookIds[j]] = [allBookIds[j], allBookIds[i]];
-}
-let replacementCursor = 0;
-let demoReplacementSerial = 1001;
+let replacementSerial = 1;
+let catalogueCache = [];
+let catalogueLoadedAt = 0;
+let catalogueLoading = null;
+const CATALOGUE_CACHE_MS = 5 * 60 * 1000;
+const CATALOGUE_PAGE_SIZE = 100;
 let yaw = 0;
 let pitch = 0;
 let dragging = false;
@@ -161,7 +159,7 @@ function createRing({ sphere, sphereRadius, latitude, count, speed, phase }) {
   rings.push({ radius, height, speed, phase, books: [], group: ringGroup, sphereGroup: sphere.group });
   const index = rings.length - 1;
   for (let i = 0; i < count; i++) {
-    createBook(allBookIds[(replacementCursor++) % allBookIds.length], index, phase + i * Math.PI * 2 / count, i);
+    createBook(`orbit-slot-${index}-${i}`, index, phase + i * Math.PI * 2 / count, i);
   }
 }
 
@@ -270,9 +268,7 @@ function pickBook(event) {
 }
 
 function getNextDemoId() {
-  const nextId = `demo-book-${demoReplacementSerial++}`;
-  viewedIds.add(nextId);
-  return nextId;
+  return `orbit-replacement-${replacementSerial++}`;
 }
 
 function createWorkInfoTexture(work) {
@@ -302,10 +298,7 @@ function createWorkInfoTexture(work) {
   wrapCanvasText(ctx, title, 256, 290, 410, 48);
   ctx.fillStyle = "#c2cada";
   ctx.font = "25px sans-serif";
-  wrapCanvasText(ctx, work.author || "Автор не указан", 256, 505, 410, 38);
-  ctx.fillStyle = "#9da7bb";
-  ctx.font = "18px sans-serif";
-  ctx.fillText("Демонстрационные данные", 256, 635);
+  wrapCanvasText(ctx, (work.authors || []).join(", ") || "Автор не указан", 256, 505, 410, 38);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
@@ -326,16 +319,76 @@ function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
   if (line) ctx.fillText(line, x, lineY);
 }
 
-// Replace this demo resolver with a documented, permitted Author.Today catalogue source.
-// It deliberately does not pretend that the full Author.Today catalogue is available.
-async function resolveRandomWork() {
-  await new Promise(resolve => setTimeout(resolve, 450));
+// Author.Today exposes a v1 catalogue API. We request metadata only:
+// title, author pseudonyms, numeric ID and the adultOnly flag. No covers or book text.
+async function requestCataloguePage(page) {
+  const url = new URL("https://api.author.today/v1/catalog/search");
+  url.searchParams.set("page", String(page));
+  url.searchParams.set("pageSize", String(CATALOGUE_PAGE_SIZE));
+  const response = await fetch(url, {
+    headers: { Authorization: "Bearer guest", Accept: "application/json" },
+    mode: "cors",
+    cache: "no-store"
+  });
+  if (!response.ok) throw new Error(`Author.Today API ответил HTTP ${response.status}`);
+  return response.json();
+}
+
+function extractCatalogueItems(payload) {
+  if (Array.isArray(payload)) return payload;
+  return payload?.searchResults || payload?.items || payload?.results || payload?.works || [];
+}
+
+function normalizeWork(item) {
+  const id = Number(item.id ?? item.workId);
+  if (!Number.isSafeInteger(id) || id <= 0 || item.adultOnly === true || item.isAdultOnly === true || item.isDraft === true) return null;
+  const authors = [
+    item.authorUserName,
+    item.coAuthorUserName,
+    ...(Array.isArray(item.authors) ? item.authors.map(author => author.userName || author.username || author.name) : [])
+  ].filter((value, index, all) => typeof value === "string" && value.trim() && all.indexOf(value) === index);
   return {
-    title: "Каталог Author.Today ещё не подключён",
-    author: "Демонстрационная карточка",
-    coverUrl: null,
-    url: null
+    id,
+    title: String(item.title || "Без названия"),
+    authors: authors.length ? authors : [item.authorFIO || "Автор не указан"],
+    url: `https://author.today/work/${id}`
   };
+}
+
+async function loadCatalogue() {
+  if (catalogueCache.length && Date.now() - catalogueLoadedAt < CATALOGUE_CACHE_MS) return catalogueCache;
+  if (catalogueLoading) return catalogueLoading;
+  catalogueLoading = (async () => {
+    const firstPayload = await requestCataloguePage(1);
+    const firstItems = extractCatalogueItems(firstPayload);
+    if (!firstItems.length) throw new Error("Каталог вернул пустой список произведений.");
+    const total = Number(firstPayload.totalCount ?? firstPayload.total ?? firstPayload.count ?? 0);
+    const pageCount = total > CATALOGUE_PAGE_SIZE
+      ? Math.min(20, Math.ceil(total / CATALOGUE_PAGE_SIZE))
+      : 1;
+    const pages = [firstItems];
+    if (pageCount > 1) {
+      const randomPage = 2 + Math.floor(Math.random() * (pageCount - 1));
+      const pagePayload = await requestCataloguePage(randomPage);
+      pages.push(extractCatalogueItems(pagePayload));
+    }
+    const normalized = pages.flat().map(normalizeWork).filter(Boolean);
+    const unique = [...new Map(normalized.map(work => [work.id, work])).values()];
+    if (!unique.length) throw new Error("В каталоге не найдено доступных произведений без возрастного ограничения.");
+    catalogueCache = unique;
+    catalogueLoadedAt = Date.now();
+    return catalogueCache;
+  })().finally(() => { catalogueLoading = null; });
+  return catalogueLoading;
+}
+
+async function resolveRandomWork() {
+  const works = await loadCatalogue();
+  const unseen = works.filter(work => !viewedIds.has(work.id));
+  const pool = unseen.length ? unseen : works;
+  const work = pool[Math.floor(Math.random() * pool.length)];
+  viewedIds.add(work.id);
+  return work;
 }
 
 // Let the selected card clear its orbit slot before the replacement appears.
@@ -514,6 +567,12 @@ function chooseSelectedBook() {
       actionStatus.textContent = "Произведение подготовлено — переверните карточку";
       flipButton.disabled = false;
     }
+  }).catch(error => {
+    console.error("BookSphere catalogue error:", error);
+    selectedWork = null;
+    actionStatus.textContent = "Не удалось загрузить каталог Author.Today. Проверь подключение и попробуй ещё раз.";
+    flipButton.disabled = true;
+    if (flightArrived) interactionBusy = false;
   });
   selectedBook = book;
   selectedRing = null;
@@ -541,9 +600,9 @@ function flipSelectedBook() {
       // The canvas artwork is pre-mirrored; the card's 180° turn makes it readable.
       book.material.map = texture;
       book.material.needsUpdate = true;
-      setActionStage("revealed", "Это демонстрационные данные: каталог Author.Today ещё не подключён");
+      setActionStage("revealed", "Произведение найдено в каталоге Author.Today");
       openButton.disabled = !selectedWork.url;
-      openButton.title = selectedWork.url ? "Открыть произведение на Author.Today" : "Ссылка появится после подключения каталога";
+      openButton.title = "Открыть произведение на Author.Today";
       interactionBusy = false;
     }
   }
