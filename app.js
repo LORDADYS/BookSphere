@@ -345,9 +345,11 @@ function hideActionPanel() {
 
 function makeBackTexture(work) {
   const canvas = document.createElement("canvas");
-  canvas.width = 384;
-  canvas.height = 540;
+  canvas.width = 768;
+  canvas.height = 1080;
   const ctx = canvas.getContext("2d");
+  // Keep the existing 384×540 layout coordinates, but render them at 2× resolution.
+  ctx.scale(2, 2);
   const gradient = ctx.createLinearGradient(0, 0, 384, 540);
   gradient.addColorStop(0, "#26374b");
   gradient.addColorStop(1, "#101827");
