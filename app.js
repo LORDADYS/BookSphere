@@ -499,8 +499,11 @@ function isAudioBook(item) {
   // Only explicit audio flags or dedicated type/format fields count.
   // Do not scan descriptions, tags, or arbitrary text: a text book may
   // mention an audiobook without actually having an audio version.
-  const audioFlagKeys = /^(isAudioBook|audioBook|audiobook|isAudio|hasAudioVersion|audioAvailable|isAudioAvailable)$/i;
-  const typeKeys = /^(type|workType|format|workFormat|mediaType|contentType|kind)$/i;
+  // Fail closed: only dedicated audiobook flags or explicit media-format
+  // fields count. Generic "isAudio", "type", "kind", descriptions and tags
+  // are not reliable proof that this work has an audiobook edition.
+  const audioFlagKeys = /^(isAudioBook|audioBook|audiobook|hasAudioVersion|audioAvailable|isAudioAvailable)$/i;
+  const typeKeys = /^(format|workFormat|mediaType|contentType)$/i;
   const positiveFlag = value =>
     value === true || value === 1 ||
     (typeof value === "string" && /^(true|1|yes|available|да|есть)$/i.test(value.trim()));
