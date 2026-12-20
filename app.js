@@ -510,13 +510,18 @@ function isAudioBook(item) {
   // Fail closed: only dedicated audiobook flags or explicit media-format
   // fields count. Generic "isAudio", "type", "kind", descriptions and tags
   // are not reliable proof that this work has an audiobook edition.
-  const audioFlagKeys = /^(isAudioBook|audioBook|audiobook|hasAudioVersion|audioAvailable|isAudioAvailable)$/i;
+  // Author.Today marks actual audiobook works with format 2 / "Audiobook".
+  // "hasAudioVersion" and "audioAvailable" may describe a text edition
+  // that links to a separate audiobook ID, so they must not pass this filter.
+  const audioFlagKeys = /^(isAudioBook|audioBook|audiobook)$/i;
   const typeKeys = /^(format|workFormat|mediaType|contentType)$/i;
   const positiveFlag = value =>
     value === true || value === 1 ||
     (typeof value === "string" && /^(true|1|yes|available|да|есть)$/i.test(value.trim()));
   const audioLabel = value =>
-    typeof value === "string" && /аудиокниг|аудиоверси|audio.?book/i.test(value.trim());
+    value === 2 ||
+    (typeof value === "string" && (/^(2|audiobook)$/i.test(value.trim()) ||
+      /аудиокниг|аудиоверси|audio.?book/i.test(value.trim())));
   const seen = new Set();
   const stack = [{ value: item, depth: 0 }];
   while (stack.length) {
@@ -619,7 +624,7 @@ function normalizeWork(item, expectedId) {
     authors: authors.length ? authors : [item.authorFIO || "Автор не указан"],
     audioBook,
     narrators,
-    url: `https://author.today/work/${id}`
+    url: `https://author.today/${audioBook ? "audiobook" : "work"}/${id}`
   };
 }
 
