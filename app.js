@@ -941,10 +941,16 @@ function flipSelectedBook() {
   );
   const startTime = performance.now();
   const duration = 700;
+  let reverseTextShown = false;
   function flip(now) {
     const raw = Math.min(1, (now - startTime) / duration);
     const t = raw * raw * (3 - 2 * raw);
     book.quaternion.slerpQuaternions(startQuaternion, flipQuaternion, t);
+    // Reveal once the reverse face has turned clearly toward the camera.
+    if (!reverseTextShown && raw >= 0.58) {
+      reverseSide.element.style.visibility = "visible";
+      reverseTextShown = true;
+    }
     if (raw < 1) requestAnimationFrame(flip);
     else {
       book.quaternion.copy(flipQuaternion);
