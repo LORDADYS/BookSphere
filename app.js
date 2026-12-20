@@ -345,11 +345,11 @@ function hideActionPanel() {
 
 function makeBackTexture(work) {
   const canvas = document.createElement("canvas");
-  canvas.width = 768;
-  canvas.height = 1080;
+  // Render the unchanged 384×540 design at 3× resolution for sharper lettering.
+  canvas.width = 1152;
+  canvas.height = 1620;
   const ctx = canvas.getContext("2d");
-  // Keep the existing 384×540 layout coordinates, but render them at 2× resolution.
-  ctx.scale(2, 2);
+  ctx.scale(3, 3);
   const gradient = ctx.createLinearGradient(0, 0, 384, 540);
   gradient.addColorStop(0, "#26374b");
   gradient.addColorStop(1, "#101827");
