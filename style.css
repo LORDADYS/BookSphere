@@ -142,3 +142,9 @@ body.light-theme .book-actions button { color: #263047; background: rgba(197,167
   .status { display: none; }
   .settings-menu { top: 68px; right: 20px; }
 }
+
+.setting-row select { max-width: 190px; min-width: 0; padding: 8px 26px 8px 10px; border: 1px solid rgba(157,167,187,.28); border-radius: 8px; background: rgba(20,27,42,.88); color: inherit; font: inherit; font-size: 11px; cursor: pointer; }
+.setting-row select option { background: #182033; color: #f4f1eb; }
+body.light-theme .setting-row select { background: rgba(255,255,255,.9); border-color: rgba(80,95,120,.25); color: #263047; }
+body.light-theme .setting-row select option { background: #fff; color: #263047; }
+@media (max-width: 420px) { .setting-row select { max-width: 160px; font-size: 10px; } }
