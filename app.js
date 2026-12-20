@@ -1024,6 +1024,21 @@ function flipSelectedBook() {
   const reverseSide = new THREE.Mesh(sharedBookGeometry, backMaterial);
   reverseSide.position.z = -0.003;
   reverseSide.rotation.y = Math.PI;
+  // Mirror the palette-matched rim on the reverse face so it remains visible after the flip.
+  const reverseEdgeGlow = new THREE.Mesh(
+    sharedBookGeometry,
+    new THREE.MeshBasicMaterial({
+      color: book.userData.mistColor || 0x687d9c,
+      transparent: true,
+      opacity: 0.48,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false
+    })
+  );
+  reverseEdgeGlow.scale.setScalar(1.035);
+  reverseEdgeGlow.position.z = -0.006;
+  reverseSide.add(reverseEdgeGlow);
   book.add(reverseSide);
   book.userData.reverseSide = reverseSide;
 
