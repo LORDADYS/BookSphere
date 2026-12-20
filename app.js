@@ -362,17 +362,27 @@ async function requestAuthorApi(url) {
       cache: "no-store",
       signal: controller.signal
     });
-    if (!response.ok) {
-      const error = new Error(`Author.Today API: HTTP ${response.status}`);
-      error.status = response.status;
-      throw error;
-    }
     const body = await response.text();
+    let payload;
     try {
-      return JSON.parse(body);
+      payload = JSON.parse(body);
     } catch {
+      if (!response.ok) {
+        const error = new Error("Author.Today API: HTTP " + response.status + "; ответ не JSON. Возможно, API или прокси отклонил запрос.");
+        error.status = response.status;
+        throw error;
+      }
       throw new Error(`Прокси вернул не JSON (HTTP ${response.status}, Content-Type: ${response.headers.get("content-type") || "не указан"}). Возможно, Author.Today показал страницу защиты вместо данных API.`);
     }
+    if (!response.ok) {
+      const detail = payload?.message || payload?.error || payload?.title || "";
+      const error = new Error("Author.Today API: HTTP " + response.status + (detail ? " — " + String(detail).slice(0, 180) : ""));
+      error.status = response.status;
+      error.isRestrictedWork = response.status === 403 &&
+        /friend|subscriber|subscription|private|доступ к произведению|для друзей|для подписчиков|закрыт для чтения|ограничен для чтения/i.test(String(detail));
+      throw error;
+    }
+    return payload;
   } catch (error) {
     if (error.name === "AbortError") throw new Error("Запрос к прокси Author.Today превысил 10 секунд.");
     if (!error.status && !/Прокси вернул не JSON/.test(error.message || "")) {
@@ -427,8 +437,6 @@ function isAudioBook(item) {
 function normalizeWork(item, expectedId) {
   if (!item || typeof item !== "object" || isAgeRestricted(item)) return null;
   const audioBook = isAudioBook(item);
-  if (audioBooksFilter === "exclude" && audioBook) return null;
-  if (audioBooksFilter === "only" && !audioBook) return null;
   const id = Number(item.id ?? item.workId ?? item.workID ?? expectedId);
   if (!Number.isSafeInteger(id) || id <= 0 || id !== expectedId) return null;
 
@@ -512,33 +520,48 @@ async function requestWorkById(id) {
   return normalizeWork(unwrapWork(payload), id);
 }
 
+function matchesAudioBooksMode(work) {
+  if (audioBooksFilter === "exclude") return !work.audioBook;
+  if (audioBooksFilter === "only") return work.audioBook;
+  return true;
+}
+
 async function resolveRandomWork() {
-  const MAX_ATTEMPTS = 80;
+  const MAX_ATTEMPTS = 160;
+  const BATCH_SIZE = 8;
   const tried = new Set();
 
-  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    let id;
-    do {
-      id = MIN_WORK_ID + Math.floor(Math.random() * (MAX_WORK_ID - MIN_WORK_ID + 1));
-    } while (tried.has(id));
-    tried.add(id);
+  while (tried.size < MAX_ATTEMPTS) {
+    const candidates = [];
+    while (candidates.length < BATCH_SIZE && tried.size < MAX_ATTEMPTS) {
+      const id = MIN_WORK_ID + Math.floor(Math.random() * (MAX_WORK_ID - MIN_WORK_ID + 1));
+      if (tried.has(id)) continue;
+      tried.add(id);
+      candidates.push(id);
+    }
 
-    try {
-      const work = await requestWorkById(id);
-      if (work && !viewedIds.has(work.id)) {
-        viewedIds.add(work.id);
-        return work;
+    const results = await Promise.allSettled(candidates.map(id => requestWorkById(id)));
+    for (let index = 0; index < results.length; index++) {
+      const result = results[index];
+      if (result.status === "fulfilled") {
+        const work = result.value;
+        if (work && matchesAudioBooksMode(work) && !viewedIds.has(work.id)) {
+          viewedIds.add(work.id);
+          return work;
+        }
+        continue;
       }
-    } catch (error) {
-      // Author.Today returns 403 for individual works restricted to friends/subscribers.
-      // Such a work is simply not a valid public random pick, so skip it like a missing ID.
-      if (error.status !== 404 && error.status !== 403) {
-        console.warn(`BookSphere: не удалось проверить ID ${id}`, error);
+
+      const error = result.reason;
+      // Skip missing IDs and only those 403 responses explicitly identifying
+      // a friends/subscribers-only work. A generic 403 is an API/proxy problem.
+      if (error.status !== 404 && !error.isRestrictedWork) {
+        console.warn(`BookSphere: не удалось проверить ID ${candidates[index]}`, error);
         throw error;
       }
     }
   }
-  throw new Error("80 случайных ID оказались пустыми или недоступными. Попробуй ещё раз.");
+  throw new Error(`${MAX_ATTEMPTS} случайных ID не дали подходящего произведения. Возможно, диапазон ID слишком разрежен или выбранный режим сильно ограничивает подбор. Попробуй ещё раз.`);
 }
 
 // Let the selected card clear its orbit slot before the replacement appears.
