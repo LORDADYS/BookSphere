@@ -335,11 +335,16 @@ async function requestAuthorApi(url) {
       error.status = response.status;
       throw error;
     }
-    return await response.json();
+    const body = await response.text();
+    try {
+      return JSON.parse(body);
+    } catch {
+      throw new Error(`Прокси вернул не JSON (HTTP ${response.status}, Content-Type: ${response.headers.get("content-type") || "не указан"}). Возможно, Author.Today показал страницу защиты вместо данных API.`);
+    }
   } catch (error) {
-    if (error.name === "AbortError") throw new Error("Author.Today не ответил за 10 секунд.");
-    if (!error.status) {
-      throw new Error("Браузер не смог подключиться к Author.Today API. Возможно, сайт блокирует запрос (CORS) или временно недоступен.");
+    if (error.name === "AbortError") throw new Error("Запрос к прокси Author.Today превысил 10 секунд.");
+    if (!error.status && !/Прокси вернул не JSON/.test(error.message || "")) {
+      throw new Error(`Не удалось связаться с Cloudflare Worker. Проверь доступность прокси и CORS. Детали: ${error.message || error}`);
     }
     throw error;
   } finally {
