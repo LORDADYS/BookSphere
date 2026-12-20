@@ -61,9 +61,33 @@ scene.add(stars);
 
 const rings = [];
 const clickable = [];
-const sharedBookGeometry = new THREE.PlaneGeometry(1.05, 1.48);
+function createRoundedCardGeometry(width = 1.05, height = 1.48, radius = 0.085) {
+  const shape = new THREE.Shape();
+  const x = -width / 2;
+  const y = -height / 2;
+  shape.moveTo(x + radius, y);
+  shape.lineTo(x + width - radius, y);
+  shape.absarc(x + width - radius, y + radius, radius, -Math.PI / 2, 0, false);
+  shape.lineTo(x + width, y + height - radius);
+  shape.absarc(x + width - radius, y + height - radius, radius, 0, Math.PI / 2, false);
+  shape.lineTo(x + radius, y + height);
+  shape.absarc(x + radius, y + height - radius, radius, Math.PI / 2, Math.PI, false);
+  shape.lineTo(x, y + radius);
+  shape.absarc(x + radius, y + radius, radius, Math.PI, Math.PI * 1.5, false);
+
+  const geometry = new THREE.ShapeGeometry(shape, 8);
+  const positions = geometry.attributes.position;
+  const uvs = new Float32Array(positions.count * 2);
+  for (let i = 0; i < positions.count; i++) {
+    uvs[i * 2] = (positions.getX(i) + width / 2) / width;
+    uvs[i * 2 + 1] = (positions.getY(i) + height / 2) / height;
+  }
+  geometry.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+  return geometry;
+}
+const sharedBookGeometry = createRoundedCardGeometry();
 const sharedBookMaterials = Array.from({ length: 6 }, (_, i) => new THREE.MeshStandardMaterial({
-  map: makeCoverTexture(i), roughness: 0.58, metalness: 0.08, transparent: true, alphaTest: 0.035
+  map: makeCoverTexture(i), roughness: 0.42, metalness: 0.12, transparent: true, alphaTest: 0.12
 }));
 const viewedIds = new Set();
 let replacementSerial = 1;
@@ -92,80 +116,80 @@ function makeCoverTexture(index) {
   canvas.height = 450;
   const ctx = canvas.getContext("2d");
   const palettes = [
-    ["#17283b", "#526d82", "#c5a77a"], ["#302239", "#805b75", "#d3a9bd"],
-    ["#20352e", "#5f8069", "#b9cda8"], ["#38291f", "#94704c", "#e0c18b"],
-    ["#1d2b43", "#607b9b", "#b8c9df"], ["#382725", "#966c58", "#e0b49a"]
+    ["#142b55", "#6356a6", "#ffb86b"], ["#392052", "#b44e83", "#ffbd8a"],
+    ["#064b54", "#2d9b91", "#c4f1c8"], ["#56311f", "#c16c55", "#ffd18a"],
+    ["#173b68", "#3988b8", "#b9e5ff"], ["#4a244e", "#a34c9b", "#ffc1df"]
   ];
-  const [top, bottom, accent] = palettes[index % palettes.length];
-  const radius = 25;
-
-  // Rounded silhouette and a layered, book-jacket-like finish.
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.save();
-  ctx.beginPath();
-  ctx.roundRect(3, 3, 314, 444, radius);
-  ctx.clip();
-
+  const [deep, bright, accent] = palettes[index % palettes.length];
   const gradient = ctx.createLinearGradient(0, 0, 320, 450);
-  gradient.addColorStop(0, top);
-  gradient.addColorStop(1, bottom);
+  gradient.addColorStop(0, deep);
+  gradient.addColorStop(1, bright);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 320, 450);
 
-  const glow = ctx.createRadialGradient(160, 190, 12, 160, 190, 205);
-  glow.addColorStop(0, "rgba(255,255,255,.13)");
-  glow.addColorStop(1, "rgba(0,0,0,.20)");
+  // Abstract luminous shapes: a contemporary collectible-card look, not a paper book cover.
+  let glow = ctx.createRadialGradient(225, 130, 8, 225, 130, 230);
+  glow.addColorStop(0, "rgba(255,255,255,.30)");
+  glow.addColorStop(1, "rgba(255,255,255,0)");
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, 320, 450);
 
-  // Subtle vertical spine and a pair of inset metallic rules.
-  const spine = ctx.createLinearGradient(24, 0, 54, 0);
-  spine.addColorStop(0, "rgba(0,0,0,.28)");
-  spine.addColorStop(.5, "rgba(255,255,255,.09)");
-  spine.addColorStop(1, "rgba(0,0,0,.04)");
-  ctx.fillStyle = spine;
-  ctx.fillRect(20, 0, 36, 450);
+  ctx.save();
+  ctx.translate(160, 205);
+  ctx.rotate(-0.42);
+  const ribbon = ctx.createLinearGradient(-190, 0, 190, 0);
+  ribbon.addColorStop(0, "rgba(255,255,255,0)");
+  ribbon.addColorStop(.5, "rgba(255,255,255,.16)");
+  ribbon.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = ribbon;
+  ctx.fillRect(-190, -34, 380, 68);
+  ctx.restore();
 
-  ctx.strokeStyle = "rgba(0,0,0,.22)";
-  ctx.lineWidth = 1;
-  ctx.strokeRect(12, 12, 296, 426);
-  ctx.strokeStyle = "rgba(245,224,190,.58)";
+  ctx.strokeStyle = "rgba(255,255,255,.24)";
   ctx.lineWidth = 1.5;
-  ctx.strokeRect(22, 22, 276, 406);
-  ctx.strokeStyle = "rgba(245,224,190,.25)";
-  ctx.lineWidth = 1;
-  ctx.strokeRect(29, 29, 262, 392);
-
-  ctx.fillStyle = accent;
-  ctx.globalAlpha = .9;
   ctx.beginPath();
-  ctx.arc(160, 193, 79, 0, Math.PI * 2);
-  ctx.strokeStyle = "rgba(245,224,190,.38)";
-  ctx.lineWidth = 1.2;
+  ctx.arc(160, 204, 91, -.8, 4.9);
   ctx.stroke();
+  ctx.strokeStyle = "rgba(255,255,255,.13)";
   ctx.beginPath();
-  ctx.arc(160, 193, 66, 0, Math.PI * 2);
-  ctx.strokeStyle = "rgba(245,224,190,.22)";
+  ctx.arc(160, 204, 112, .3, 5.7);
   ctx.stroke();
 
+  const orb = ctx.createRadialGradient(137, 173, 5, 160, 204, 78);
+  orb.addColorStop(0, "rgba(255,255,255,.92)");
+  orb.addColorStop(.16, accent);
+  orb.addColorStop(.58, "rgba(255,255,255,.12)");
+  orb.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = orb;
+  ctx.beginPath();
+  ctx.arc(160, 204, 78, 0, Math.PI * 2);
+  ctx.fill();
+
+  const sparkles = [[61,88,3],[258,92,2],[265,300,3],[73,323,2],[220,365,2]];
+  for (const [sx, sy, r] of sparkles) {
+    ctx.fillStyle = "rgba(255,255,255,.78)";
+    ctx.beginPath();
+    ctx.arc(sx, sy, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillStyle = "rgba(250,241,225,.96)";
-  ctx.shadowColor = "rgba(0,0,0,.28)";
-  ctx.shadowBlur = 16;
-  ctx.font = "italic 92px Georgia";
-  ctx.fillText("?", 160, 195);
+  ctx.fillStyle = "#ffffff";
+  ctx.shadowColor = "rgba(12,18,40,.45)";
+  ctx.shadowBlur = 22;
+  ctx.font = "italic 88px Georgia";
+  ctx.fillText("?", 160, 207);
   ctx.shadowBlur = 0;
 
-  ctx.fillStyle = "rgba(250,241,225,.78)";
-  ctx.font = "600 12px sans-serif";
-  ctx.letterSpacing = "4px";
-  ctx.fillText("BOOKSPHERE", 160, 365);
-  ctx.fillStyle = "rgba(250,241,225,.42)";
-  ctx.font = "9px sans-serif";
-  ctx.letterSpacing = "2px";
-  ctx.fillText("A STORY AWAITS", 160, 389);
-  ctx.restore();
+  const edge = ctx.createLinearGradient(0, 0, 320, 450);
+  edge.addColorStop(0, "rgba(255,255,255,.62)");
+  edge.addColorStop(.5, "rgba(255,255,255,.08)");
+  edge.addColorStop(1, "rgba(255,255,255,.36)");
+  ctx.strokeStyle = edge;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(4, 4, 312, 442, 23);
+  ctx.stroke();
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -321,53 +345,40 @@ function createWorkInfoTexture(work) {
   canvas.width = 512;
   canvas.height = 720;
   const ctx = canvas.getContext("2d");
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.save();
-  ctx.beginPath();
-  ctx.roundRect(5, 5, 502, 710, 34);
-  ctx.clip();
-
   const gradient = ctx.createLinearGradient(0, 0, 512, 720);
-  gradient.addColorStop(0, "#34475e");
-  gradient.addColorStop(.5, "#1c2b40");
-  gradient.addColorStop(1, "#101827");
+  gradient.addColorStop(0, "#263c68");
+  gradient.addColorStop(.52, "#29264f");
+  gradient.addColorStop(1, "#171d38");
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 512, 720);
-  const glow = ctx.createRadialGradient(256, 270, 20, 256, 270, 390);
-  glow.addColorStop(0, "rgba(255,255,255,.10)");
-  glow.addColorStop(1, "rgba(0,0,0,.18)");
+
+  const glow = ctx.createRadialGradient(380, 130, 12, 380, 130, 360);
+  glow.addColorStop(0, "rgba(129,190,255,.32)");
+  glow.addColorStop(1, "rgba(129,190,255,0)");
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, 512, 720);
 
-  ctx.strokeStyle = "rgba(225,205,170,.22)";
+  ctx.strokeStyle = "rgba(255,255,255,.22)";
   ctx.lineWidth = 2;
-  ctx.strokeRect(16, 16, 480, 688);
-  ctx.strokeStyle = "rgba(225,205,170,.72)";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(28, 28, 456, 664);
-  ctx.strokeStyle = "rgba(225,205,170,.25)";
-  ctx.lineWidth = 1;
-  ctx.strokeRect(39, 39, 434, 642);
+  ctx.beginPath();
+  ctx.roundRect(18, 18, 476, 684, 34);
+  ctx.stroke();
 
   ctx.textAlign = "center";
-  ctx.fillStyle = "#d9bd91";
-  ctx.font = "600 20px sans-serif";
+  ctx.fillStyle = "rgba(255,255,255,.62)";
+  ctx.font = "600 18px sans-serif";
   ctx.letterSpacing = "5px";
-  ctx.fillText("BOOKSPHERE", 256, 112);
-  ctx.fillStyle = "rgba(225,205,170,.55)";
-  ctx.fillRect(205, 145, 102, 2);
-
-  ctx.fillStyle = "#f4f1eb";
-  ctx.font = "bold 35px Georgia";
+  ctx.fillText("BOOKSPHERE", 256, 110);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 36px Georgia";
   ctx.letterSpacing = "0px";
   const title = work.title || "Название произведения";
-  wrapCanvasText(ctx, title, 256, 290, 410, 48);
-  ctx.fillStyle = "#d9bd91";
-  ctx.fillRect(220, 430, 72, 2);
-  ctx.fillStyle = "#c2cada";
+  wrapCanvasText(ctx, title, 256, 292, 410, 48);
+  ctx.fillStyle = "rgba(255,255,255,.30)";
+  ctx.fillRect(214, 426, 84, 2);
+  ctx.fillStyle = "#d4d9f5";
   ctx.font = "25px sans-serif";
   wrapCanvasText(ctx, (work.authors || []).join(", ") || "Автор не указан", 256, 505, 410, 38);
-  ctx.restore();
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
