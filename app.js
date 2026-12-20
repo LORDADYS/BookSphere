@@ -555,7 +555,7 @@ function chooseSelectedBook() {
         : workLoadError
           ? "Не удалось загрузить каталог. Закрой карточку и попробуй ещё раз."
           : "Карточка перед вами — загружаем данные произведения");
-      flipButton.disabled = !selectedWork;
+      flipButton.disabled = false;
       interactionBusy = false;
       chooseButton.disabled = false;
     }
@@ -565,16 +565,24 @@ function chooseSelectedBook() {
   workPromise.then(work => {
     selectedWork = work;
     if (flightArrived) {
-      actionStatus.textContent = "Произведение подготовлено — переверните карточку";
+      actionStatus.textContent = workLoadError
+        ? "Карточку можно перевернуть, но данные произведения недоступны"
+        : "Произведение подготовлено — переверните карточку";
       flipButton.disabled = false;
     }
   }).catch(error => {
     console.error("BookSphere catalogue error:", error);
-    selectedWork = null;
+    selectedWork = {
+      title: "Каталог временно недоступен",
+      authors: ["Не удалось получить данные с Author.Today"],
+      url: null
+    };
     workLoadError = true;
-    actionStatus.textContent = "Не удалось загрузить каталог Author.Today. Проверь подключение и попробуй ещё раз.";
-    flipButton.disabled = true;
-    if (flightArrived) interactionBusy = false;
+    actionStatus.textContent = "Каталог не ответил. Карточку всё равно можно перевернуть.";
+    if (flightArrived) {
+      flipButton.disabled = false;
+      interactionBusy = false;
+    }
   });
   selectedBook = book;
   selectedRing = null;
