@@ -69,6 +69,7 @@ const viewedIds = new Set();
 let replacementSerial = 1;
 const MIN_WORK_ID = 1;
 const MAX_WORK_ID = 1000000;
+const AUTHOR_API_PROXY = "https://booksphere-api.booksphere-vitya.workers.dev";
 let yaw = 0;
 let pitch = 0;
 let dragging = false;
@@ -324,7 +325,7 @@ async function requestAuthorApi(url) {
   const timeout = setTimeout(() => controller.abort(), 10000);
   try {
     const response = await fetch(url, {
-      headers: { Authorization: "Bearer guest", Accept: "application/json" },
+      headers: { Accept: "application/json" },
       mode: "cors",
       cache: "no-store",
       signal: controller.signal
@@ -397,7 +398,7 @@ function normalizeWork(item, expectedId) {
 }
 
 async function requestWorkById(id) {
-  const payload = await requestAuthorApi(`https://api.author.today/v1/work/${id}/details`);
+  const payload = await requestAuthorApi(`${AUTHOR_API_PROXY}/work/${id}/details`);
   return normalizeWork(unwrapWork(payload), id);
 }
 
