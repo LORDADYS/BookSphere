@@ -289,7 +289,7 @@ const actionPanel = document.createElement("section");
 actionPanel.className = "book-actions";
 actionPanel.setAttribute("aria-live", "polite");
 actionPanel.innerHTML = `
-  <div class="book-actions-status" id="book-actions-status">Карточка выбрана</div>
+  <div class="book-actions-status" id="book-actions-status" hidden>Карточка выбрана</div>
   <div class="book-actions-buttons">
     <button type="button" id="choose-book-button">Выбрать</button>
     <button type="button" id="flip-book-button" hidden>Перевернуть</button>
