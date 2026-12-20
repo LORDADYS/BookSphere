@@ -67,11 +67,8 @@ const sharedBookMaterials = Array.from({ length: 6 }, (_, i) => new THREE.MeshSt
 }));
 const viewedIds = new Set();
 let replacementSerial = 1;
-let catalogueCache = [];
-let catalogueLoadedAt = 0;
-let catalogueLoading = null;
-const CATALOGUE_CACHE_MS = 5 * 60 * 1000;
-const CATALOGUE_PAGE_SIZE = 100;
+const MIN_WORK_ID = 1;
+const MAX_WORK_ID = 2000000;
 let yaw = 0;
 let pitch = 0;
 let dragging = false;
@@ -319,8 +316,9 @@ function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
   if (line) ctx.fillText(line, x, lineY);
 }
 
-// Random-ID resolver: ask Author.Today for the newest public work ID,
-// then probe individual IDs. Missing, draft, and age-restricted works are skipped.
+// Pick random work IDs directly. No catalogue/search endpoint is used.
+// Each candidate is checked through the individual work-details endpoint,
+// and age-restricted or unavailable works are rejected.
 async function requestAuthorApi(url) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 10000);
@@ -345,22 +343,6 @@ async function requestAuthorApi(url) {
   }
 }
 
-function extractCatalogueItems(payload) {
-  if (Array.isArray(payload)) return payload;
-  if (!payload || typeof payload !== "object") return [];
-  for (const candidate of [
-    payload.searchResults, payload.items, payload.results, payload.works,
-    payload.data, payload.result, payload.catalog
-  ]) {
-    if (Array.isArray(candidate)) return candidate;
-    if (candidate && typeof candidate === "object") {
-      const nested = extractCatalogueItems(candidate);
-      if (nested.length) return nested;
-    }
-  }
-  return [];
-}
-
 function unwrapWork(payload) {
   let current = payload;
   for (let depth = 0; depth < 4 && current && typeof current === "object"; depth++) {
@@ -379,7 +361,7 @@ function isAgeRestricted(item) {
   const labels = [item.ageLimit, item.ageRating, item.rating, item.restriction]
     .filter(value => value !== undefined && value !== null)
     .map(value => String(value).toLowerCase());
-  return labels.some(value => /(^|\D)(18|21)(\+|\s|$)|adult|эрот|18\s*\+/.test(value));
+  return labels.some(value => /(^|\\D)(18|21)(\\+|\\s|$)|adult|эрот|18\\s*\\+/.test(value));
 }
 
 function normalizeWork(item, expectedId) {
@@ -387,7 +369,6 @@ function normalizeWork(item, expectedId) {
   const id = Number(item.id ?? item.workId ?? item.workID ?? expectedId);
   if (!Number.isSafeInteger(id) || id <= 0 || id !== expectedId) return null;
 
-  // Do not surface drafts, unpublished entries, or works explicitly unavailable to guests.
   if (item.isDraft === true || item.draft === true || item.isPublished === false ||
       item.isPublic === false || item.isAvailable === false || item.deleted === true) return null;
 
@@ -412,38 +393,19 @@ function normalizeWork(item, expectedId) {
   };
 }
 
-async function getLatestWorkId() {
-  const url = new URL("https://api.author.today/v1/catalog/search");
-  url.searchParams.set("page", "1");
-  url.searchParams.set("ps", "1");
-  url.searchParams.set("sorting", "recent");
-  const payload = await requestAuthorApi(url);
-  const items = extractCatalogueItems(payload);
-  const ids = items.map(item => Number(item.id ?? item.workId ?? item.workID))
-    .filter(id => Number.isSafeInteger(id) && id > 0);
-  if (!ids.length) throw new Error("Не удалось определить верхнюю границу ID произведений.");
-  return Math.max(...ids);
-}
-
 async function requestWorkById(id) {
   const payload = await requestAuthorApi(`https://api.author.today/v1/work/${id}/details`);
   return normalizeWork(unwrapWork(payload), id);
 }
 
 async function resolveRandomWork() {
-  if (!catalogueCache.length || Date.now() - catalogueLoadedAt >= CATALOGUE_CACHE_MS) {
-    const latestId = await getLatestWorkId();
-    catalogueCache = [{ latestId }];
-    catalogueLoadedAt = Date.now();
-  }
-  const latestId = catalogueCache[0].latestId;
   const MAX_ATTEMPTS = 35;
   const tried = new Set();
 
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     let id;
     do {
-      id = 1 + Math.floor(Math.random() * latestId);
+      id = MIN_WORK_ID + Math.floor(Math.random() * (MAX_WORK_ID - MIN_WORK_ID + 1));
     } while (tried.has(id));
     tried.add(id);
 
@@ -454,15 +416,13 @@ async function resolveRandomWork() {
         return work;
       }
     } catch (error) {
-      // 404 is an ordinary gap in the ID sequence. Other errors are logged;
-      // continue probing unless the browser cannot reach the API at all.
       if (error.status !== 404) {
-        console.warn(`BookSphere: пропускаем ID ${id}`, error);
+        console.warn(`BookSphere: не удалось проверить ID ${id}`, error);
         if (error.message.includes("не ответил")) throw error;
       }
     }
   }
-  throw new Error("За 35 попыток не нашлось новой опубликованной книги. Попробуй ещё раз.");
+  throw new Error("Не удалось найти доступную случайную книгу. Попробуй ещё раз.");
 }
 
 // Let the selected card clear its orbit slot before the replacement appears.
@@ -629,7 +589,7 @@ function chooseSelectedBook() {
       setActionStage("arrived", selectedWork
         ? "Произведение подготовлено — переверните карточку"
         : workLoadError
-          ? "Не удалось загрузить каталог. Закрой карточку и попробуй ещё раз."
+          ? "Не удалось найти книгу. Закрой карточку и попробуй ещё раз."
           : "Карточка перед вами — загружаем данные произведения");
       flipButton.disabled = false;
       interactionBusy = false;
@@ -647,14 +607,14 @@ function chooseSelectedBook() {
       flipButton.disabled = false;
     }
   }).catch(error => {
-    console.error("BookSphere catalogue error:", error);
+    console.error("BookSphere randomizer error:", error);
     selectedWork = {
-      title: "Каталог временно недоступен",
+      title: "Книга не найдена",
       authors: ["Не удалось получить данные с Author.Today"],
       url: null
     };
     workLoadError = true;
-    actionStatus.textContent = "Каталог не ответил. Карточку всё равно можно перевернуть.";
+    actionStatus.textContent = "Не удалось найти книгу. Попробуй выбрать другую карточку.";
     if (flightArrived) {
       flipButton.disabled = false;
       interactionBusy = false;
@@ -686,7 +646,7 @@ function flipSelectedBook() {
       // The canvas artwork is pre-mirrored; the card's 180° turn makes it readable.
       book.material.map = texture;
       book.material.needsUpdate = true;
-      setActionStage("revealed", "Произведение найдено в каталоге Author.Today");
+      setActionStage("revealed", "Случайная книга Author.Today");
       openButton.disabled = !selectedWork.url;
       openButton.title = "Открыть произведение на Author.Today";
       interactionBusy = false;
