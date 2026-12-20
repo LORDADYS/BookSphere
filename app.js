@@ -375,11 +375,12 @@ function getNextDemoId() {
 
 function createWorkInfoTexture(work) {
   const canvas = document.createElement("canvas");
-  canvas.width = 1536;
-  canvas.height = 2160;
+  // High-resolution text stays crisp; the texture is uploaded during idle preparation,
+  // not during the flip animation, so the larger image does not block the click.
+  canvas.width = 3072;
+  canvas.height = 4320;
   const ctx = canvas.getContext("2d");
-  // Keep card textures light enough to avoid a GPU upload stall during the flip.
-  ctx.scale(1.5, 1.5);
+  ctx.scale(3, 3);
   // The reverse-side mesh is rotated toward the viewer, so draw text normally.
   const gradient = ctx.createLinearGradient(0, 0, 1024, 1440);
   gradient.addColorStop(0, "#26374b");
