@@ -340,8 +340,10 @@ const newYearFriendMaterial = new THREE.MeshStandardMaterial({ map: makeNewYearC
 
 function addHolidayCardBorder(card) {
   if (!card || card.userData.holidayBorder) return;
-  const regularGlow = card.getObjectByName("standard-card-edge-glow");
-  if (regularGlow) regularGlow.visible = false;
+  // Полностью отключаем обычное свечение на праздничной карточке.
+  card.traverse(object => {
+    if (object.name === "standard-card-edge-glow") object.visible = false;
+  });
   const border = new THREE.Group();
   border.name = "holiday-card-border";
   border.position.z = 0.018;
@@ -358,7 +360,7 @@ function addHolidayCardBorder(card) {
     shape.lineTo(x, y + radius);
     shape.quadraticCurveTo(x, y, x + radius, y);
     const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(shape.getPoints(12)),
-      new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthTest: false, toneMapped: false }));
+      new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthTest: true, toneMapped: false }));
     line.renderOrder = 8;
     return line;
   };
@@ -366,8 +368,8 @@ function addHolidayCardBorder(card) {
   const inner = makeRoundedLine(1.055, 1.485, 0.075, 0x8fc69a, 0.72);
   inner.position.z = 0.001;
   border.add(inner);
-  const stemMaterial = new THREE.LineBasicMaterial({ color: 0x286b45, depthTest: false });
-  const needleMaterial = new THREE.LineBasicMaterial({ color: 0x78a96f, depthTest: false });
+  const stemMaterial = new THREE.LineBasicMaterial({ color: 0x286b45, depthTest: true });
+  const needleMaterial = new THREE.LineBasicMaterial({ color: 0x78a96f, depthTest: true });
   for (const side of [-1, 1]) {
     const stem = [];
     for (let j = 0; j <= 18; j++) {
@@ -394,7 +396,7 @@ function addHolidayCardBorder(card) {
   const berries = [];
   for (const side of [-1, 1]) for (const yy of [-0.43, -0.08, 0.27, 0.48]) berries.push(side * 0.49, yy, 0.008);
   const berryPoints = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(berries, 3)),
-    new THREE.PointsMaterial({ color: 0xb83c48, size: 0.035, sizeAttenuation: true, depthTest: false }));
+    new THREE.PointsMaterial({ color: 0xb83c48, size: 0.035, sizeAttenuation: true, depthTest: true }));
   berryPoints.renderOrder = 10;
   border.add(berryPoints);
   card.add(border);
@@ -765,7 +767,7 @@ function addBookSelectionHighlight(book) {
     color: 0xffd58a,
     transparent: true,
     opacity: 1,
-    depthTest: false,
+    depthTest: book.userData.isNewYearCard ? true : false,
     toneMapped: false
   });
   const outline = new THREE.LineLoop(geometry, material);
