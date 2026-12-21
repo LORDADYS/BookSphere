@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#080b14">
   <meta name="description" content="BookSphere — исследуй книги Author.Today в трёхмерном пространстве.">
   <title>BookSphere — книжная вселенная</title>
-  <link rel="stylesheet" href="./style.css?v=5.7.9">
+  <link rel="stylesheet" href="./style.css?v=5.8.0">
   <script type="importmap">
     {
       "imports": {
@@ -30,7 +30,18 @@
     </header>
     <section class="settings-menu" id="settings-menu" aria-label="Настройки" hidden>
       <div class="settings-menu-heading">НАСТРОЙКИ</div>
-      <div class="friend-search">
+      <label class="setting-row friend-search-toggle-row" for="friend-search-toggle">
+        <span><strong>Найти поздравительную карточку</strong><small>Показать поиск по никам</small></span>
+        <input id="friend-search-toggle" type="checkbox">
+      </label>
+      <div id="friend-search-prompt" class="friend-search-prompt" hidden>
+        <p>вам лень искать или ваша карточка потерялась?</p>
+        <div class="friend-search-prompt-actions">
+          <button id="friend-search-yes" type="button">Да</button>
+          <button id="friend-search-no" type="button">Нет</button>
+        </div>
+      </div>
+      <div id="friend-search-panel" class="friend-search" hidden>
         <label for="friend-search"><strong>Поиск по никам на карточках</strong></label>
         <input id="friend-search" type="search" placeholder="Введите ник…" autocomplete="off" aria-label="Поиск по никнеймам поздравительных карточек">
         <p id="friend-search-hint" class="friend-search-hint">Начните вводить ник.</p>
@@ -69,8 +80,8 @@
     </div>
     <div class="book-count" id="book-count">КНИГИ В ПРОСТРАНСТВЕ <strong>—</strong></div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <footer>BOOKSPHERE v.5.7.9 <span>·</span> ПРОСТРАНСТВО ИСТОРИЙ</footer>
+    <footer>BOOKSPHERE v.5.8.0 <span>·</span> ПРОСТРАНСТВО ИСТОРИЙ</footer>
   </main>
-  <script type="module" src="./app.js?v=5.7.9"></script>
+  <script type="module" src="./app.js?v=5.8.0"></script>
 </body>
 </html>
