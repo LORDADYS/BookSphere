@@ -15,19 +15,29 @@ const audioBooksMode = document.querySelector("#audio-books-mode");
 let audioBooksFilter = audioBooksMode.value;
 
 const randomSpinToggle = document.querySelector("#random-spin-toggle");
-let randomSpinEnabled = true;
-try {
-  randomSpinEnabled = localStorage.getItem("booksphere-random-spin") !== "false";
-} catch {}
-randomSpinToggle.checked = randomSpinEnabled;
+// Быстрая раскрутка всегда выключена при открытии страницы.
+let randomSpinEnabled = false;
+randomSpinToggle.checked = false;
 randomSpinToggle.addEventListener("change", () => {
-  randomSpinEnabled = randomSpinToggle.checked;
-  try {
-    localStorage.setItem("booksphere-random-spin", String(randomSpinEnabled));
-  } catch {}
-  showToast(randomSpinEnabled
-    ? "Быстрая раскрутка включена"
-    : "Быстрая раскрутка отключена");
+  if (randomSpinToggle.checked) {
+    const accepted = window.confirm(
+      "ВНИМАНИЕ: быстрая раскрутка вызывает интенсивное движение изображения.\n\n" +
+      "У некоторых людей она может вызвать головокружение, тошноту, головную боль или зрительный дискомфорт. " +
+      "У людей с фоточувствительной эпилепсией определённые быстро меняющиеся визуальные эффекты могут спровоцировать приступ.\n\n" +
+      "Если у тебя есть фоточувствительность, эпилепсия или неприятные ощущения от движения на экране, не включай эту функцию. " +
+      "Продолжить и включить быструю раскрутку?"
+    );
+    if (!accepted) {
+      randomSpinToggle.checked = false;
+      randomSpinEnabled = false;
+      return;
+    }
+    randomSpinEnabled = true;
+    showToast("Быстрая раскрутка включена");
+    return;
+  }
+  randomSpinEnabled = false;
+  showToast("Быстрая раскрутка отключена");
 });
 
 menuToggle.addEventListener("click", () => {
