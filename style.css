@@ -300,3 +300,16 @@ body.light-theme .spin-warning-cancel { color: #263047; border-color: rgba(38,48
 body.light-theme .friend-search input { background: rgba(255,255,255,.92); border-color: rgba(80,95,120,.28); }
 body.light-theme .friend-search-hint, body.light-theme .friend-search-more { color: #66728a; }
 body.light-theme .friend-search-result { background: rgba(197,167,122,.12); border-color: rgba(80,95,120,.18); }
+
+/* Поиск поздравительных карточек раскрывается только после подтверждения */
+.friend-search-toggle-row { border-top: 1px solid rgba(157,167,187,.15); }
+.friend-search-prompt { padding: 12px 0; border-top: 1px solid rgba(157,167,187,.15); }
+.friend-search-prompt[hidden], .friend-search[hidden] { display: none; }
+.friend-search-prompt p { margin: 0 0 12px; color: inherit; font-size: 12px; line-height: 1.5; }
+.friend-search-prompt-actions { display: flex; gap: 8px; }
+.friend-search-prompt-actions button {
+  flex: 1; padding: 9px 12px; border: 1px solid rgba(197,167,122,.48);
+  border-radius: 6px; background: rgba(197,167,122,.12); color: inherit;
+  font: inherit; font-size: 11px; cursor: pointer;
+}
+.friend-search-prompt-actions button:hover { background: rgba(197,167,122,.24); }
