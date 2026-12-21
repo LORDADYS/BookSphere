@@ -491,14 +491,19 @@ function removeBookSelectionHighlight(book) {
 }
 
 function pickBook(event) {
-  if (interactionBusy || selectedBook) return;
+  // Пока карточка только выделена, разрешаем заменить выбор другим нажатием.
+  // После запуска подбора или переворота блокируем переключение до завершения действия.
+  if (interactionBusy || (selectedBook && actionStage !== "selected")) return;
   const rect = renderer.domElement.getBoundingClientRect();
   pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
   pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
   raycaster.setFromCamera(pointer, camera);
   const hits = raycaster.intersectObjects(clickable, false);
   if (!hits.length) return;
-  selectedBook = hits[0].object;
+  const nextBook = hits[0].object;
+  if (nextBook === selectedBook) return;
+  if (selectedBook) removeBookSelectionHighlight(selectedBook);
+  selectedBook = nextBook;
   addBookSelectionHighlight(selectedBook);
   selectedRing = rings[selectedBook.userData.ringIndex];
   selectedWork = null;
