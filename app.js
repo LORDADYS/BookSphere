@@ -448,6 +448,48 @@ function createWorkInfoObject(work) {
   selectedWorkObject.rotation.y = Math.PI;
   return selectedWorkObject;
 }
+function addBookSelectionHighlight(book) {
+  if (book.userData.selectionHighlight) return;
+  const shape = new THREE.Shape();
+  const width = 1.09;
+  const height = 1.52;
+  const radius = 0.09;
+  const x = -width / 2;
+  const y = -height / 2;
+  shape.moveTo(x + radius, y);
+  shape.lineTo(x + width - radius, y);
+  shape.quadraticCurveTo(x + width, y, x + width, y + radius);
+  shape.lineTo(x + width, y + height - radius);
+  shape.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+  shape.lineTo(x + radius, y + height);
+  shape.quadraticCurveTo(x, y + height, x, y + height - radius);
+  shape.lineTo(x, y + radius);
+  shape.quadraticCurveTo(x, y, x + radius, y);
+  const points = shape.getPoints(10);
+  const geometry = new THREE.BufferGeometry().setFromPoints(points);
+  const material = new THREE.LineBasicMaterial({
+    color: 0xffd58a,
+    transparent: true,
+    opacity: 1,
+    depthTest: false,
+    toneMapped: false
+  });
+  const outline = new THREE.LineLoop(geometry, material);
+  outline.position.z = 0.014;
+  outline.renderOrder = 10;
+  book.add(outline);
+  book.userData.selectionHighlight = outline;
+}
+
+function removeBookSelectionHighlight(book) {
+  const outline = book?.userData.selectionHighlight;
+  if (!outline) return;
+  book.remove(outline);
+  outline.geometry.dispose();
+  outline.material.dispose();
+  delete book.userData.selectionHighlight;
+}
+
 function pickBook(event) {
   if (interactionBusy || selectedBook) return;
   const rect = renderer.domElement.getBoundingClientRect();
@@ -457,6 +499,7 @@ function pickBook(event) {
   const hits = raycaster.intersectObjects(clickable, false);
   if (!hits.length) return;
   selectedBook = hits[0].object;
+  addBookSelectionHighlight(selectedBook);
   selectedRing = rings[selectedBook.userData.ringIndex];
   selectedWork = null;
   primaryButton.disabled = false;
@@ -1010,6 +1053,7 @@ function chooseSelectedBook() {
 
 function flipSelectedBook() {
   if (!selectedBook || !selectedWork || interactionBusy) return;
+  removeBookSelectionHighlight(selectedBook);
   interactionBusy = true;
   primaryButton.disabled = true;
   const book = selectedBook;
