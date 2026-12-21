@@ -236,6 +236,25 @@ function makeCoverTexture(index) {
   return texture;
 }
 
+function makeNewYearCoverTexture() {
+  const canvas = document.createElement("canvas"); canvas.width = 384; canvas.height = 540;
+  const ctx = canvas.getContext("2d");
+  const gradient = ctx.createLinearGradient(0, 0, 384, 540);
+  gradient.addColorStop(0, "#0c5546"); gradient.addColorStop(.55, "#123c38"); gradient.addColorStop(1, "#7b2638");
+  ctx.fillStyle = gradient; ctx.fillRect(0, 0, 384, 540);
+  ctx.strokeStyle = "#e8c875"; ctx.lineWidth = 5; ctx.strokeRect(17, 17, 350, 506);
+  ctx.strokeStyle = "rgba(255,235,185,.7)"; ctx.lineWidth = 2; ctx.strokeRect(29, 29, 326, 482);
+  ctx.textAlign = "center"; ctx.fillStyle = "#ffe8aa";
+  ctx.font = "700 20px Georgia"; ctx.fillText("С НОВЫМ ГОДОМ", 192, 105);
+  ctx.font = "76px Georgia"; ctx.fillText("✦", 192, 235);
+  ctx.font = "54px Georgia"; ctx.fillText("❄  ✨  ❄", 192, 330);
+  ctx.font = "700 15px Arial"; ctx.fillText("BOOKSPHERE · 2027", 192, 455);
+  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
+  texture.generateMipmaps = true; texture.minFilter = THREE.LinearMipmapLinearFilter; texture.magFilter = THREE.LinearFilter;
+  texture.anisotropy = renderer.capabilities.getMaxAnisotropy(); return texture;
+}
+const newYearFriendMaterial = new THREE.MeshStandardMaterial({ map: makeNewYearCoverTexture(), roughness: .72, metalness: .04 });
+
 function drawFiligree(ctx, x, y, scale = 1, color = "rgba(5,8,14,1)") {
   ctx.save();
   ctx.translate(x, y);
@@ -390,6 +409,7 @@ const selectedNewYearFriends = shuffleItems(NEW_YEAR_FRIENDS).slice(0, 60).map((
 shuffleItems(clickable).slice(0, 60).forEach((card, index) => {
   card.userData.friendCard = selectedNewYearFriends[index];
   card.userData.isNewYearCard = true;
+  card.material = newYearFriendMaterial;
 });
 
 
