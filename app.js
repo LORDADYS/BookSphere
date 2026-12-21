@@ -10,6 +10,9 @@ const help = document.querySelector("#help");
 
 const menuToggle = document.querySelector("#menu-toggle");
 const settingsMenu = document.querySelector("#settings-menu");
+const friendSearchInput = document.querySelector("#friend-search");
+const friendSearchResults = document.querySelector("#friend-search-results");
+const friendSearchHint = document.querySelector("#friend-search-hint");
 const themeToggle = document.querySelector("#theme-toggle");
 const audioBooksMode = document.querySelector("#audio-books-mode");
 let audioBooksFilter = audioBooksMode.value;
@@ -70,6 +73,50 @@ menuToggle.addEventListener("click", () => {
   settingsMenu.hidden = !isOpening;
   menuToggle.setAttribute("aria-expanded", String(isOpening));
 });
+
+function renderFriendSearch(query = "") {
+  const normalized = query.trim().toLocaleLowerCase("ru");
+  const friendCards = clickable.filter(card => card.userData.friendCard);
+  const matches = normalized
+    ? friendCards.filter(card => card.userData.friendCard.name.toLocaleLowerCase("ru").includes(normalized))
+    : [];
+  friendSearchResults.replaceChildren();
+  if (!normalized) {
+    friendSearchHint.textContent = `Карточек с никами: ${friendCards.length}. Начните вводить ник.`;
+    return;
+  }
+  friendSearchHint.textContent = matches.length
+    ? `Найдено: ${matches.length}`
+    : "Совпадений не найдено";
+  matches.slice(0, 12).forEach(card => {
+    const result = document.createElement("button");
+    result.type = "button";
+    result.className = "friend-search-result";
+    result.textContent = card.userData.friendCard.name;
+    result.addEventListener("click", () => {
+      if (interactionBusy || (selectedBook && actionStage !== "selected")) {
+        showToast("Сначала завершите работу с текущей карточкой");
+        return;
+      }
+      if (selectedBook) removeBookSelectionHighlight(selectedBook);
+      selectedBook = card;
+      selectedRing = rings[card.userData.ringIndex];
+      selectedWork = null;
+      settingsMenu.hidden = true;
+      menuToggle.setAttribute("aria-expanded", "false");
+      chooseSelectedBook();
+    });
+    friendSearchResults.appendChild(result);
+  });
+  if (matches.length > 12) {
+    const more = document.createElement("p");
+    more.className = "friend-search-more";
+    more.textContent = `И ещё ${matches.length - 12} — уточните запрос`;
+    friendSearchResults.appendChild(more);
+  }
+}
+friendSearchInput.addEventListener("input", () => renderFriendSearch(friendSearchInput.value));
+renderFriendSearch();
 
 themeToggle.addEventListener("change", () => {
   document.body.classList.toggle("light-theme", themeToggle.checked);
