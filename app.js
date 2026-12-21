@@ -817,7 +817,7 @@ function addBookSelectionHighlight(book) {
   outline.add(inner);
   // Four small diamond accents make the selected card feel like a lit seal.
   const diamondPositions=[];
-  const sx=book.userData.isNewYearCard?.57:.535, sy=book.userData.isNewYearCard?.79:.745;
+  const sx=book.userData.isNewYearCard ? 0.57 : 0.535, sy=book.userData.isNewYearCard ? 0.79 : 0.745;
   [[-sx,sy],[sx,sy],[-sx,-sy],[sx,-sy]].forEach(([x,y])=>{
     diamondPositions.push(x,y+.035,.02,x+.025,y,.02,x,y-.035,.02,x-.025,y,.02,x,y+.035,.02);
   });
@@ -835,8 +835,11 @@ function removeBookSelectionHighlight(book) {
   const outline = book?.userData.selectionHighlight;
   if (!outline) return;
   book.remove(outline);
-  outline.geometry.dispose();
-  outline.material.dispose();
+  outline.traverse(child => {
+    child.geometry?.dispose();
+    if (Array.isArray(child.material)) child.material.forEach(material => material.dispose());
+    else child.material?.dispose();
+  });
   delete book.userData.selectionHighlight;
 }
 
