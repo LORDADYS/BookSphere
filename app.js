@@ -698,7 +698,7 @@ function makeFriendGreetingTexture(friend) {
   gradient.addColorStop(0, "#0b463b"); gradient.addColorStop(.52, "#124b42"); gradient.addColorStop(1, "#641d32");
   ctx.fillStyle = gradient; ctx.fillRect(0, 0, 384, 540);
   ctx.fillStyle = "rgba(255,232,174,.12)"; ctx.beginPath(); ctx.arc(192, 210, 145, 0, Math.PI*2); ctx.fill();
-  ctx.strokeStyle = "#e7c77f"; ctx.lineWidth = 3; ctx.strokeRect(9, 9, 366, 522);
+  // На обороте новогодней карточки не рисуем обычную прямоугольную рамку.
   ctx.textAlign = "center"; ctx.fillStyle = "#ffe8aa"; ctx.font = "700 14px Arial"; ctx.fillText("✦ С НОВЫМ ГОДОМ ✦", 192, 55);
   ctx.font = "48px Georgia"; ctx.fillText("❄  ✨  ❄", 192, 126);
   ctx.fillStyle = "#fff8e9"; ctx.font = "700 24px Georgia";
