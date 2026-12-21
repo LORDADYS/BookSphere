@@ -205,3 +205,71 @@ body.light-theme .random-card-button {
   background: rgba(248,250,255,.92);
   border-color: rgba(112,126,151,.5);
 }
+
+
+/* In-site safety notice for the optional fast-spin effect */
+.spin-warning-overlay[hidden] { display: none; }
+.spin-warning-overlay {
+  position: fixed; inset: 0; z-index: 1000;
+  display: grid; place-items: center; padding: 22px;
+  background: rgba(3,6,13,.84); backdrop-filter: blur(9px);
+}
+.spin-warning-dialog {
+  width: min(100%, 490px); box-sizing: border-box;
+  padding: 28px 28px 24px; border-radius: 14px;
+  border: 1px solid rgba(235,177,93,.72);
+  background: linear-gradient(155deg, #20283a 0%, #111827 100%);
+  color: #f7f2e9; box-shadow: 0 22px 80px rgba(0,0,0,.58), 0 0 0 5px rgba(235,177,93,.09);
+  text-align: left;
+}
+.spin-warning-symbol {
+  display: grid; place-items: center; width: 42px; height: 42px;
+  margin-bottom: 15px; border-radius: 50%;
+  border: 2px solid #efb45e; color: #ffd28c;
+  font-size: 27px; font-weight: 800;
+}
+.spin-warning-eyebrow {
+  margin: 0 0 8px; color: #efbd78; font-size: 10px;
+  font-weight: 800; letter-spacing: .14em;
+}
+.spin-warning-dialog h2 {
+  margin: 0 0 16px; color: #fff8eb;
+  font: 600 25px/1.2 Georgia, "Times New Roman", serif;
+}
+.spin-warning-dialog p:not(.spin-warning-eyebrow) {
+  margin: 0 0 12px; color: #e0e5ef; font-size: 13px; line-height: 1.55;
+}
+.spin-warning-dialog .spin-warning-caution {
+  padding: 12px 13px; border-left: 3px solid #efb45e;
+  border-radius: 3px; background: rgba(239,180,94,.11);
+  color: #fff0d8; font-weight: 600;
+}
+.spin-warning-actions {
+  display: flex; flex-direction: column; gap: 9px; margin-top: 20px;
+}
+.spin-warning-actions button {
+  min-height: 44px; padding: 11px 14px; border-radius: 6px;
+  font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.spin-warning-cancel {
+  border: 1px solid rgba(218,225,238,.35);
+  background: rgba(255,255,255,.07); color: #f2f4f8;
+}
+.spin-warning-confirm {
+  border: 1px solid #e4b36f; background: #d7a45f; color: #171b25;
+}
+.spin-warning-actions button:focus-visible {
+  outline: 3px solid #fff; outline-offset: 3px;
+}
+body.light-theme .spin-warning-dialog {
+  background: linear-gradient(155deg, #fff 0%, #edf1f8 100%);
+  color: #20283a; border-color: #ad7b3f;
+}
+body.light-theme .spin-warning-dialog h2 { color: #20283a; }
+body.light-theme .spin-warning-dialog p:not(.spin-warning-eyebrow) { color: #364158; }
+body.light-theme .spin-warning-dialog .spin-warning-caution { color: #392b1a; }
+body.light-theme .spin-warning-cancel { color: #263047; border-color: rgba(38,48,71,.3); }
+@media (max-width: 480px) {
+  .spin-warning-dialog { padding: 23px 20px 19px; }
+  .spin-warning-dialog h2 { font-size: 23px; }
+}
