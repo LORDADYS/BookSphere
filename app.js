@@ -402,9 +402,17 @@ function shuffleItems(items) {
   }
   return result;
 }
-const selectedNewYearFriends = shuffleItems(NEW_YEAR_FRIENDS).slice(0, 60).map((friend, index) => ({
+// Два клона исключены из адресатов: остаются ровно 60 аккаунтов, включая оригинал.
+const excludedCloneUrls = new Set([
+  "https://author.today/u/randomthepoetnew",
+  "https://author.today/u/opalihinakate"
+]);
+const eligibleNewYearFriends = NEW_YEAR_FRIENDS.filter(friend => !excludedCloneUrls.has(friend.url));
+const selectedNewYearFriends = shuffleItems(eligibleNewYearFriends).map((friend, index) => ({
   ...friend,
-  greeting: NEW_YEAR_GREETINGS[index % NEW_YEAR_GREETINGS.length]
+  greeting: friend.url === "https://author.today/u/master_opal"
+    ? "С Новым годом, Случайный странник! Пусть новый год принесёт тебе вдохновение и удачу, а гурьба твоих Случайных клонов — Случайный поэт и Случайный путешесвеник — продолжает добавлять весёлой путаницы в книжное измерение!"
+    : NEW_YEAR_GREETINGS[index % NEW_YEAR_GREETINGS.length]
 }));
 shuffleItems(clickable).slice(0, 60).forEach((card, index) => {
   card.userData.friendCard = selectedNewYearFriends[index];
