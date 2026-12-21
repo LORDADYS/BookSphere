@@ -276,9 +276,9 @@ body.light-theme .spin-warning-cancel { color: #263047; border-color: rgba(38,48
 
 
 /* Seasonal New Year friend greeting cards */
-.book-actions:has(#open-book-button:not([hidden])) { border-color: rgba(235,197,111,.78); box-shadow: 0 12px 46px rgba(0,0,0,.42), 0 0 24px rgba(225,176,78,.14); }
-.book-actions:has(#open-book-button:not([hidden])) #open-book-button { border-color: #e8c56f; background: linear-gradient(135deg,#b63c43,#17664f); color: #fff8df; font-weight: 750; }
-.book-actions:has(#open-book-button:not([hidden])) #open-book-button:hover { filter: brightness(1.13); }
+.book-actions.is-new-year-greeting:has(#open-book-button:not([hidden])) { border-color: rgba(235,197,111,.78); box-shadow: 0 12px 46px rgba(0,0,0,.42), 0 0 24px rgba(225,176,78,.14); }
+.book-actions.is-new-year-greeting:has(#open-book-button:not([hidden])) #open-book-button { border-color: #e8c56f; background: linear-gradient(135deg,#b63c43,#17664f); color: #fff8df; font-weight: 750; }
+.book-actions.is-new-year-greeting:has(#open-book-button:not([hidden])) #open-book-button:hover { filter: brightness(1.13); }
 
 
 /* Поиск поздравительных карточек по никам в меню */
