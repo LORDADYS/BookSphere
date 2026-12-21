@@ -361,6 +361,38 @@ sphereConfigs.forEach((config, sphereIndex) => {
 });
 for (const book of clickable) viewedIds.add(book.userData.bookId);
 
+// 62 профиля друзей; при каждой загрузке ровно 60 случайных карточек становятся поздравительными.
+const NEW_YEAR_FRIENDS = [["koks19","https://author.today/u/koks19"],["Максим Коробов","https://author.today/u/brianrocsoe"],["Илья Узун","https://author.today/u/id29865244"],["Марк Чернов","https://author.today/u/mark_iv"],["Кочетков Василий","https://author.today/u/koochur61vlad"],["старый муму","https://author.today/u/dimalogvinenko"],["Kuroky","https://author.today/u/kurokidean"],["Даша Матвеева","https://author.today/u/da6a_mat"],["Тетяна Воробець","https://author.today/u/vorobectetana47"],["Мария Котляр","https://author.today/u/id3658744"],["Кристалл Клиссен","https://author.today/u/klissen"],["Лена Лист","https://author.today/u/lenalist"],["Алина Буква","https://author.today/u/chuzzlya"],["Анна Де Росс","https://author.today/u/annadeross_ra"],["Набирающий Популярность","https://author.today/u/subscribe"],["Филин Железяка","https://author.today/u/eon7777"],["Корвин Винтермор","https://author.today/u/wintermor"],["LandNessidh","https://author.today/u/landnessidh"],["Виктория Роа","https://author.today/u/vroa"],["Shampaniero_j","https://author.today/u/shampanierick"],["Солярис","https://author.today/u/solyris"],["Книжное измерение","https://author.today/u/liyamfantasy1980"],["Андрей Желябов","https://author.today/u/vdcore"],["Ржавый Кот","https://author.today/u/rzhavyikot"],["Катя Нуар","https://author.today/u/katyanuar"],["Дэйрит","https://author.today/u/vinogradovaz"],["Нора Ан","https://author.today/u/nora_an"],["PurpleSlime","https://author.today/u/purpleslime"],["Эйв","https://author.today/u/yumashevamadina"],["Вадим Николаев","https://author.today/u/v_nikolaev"],["Сметанкин Дмитрий","https://author.today/u/rdiclic"],["Дин Констаповски","https://author.today/u/konstapowski"],["Nick Fried","https://author.today/u/korneeva_ksyu"],["Stigma Abyss","https://author.today/u/stigma_abyss"],["Денис Лытарь","https://author.today/u/royalhell"],["Арис Вега","https://author.today/u/stepanisenkoekaterina"],["Люми","https://author.today/u/neurolumi"],["Архипов Иван Геннадьевич","https://author.today/u/superkot12071982"],["Ricardous","https://author.today/u/richard60"],["Тим Бурн","https://author.today/u/timburn"],["Михаил Отравин","https://author.today/u/hastwar"],["Константин Морозов","https://author.today/u/konstantinmorozov3"],["Anira Saif","https://author.today/u/u139anira"],["Случайный путешесвеник","https://author.today/u/opalihinakate"],["Anna Viaro","https://author.today/u/viaro"],["Cyan","https://author.today/u/lucky_cyan"],["Мэри Кин","https://author.today/u/weatherman700"],["Некто Спит","https://author.today/u/sarvaroff92"],["Шиза","https://author.today/u/dmitrijbaranov200"],["Владимир Иванов","https://author.today/u/woodelf"],["Олег Скримин","https://author.today/u/olegskrimin"],["Игра Мирами","https://author.today/u/linaglazneva"],["Алена Корф","https://author.today/u/alena_korf"],["Gwinn","https://author.today/u/gwinnark"],["Limonad","https://author.today/u/limonad"],["Al","https://author.today/u/bav9905890"],["Кобельник Александр Эдгарович","https://author.today/u/istinazakonymirozdaniya"],["Fkyual","https://author.today/u/slojnoigorvolobuev"],["Случайный поэт","https://author.today/u/randomthepoetnew"],["Случайный странник","https://author.today/u/master_opal"],["Княз","https://author.today/u/knyazik"],["Сергей Лисовой","https://author.today/u/dns_logo"]].map(([name, url]) => ({ name, url }));
+const NEW_YEAR_GREETINGS = [
+  "Пусть новый год принесёт тебе вдохновение, радость и истории, которые захочется перечитывать!",
+  "Желаю, чтобы впереди было больше счастливых открытий, тёплых встреч и смелых мечтаний!",
+  "Пусть каждый день нового года будет наполнен добром, уютом и приятными сюрпризами!",
+  "Желаю яркого года, творческих успехов и исполнения самых заветных желаний!",
+  "Пусть удача сопровождает тебя, а рядом всегда будут хорошие люди и любимые истории!",
+  "Пусть новый год подарит много поводов улыбаться, вдохновляться и гордиться собой!",
+  "Желаю новых впечатлений, душевного тепла и прекрасных страниц в твоей истории!",
+  "Пусть мечты становятся планами, планы — достижениями, а каждый день приносит радость!",
+  "Желаю здоровья, спокойствия, творческой энергии и множества счастливых моментов!",
+  "Пусть в новом году будет больше света, волшебства и приятных неожиданностей!"
+];
+function shuffleItems(items) {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+const selectedNewYearFriends = shuffleItems(NEW_YEAR_FRIENDS).slice(0, 60).map((friend, index) => ({
+  ...friend,
+  greeting: NEW_YEAR_GREETINGS[index % NEW_YEAR_GREETINGS.length]
+}));
+shuffleItems(clickable).slice(0, 60).forEach((card, index) => {
+  card.userData.friendCard = selectedNewYearFriends[index];
+  card.userData.isNewYearCard = true;
+});
+
+
 countNode.textContent = String(clickable.length);
 
 const raycaster = new THREE.Raycaster();
@@ -475,6 +507,29 @@ function makeBackTexture(work) {
   texture.magFilter = THREE.LinearFilter;
   texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
   return texture;
+}
+
+
+function makeFriendGreetingTexture(friend) {
+  const canvas = document.createElement("canvas");
+  const scale = Math.max(1, Math.min(4, Math.floor(renderer.capabilities.maxTextureSize / 540)));
+  canvas.width = 384 * scale; canvas.height = 540 * scale;
+  const ctx = canvas.getContext("2d"); ctx.scale(scale, scale);
+  const gradient = ctx.createLinearGradient(0, 0, 384, 540);
+  gradient.addColorStop(0, "#0b463b"); gradient.addColorStop(.52, "#124b42"); gradient.addColorStop(1, "#641d32");
+  ctx.fillStyle = gradient; ctx.fillRect(0, 0, 384, 540);
+  ctx.fillStyle = "rgba(255,232,174,.12)"; ctx.beginPath(); ctx.arc(192, 210, 145, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = "#e7c77f"; ctx.lineWidth = 3; ctx.strokeRect(9, 9, 366, 522);
+  ctx.textAlign = "center"; ctx.fillStyle = "#ffe8aa"; ctx.font = "700 14px Arial"; ctx.fillText("✦ С НОВЫМ ГОДОМ ✦", 192, 55);
+  ctx.font = "48px Georgia"; ctx.fillText("❄  ✨  ❄", 192, 126);
+  ctx.fillStyle = "#fff8e9"; ctx.font = "700 24px Georgia";
+  wrapCanvasText(ctx, friend.name, 192, 205, 320, 31, 3);
+  ctx.fillStyle = "#f7dfad"; ctx.font = "18px Georgia";
+  wrapCanvasText(ctx, friend.greeting, 192, 310, 310, 27, 5);
+  ctx.fillStyle = "#ffe8aa"; ctx.font = "38px Georgia"; ctx.fillText("🎄", 192, 480);
+  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
+  texture.generateMipmaps = true; texture.minFilter = THREE.LinearMipmapLinearFilter; texture.magFilter = THREE.LinearFilter;
+  texture.anisotropy = renderer.capabilities.getMaxAnisotropy(); return texture;
 }
 
 function createWorkInfoObject(work) {
@@ -1060,7 +1115,8 @@ function chooseSelectedBook() {
   book.material = book.material.clone();
   book.material.side = THREE.DoubleSide;
 
-  setActionStage("flying", "Подбираем случайное произведение…");
+  const friendCard = book.userData.friendCard || null;
+  setActionStage("flying", friendCard ? "Готовим новогоднее поздравление…" : "Подбираем случайное произведение…");
   const targetDirection = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
   const targetPosition = camera.position.clone().add(targetDirection.multiplyScalar(3.5));
   const startPosition = book.position.clone();
@@ -1068,7 +1124,9 @@ function chooseSelectedBook() {
   const startTime = performance.now();
   const duration = 950;
 
-  const workPromise = resolveRandomWork();
+  const workPromise = friendCard
+    ? Promise.resolve({ id: null, title: `С Новым годом, ${friendCard.name}!`, authors: [friendCard.name], url: friendCard.url, friendCard })
+    : resolveRandomWork();
   function fly(now) {
     const raw = Math.min(1, (now - startTime) / duration);
     const t = 1 - Math.pow(1 - raw, 3);
@@ -1079,8 +1137,8 @@ function chooseSelectedBook() {
       book.position.copy(targetPosition);
       flightArrived = true;
       setActionStage("arrived", selectedWork
-        ? "Произведение готово — переверните карточку"
-        : "Карточка перед вами — загружаем данные произведения");
+        ? (selectedWork.friendCard ? "Новогоднее поздравление готово — переверните карточку" : "Произведение готово — переверните карточку")
+        : (book.userData.friendCard ? "Карточка перед вами — готовим поздравление" : "Карточка перед вами — загружаем данные произведения"));
       primaryButton.disabled = !selectedWork;
       interactionBusy = false;
     }
@@ -1090,14 +1148,14 @@ function chooseSelectedBook() {
   workPromise.then(work => {
     selectedWork = work;
     // Build and upload the reverse-side canvas texture while the selected card is flying.
-    const backTexture = makeBackTexture(work);
+    const backTexture = friendCard ? makeFriendGreetingTexture(friendCard) : makeBackTexture(work);
     renderer.initTexture(backTexture);
     book.userData.preloadedBackTexture?.dispose();
     book.userData.preloadedBackMaterial?.dispose();
     book.userData.preloadedBackTexture = backTexture;
     book.userData.preloadedBackMaterial = new THREE.MeshBasicMaterial({ map: backTexture });
     if (flightArrived) {
-      actionStatus.textContent = "Произведение готово — переверните карточку";
+      actionStatus.textContent = friendCard ? "Новогоднее поздравление готово — переверните карточку" : "Произведение готово — переверните карточку";
       primaryButton.disabled = false;
     }
   }).catch(error => {
@@ -1167,9 +1225,11 @@ function flipSelectedBook() {
     if (raw < 1) requestAnimationFrame(flip);
     else {
       book.quaternion.copy(flipQuaternion);
-      setActionStage("revealed", "Случайная книга Author.Today");
+      const isFriendGreeting = Boolean(selectedWork?.friendCard);
+      setActionStage("revealed", isFriendGreeting ? `С Новым годом, ${selectedWork.friendCard.name}!` : "Случайная книга Author.Today");
+      openButton.textContent = isFriendGreeting ? "Открыть профиль" : "Открыть книгу";
       openButton.disabled = !selectedWork.url;
-      openButton.title = "Открыть произведение на Author.Today";
+      openButton.title = isFriendGreeting ? "Открыть профиль друга на Author.Today" : "Открыть произведение на Author.Today";
       interactionBusy = false;
     }
   }
