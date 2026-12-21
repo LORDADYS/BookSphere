@@ -135,6 +135,7 @@ function renderFriendSearch(query = "") {
       card.userData.friendCard = friend;
       card.userData.isNewYearCard = true;
       card.material = newYearFriendMaterial;
+      addHolidayCardBorder(card);
       selectedBook = card;
       selectedRing = rings[card.userData.ringIndex];
       selectedWork = null;
@@ -337,6 +338,68 @@ function makeNewYearCoverTexture() {
 }
 const newYearFriendMaterial = new THREE.MeshStandardMaterial({ map: makeNewYearCoverTexture(), roughness: .72, metalness: .04 });
 
+function addHolidayCardBorder(card) {
+  if (!card || card.userData.holidayBorder) return;
+  const regularGlow = card.getObjectByName("standard-card-edge-glow");
+  if (regularGlow) regularGlow.visible = false;
+  const border = new THREE.Group();
+  border.name = "holiday-card-border";
+  border.position.z = 0.018;
+  const makeRoundedLine = (width, height, radius, color, opacity) => {
+    const shape = new THREE.Shape();
+    const x = -width / 2, y = -height / 2;
+    shape.moveTo(x + radius, y);
+    shape.lineTo(x + width - radius, y);
+    shape.quadraticCurveTo(x + width, y, x + width, y + radius);
+    shape.lineTo(x + width, y + height - radius);
+    shape.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+    shape.lineTo(x + radius, y + height);
+    shape.quadraticCurveTo(x, y + height, x, y + height - radius);
+    shape.lineTo(x, y + radius);
+    shape.quadraticCurveTo(x, y, x + radius, y);
+    const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(shape.getPoints(12)),
+      new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthTest: false, toneMapped: false }));
+    line.renderOrder = 8;
+    return line;
+  };
+  border.add(makeRoundedLine(1.105, 1.535, 0.095, 0xe7c978, 0.96));
+  const inner = makeRoundedLine(1.055, 1.485, 0.075, 0x8fc69a, 0.72);
+  inner.position.z = 0.001;
+  border.add(inner);
+  const stemMaterial = new THREE.LineBasicMaterial({ color: 0x286b45, depthTest: false });
+  const needleMaterial = new THREE.LineBasicMaterial({ color: 0x78a96f, depthTest: false });
+  for (const side of [-1, 1]) {
+    const stem = [];
+    for (let j = 0; j <= 18; j++) {
+      const t = j / 18;
+      stem.push(new THREE.Vector3(side * (0.485 + 0.018 * Math.sin(t * Math.PI * 2)), -0.59 + t * 1.18, 0.003));
+    }
+    const trunk = new THREE.Line(new THREE.BufferGeometry().setFromPoints(stem), stemMaterial);
+    trunk.renderOrder = 9;
+    border.add(trunk);
+    const branches = [];
+    for (let j = 1; j < 18; j += 2) {
+      const t = j / 18;
+      const yy = -0.59 + t * 1.18;
+      const xx = side * (0.485 + 0.018 * Math.sin(t * Math.PI * 2));
+      for (const direction of [-1, 1]) {
+        const bx = xx - side * 0.075, by = yy + direction * 0.045;
+        branches.push(xx, yy, 0.004, bx, by, 0.004, bx, by, 0.004, bx - side * 0.035, by + direction * 0.035, 0.004);
+      }
+    }
+    const needles = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(branches, 3)), needleMaterial);
+    needles.renderOrder = 9;
+    border.add(needles);
+  }
+  const berries = [];
+  for (const side of [-1, 1]) for (const yy of [-0.43, -0.08, 0.27, 0.48]) berries.push(side * 0.49, yy, 0.008);
+  const berryPoints = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(berries, 3)),
+    new THREE.PointsMaterial({ color: 0xb83c48, size: 0.035, sizeAttenuation: false, depthTest: false }));
+  berryPoints.renderOrder = 10;
+  border.add(berryPoints);
+  card.add(border);
+  card.userData.holidayBorder = border;
+}
 function drawFiligree(ctx, x, y, scale = 1, color = "rgba(5,8,14,1)") {
   ctx.save();
   ctx.translate(x, y);
@@ -382,6 +445,7 @@ function createBook(id, ringIndex, angle, slotIndex) {
       toneMapped: false
     })
   );
+  edgeGlow.name = "standard-card-edge-glow";
   edgeGlow.scale.setScalar(1.035);
   edgeGlow.position.z = -0.006;
   mesh.add(edgeGlow);
@@ -501,6 +565,7 @@ shuffleItems(clickable).slice(0, 60).forEach((card, index) => {
   card.userData.friendCard = selectedNewYearFriends[index];
   card.userData.isNewYearCard = true;
   card.material = newYearFriendMaterial;
+  addHolidayCardBorder(card);
 });
 renderFriendSearch();
 
