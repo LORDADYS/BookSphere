@@ -173,7 +173,7 @@ function makeCoverTexture(index) {
   ctx.font = "600 30px sans-serif";
   ctx.letterSpacing = "9px";
   ctx.fillText("BOOKSPHERE", 384, 930);
-  drawFiligree(ctx, 384, 790, 0.72, "rgba(230,211,177,.34)");
+  drawFiligree(ctx, 384, 790, 0.72, "rgba(145,245,232,.92)");
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -189,7 +189,7 @@ function drawFiligree(ctx, x, y, scale = 1, color = "rgba(217,189,145,.48)") {
   ctx.translate(x, y);
   ctx.scale(scale, scale);
   ctx.strokeStyle = color;
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 3.2;
   ctx.lineCap = "round";
   ctx.beginPath();
   ctx.moveTo(-150, 0);
