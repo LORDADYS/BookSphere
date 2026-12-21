@@ -18,22 +18,47 @@ const randomSpinToggle = document.querySelector("#random-spin-toggle");
 // Быстрая раскрутка всегда выключена при открытии страницы.
 let randomSpinEnabled = false;
 randomSpinToggle.checked = false;
+
+const spinWarning = document.createElement("div");
+spinWarning.className = "spin-warning-overlay";
+spinWarning.hidden = true;
+spinWarning.innerHTML = `
+  <section class="spin-warning-dialog" role="dialog" aria-modal="true" aria-labelledby="spin-warning-title" aria-describedby="spin-warning-copy">
+    <div class="spin-warning-symbol" aria-hidden="true">!</div>
+    <p class="spin-warning-eyebrow">ВАЖНО ДЛЯ ВАШЕГО САМОЧУВСТВИЯ</p>
+    <h2 id="spin-warning-title">Быстрая раскрутка</h2>
+    <div id="spin-warning-copy">
+      <p>Интенсивное движение карточек может вызвать головокружение, тошноту, головную боль или зрительный дискомфорт.</p>
+      <p>У людей с фоточувствительной эпилепсией некоторые визуальные эффекты могут спровоцировать приступ.</p>
+      <p class="spin-warning-caution">Если у вас эпилепсия, фоточувствительность или неприятные ощущения от движения на экране, не включайте эту функцию.</p>
+    </div>
+    <div class="spin-warning-actions">
+      <button type="button" class="spin-warning-cancel">Не включать</button>
+      <button type="button" class="spin-warning-confirm">Я ознакомился(лась), включить</button>
+    </div>
+  </section>`;
+document.querySelector("#app").appendChild(spinWarning);
+const spinWarningCancel = spinWarning.querySelector(".spin-warning-cancel");
+const spinWarningConfirm = spinWarning.querySelector(".spin-warning-confirm");
+
+function closeSpinWarning() {
+  spinWarning.hidden = true;
+  randomSpinToggle.checked = false;
+  randomSpinEnabled = false;
+}
+spinWarningCancel.addEventListener("click", closeSpinWarning);
+spinWarningConfirm.addEventListener("click", () => {
+  spinWarning.hidden = true;
+  randomSpinEnabled = true;
+  randomSpinToggle.checked = true;
+  showToast("Быстрая раскрутка включена");
+});
 randomSpinToggle.addEventListener("change", () => {
   if (randomSpinToggle.checked) {
-    const accepted = window.confirm(
-      "ВНИМАНИЕ: быстрая раскрутка вызывает интенсивное движение изображения.\n\n" +
-      "У некоторых людей она может вызвать головокружение, тошноту, головную боль или зрительный дискомфорт. " +
-      "У людей с фоточувствительной эпилепсией определённые быстро меняющиеся визуальные эффекты могут спровоцировать приступ.\n\n" +
-      "Если у тебя есть фоточувствительность, эпилепсия или неприятные ощущения от движения на экране, не включай эту функцию. " +
-      "Продолжить и включить быструю раскрутку?"
-    );
-    if (!accepted) {
-      randomSpinToggle.checked = false;
-      randomSpinEnabled = false;
-      return;
-    }
-    randomSpinEnabled = true;
-    showToast("Быстрая раскрутка включена");
+    randomSpinToggle.checked = false;
+    randomSpinEnabled = false;
+    spinWarning.hidden = false;
+    spinWarningConfirm.focus();
     return;
   }
   randomSpinEnabled = false;
