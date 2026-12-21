@@ -13,6 +13,11 @@ const settingsMenu = document.querySelector("#settings-menu");
 const friendSearchInput = document.querySelector("#friend-search");
 const friendSearchResults = document.querySelector("#friend-search-results");
 const friendSearchHint = document.querySelector("#friend-search-hint");
+const friendSearchToggle = document.querySelector("#friend-search-toggle");
+const friendSearchPrompt = document.querySelector("#friend-search-prompt");
+const friendSearchYes = document.querySelector("#friend-search-yes");
+const friendSearchNo = document.querySelector("#friend-search-no");
+const friendSearchPanel = document.querySelector("#friend-search-panel");
 const themeToggle = document.querySelector("#theme-toggle");
 const audioBooksMode = document.querySelector("#audio-books-mode");
 let audioBooksFilter = audioBooksMode.value;
@@ -72,6 +77,28 @@ menuToggle.addEventListener("click", () => {
   const isOpening = settingsMenu.hidden;
   settingsMenu.hidden = !isOpening;
   menuToggle.setAttribute("aria-expanded", String(isOpening));
+});
+
+friendSearchToggle.addEventListener("change", () => {
+  if (friendSearchToggle.checked) {
+    friendSearchPrompt.hidden = false;
+    friendSearchYes.focus();
+  } else {
+    friendSearchPrompt.hidden = true;
+    friendSearchPanel.hidden = true;
+    friendSearchInput.value = "";
+    renderFriendSearch("");
+  }
+});
+friendSearchYes.addEventListener("click", () => {
+  friendSearchPrompt.hidden = true;
+  friendSearchPanel.hidden = false;
+  friendSearchInput.focus();
+});
+friendSearchNo.addEventListener("click", () => {
+  friendSearchPrompt.hidden = true;
+  friendSearchPanel.hidden = true;
+  friendSearchToggle.checked = false;
 });
 
 function renderFriendSearch(query = "") {
