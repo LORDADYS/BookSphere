@@ -153,11 +153,11 @@ function makeCoverTexture(index) {
   gradient.addColorStop(1, colors[1]);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 768, 1080);
-  ctx.strokeStyle = "rgba(230,211,177,.28)";
-  ctx.lineWidth = 2;
+  // All cover ornament lines use the same solid near-black ink.
+  ctx.strokeStyle = "rgba(5,8,14,1)";
+  ctx.lineWidth = 4;
   ctx.lineJoin = "round";
   ctx.strokeRect(42, 42, 684, 996);
-  ctx.strokeStyle = "rgba(230,211,177,.16)";
   ctx.beginPath();
   ctx.arc(384, 495, 219, 0, Math.PI * 2);
   ctx.stroke();
