@@ -477,14 +477,16 @@ function createBook(id, ringIndex, angle, slotIndex) {
     new THREE.MeshBasicMaterial({
       color: mistColors[materialIndex],
       transparent: true,
-      opacity: 0.68,
+      opacity: 0.82,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       toneMapped: false
     })
   );
-  edgeGlow.scale.setScalar(1.035);
-  edgeGlow.position.z = -0.006;
+  edgeGlow.scale.setScalar(1.045);
+  edgeGlow.position.z = 0.008;
+  edgeGlow.renderOrder = 2;
+  edgeGlow.visible = true;
   mesh.add(edgeGlow);
   mesh.userData = { bookId: id, ringIndex, angle, slotIndex, mistColor: mistColors[materialIndex], edgeGlow };
   mesh.position.set(
