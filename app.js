@@ -173,7 +173,7 @@ function makeCoverTexture(index) {
   ctx.font = "600 30px sans-serif";
   ctx.letterSpacing = "9px";
   ctx.fillText("BOOKSPHERE", 384, 930);
-  drawFiligree(ctx, 384, 790, 0.72, "rgba(20,25,38,.96)");
+  drawFiligree(ctx, 384, 790, 0.72, "rgba(5,8,14,1)");
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -184,33 +184,13 @@ function makeCoverTexture(index) {
   return texture;
 }
 
-function drawFiligree(ctx, x, y, scale = 1, color = "rgba(217,189,145,.48)") {
+function drawFiligree(ctx, x, y, scale = 1, color = "rgba(5,8,14,1)") {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);
-  // A subtle warm outline keeps the dark ornament readable on every cover color.
-  ctx.strokeStyle = "rgba(245,235,215,.58)";
-  ctx.lineWidth = 5.4;
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(-150, 0);
-  ctx.bezierCurveTo(-112, -2, -112, -42, -76, -42);
-  ctx.bezierCurveTo(-38, -42, -52, 24, -18, 18);
-  ctx.bezierCurveTo(-4, 16, -6, -12, 0, -16);
-  ctx.bezierCurveTo(6, -12, 4, 16, 18, 18);
-  ctx.bezierCurveTo(52, 24, 38, -42, 76, -42);
-  ctx.bezierCurveTo(112, -42, 112, -2, 150, 0);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(-174, 0);
-  ctx.quadraticCurveTo(-198, -28, -214, 0);
-  ctx.quadraticCurveTo(-198, 28, -174, 0);
-  ctx.moveTo(174, 0);
-  ctx.quadraticCurveTo(198, -28, 214, 0);
-  ctx.quadraticCurveTo(198, 28, 174, 0);
-  ctx.stroke();
+  // A single dense, near-black stroke keeps the ornament dark rather than grey.
   ctx.strokeStyle = color;
-  ctx.lineWidth = 3.2;
+  ctx.lineWidth = 5.2;
   ctx.lineCap = "round";
   ctx.beginPath();
   ctx.moveTo(-150, 0);
