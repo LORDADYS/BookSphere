@@ -279,3 +279,24 @@ body.light-theme .spin-warning-cancel { color: #263047; border-color: rgba(38,48
 .book-actions:has(#open-book-button:not([hidden])) { border-color: rgba(235,197,111,.78); box-shadow: 0 12px 46px rgba(0,0,0,.42), 0 0 24px rgba(225,176,78,.14); }
 .book-actions:has(#open-book-button:not([hidden])) #open-book-button { border-color: #e8c56f; background: linear-gradient(135deg,#b63c43,#17664f); color: #fff8df; font-weight: 750; }
 .book-actions:has(#open-book-button:not([hidden])) #open-book-button:hover { filter: brightness(1.13); }
+
+
+/* Поиск поздравительных карточек по никам в меню */
+.friend-search { padding: 12px 0; border-top: 1px solid rgba(157,167,187,.15); }
+.friend-search label { display: block; margin-bottom: 9px; font-size: 12px; }
+.friend-search input {
+  display: block; width: 100%; box-sizing: border-box; padding: 10px 12px;
+  border: 1px solid rgba(197,167,122,.38); border-radius: 7px;
+  background: rgba(20,27,42,.88); color: inherit; font: inherit; font-size: 12px;
+}
+.friend-search input:focus { outline: 2px solid rgba(197,167,122,.45); outline-offset: 1px; }
+.friend-search-hint, .friend-search-more { margin: 8px 0 0; color: #9da7bb; font-size: 10px; line-height: 1.45; }
+.friend-search-results { display: grid; gap: 5px; margin-top: 8px; max-height: 220px; overflow-y: auto; }
+.friend-search-result {
+  width: 100%; padding: 9px 10px; border: 1px solid rgba(157,167,187,.16); border-radius: 6px;
+  background: rgba(197,167,122,.08); color: inherit; text-align: left; font: inherit; font-size: 11px; cursor: pointer;
+}
+.friend-search-result:hover, .friend-search-result:focus-visible { border-color: rgba(217,189,145,.7); background: rgba(197,167,122,.18); outline: none; }
+body.light-theme .friend-search input { background: rgba(255,255,255,.92); border-color: rgba(80,95,120,.28); }
+body.light-theme .friend-search-hint, body.light-theme .friend-search-more { color: #66728a; }
+body.light-theme .friend-search-result { background: rgba(197,167,122,.12); border-color: rgba(80,95,120,.18); }
