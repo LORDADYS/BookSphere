@@ -394,7 +394,7 @@ function addHolidayCardBorder(card) {
   const berries = [];
   for (const side of [-1, 1]) for (const yy of [-0.43, -0.08, 0.27, 0.48]) berries.push(side * 0.49, yy, 0.008);
   const berryPoints = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(berries, 3)),
-    new THREE.PointsMaterial({ color: 0xb83c48, size: 0.035, sizeAttenuation: false, depthTest: false }));
+    new THREE.PointsMaterial({ color: 0xb83c48, size: 0.035, sizeAttenuation: true, depthTest: false }));
   berryPoints.renderOrder = 10;
   border.add(berryPoints);
   card.add(border);
