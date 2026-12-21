@@ -14,6 +14,22 @@ const themeToggle = document.querySelector("#theme-toggle");
 const audioBooksMode = document.querySelector("#audio-books-mode");
 let audioBooksFilter = audioBooksMode.value;
 
+const randomSpinToggle = document.querySelector("#random-spin-toggle");
+let randomSpinEnabled = true;
+try {
+  randomSpinEnabled = localStorage.getItem("booksphere-random-spin") !== "false";
+} catch {}
+randomSpinToggle.checked = randomSpinEnabled;
+randomSpinToggle.addEventListener("change", () => {
+  randomSpinEnabled = randomSpinToggle.checked;
+  try {
+    localStorage.setItem("booksphere-random-spin", String(randomSpinEnabled));
+  } catch {}
+  showToast(randomSpinEnabled
+    ? "Быстрая раскрутка включена"
+    : "Быстрая раскрутка отключена");
+});
+
 menuToggle.addEventListener("click", () => {
   const isOpening = settingsMenu.hidden;
   settingsMenu.hidden = !isOpening;
@@ -81,6 +97,7 @@ scene.add(stars);
 
 const rings = [];
 const clickable = [];
+let orbitSpeedMultiplier = 1;
 function createRoundedCardGeometry(width = 1.05, height = 1.48, radius = 0.075) {
   const shape = new THREE.Shape();
   const x = -width / 2;
@@ -324,6 +341,12 @@ actionPanel.innerHTML = `
     <button type="button" id="close-book-button" hidden>Закрыть</button>
   </div>`;
 document.querySelector("#app").appendChild(actionPanel);
+const randomCardButton = document.createElement("button");
+randomCardButton.type = "button";
+randomCardButton.id = "random-card-button";
+randomCardButton.className = "random-card-button";
+randomCardButton.textContent = "Случайная карточка";
+document.querySelector("#app").appendChild(randomCardButton);
 const actionStatus = actionPanel.querySelector("#book-actions-status");
 const primaryButton = actionPanel.querySelector("#primary-book-button");
 let actionStage = "idle";
@@ -346,6 +369,7 @@ function setActionStage(stage, message) {
   primaryButton.disabled = stage === "flying" || (stage === "arrived" && !selectedWork);
   openButton.hidden = stage !== "revealed";
   closeButton.hidden = stage !== "revealed";
+  randomCardButton.hidden = true;
 }
 
 function hideActionPanel() {
@@ -357,6 +381,9 @@ function hideActionPanel() {
   selectedBook = null;
   selectedRing = null;
   selectedWork = null;
+  actionStage = "idle";
+  randomCardButton.hidden = false;
+  randomCardButton.disabled = false;
 }
 
 function makeBackTexture(work) {
@@ -1114,6 +1141,37 @@ function flipSelectedBook() {
   requestAnimationFrame(flip);
 }
 
+async function chooseRandomCard() {
+  if (interactionBusy || selectedBook || actionStage !== "idle" || !clickable.length) return;
+  randomCardButton.disabled = true;
+  interactionBusy = true;
+
+  if (randomSpinEnabled) {
+    showToast("Карты ускоряются…");
+    orbitSpeedMultiplier = 16;
+    await new Promise(resolve => setTimeout(resolve, 1750));
+  }
+
+  orbitSpeedMultiplier = 1;
+  const candidates = clickable.filter(book => book.parent && book.visible);
+  if (!candidates.length) {
+    interactionBusy = false;
+    randomCardButton.disabled = false;
+    return;
+  }
+
+  const book = candidates[Math.floor(Math.random() * candidates.length)];
+  selectedBook = book;
+  selectedRing = rings[book.userData.ringIndex];
+  selectedWork = null;
+  addBookSelectionHighlight(book);
+  interactionBusy = false;
+  setActionStage("selected", "Случайная карточка выбрана");
+  chooseSelectedBook();
+}
+
+randomCardButton.addEventListener("click", chooseRandomCard);
+
 primaryButton.addEventListener("click", () => {
   if (actionStage === "selected") chooseSelectedBook();
   else if (actionStage === "arrived") flipSelectedBook();
@@ -1193,7 +1251,7 @@ const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
-  for (const ring of rings) ring.group.rotation.y += ring.speed * dt;
+  for (const ring of rings) ring.group.rotation.y += ring.speed * dt * orbitSpeedMultiplier;
   stars.rotation.y += dt * 0.002;
   renderer.render(scene, camera);
   cssRenderer.render(scene, camera);
