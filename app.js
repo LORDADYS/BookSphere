@@ -134,6 +134,7 @@ function renderFriendSearch(query = "") {
       }
       card.userData.friendCard = friend;
       card.userData.isNewYearCard = true;
+      if (card.userData.edgeGlow) card.userData.edgeGlow.visible = false;
       card.material = newYearFriendMaterial;
       selectedBook = card;
       selectedRing = rings[card.userData.ringIndex];
@@ -318,14 +319,51 @@ function makeCoverTexture(index) {
   return texture;
 }
 
+function drawFirBorder(ctx) {
+  // Тонкие еловые гирлянды по периметру, с тёплыми ягодами.
+  const drawEdge = (x1, y1, x2, y2, count) => {
+    const dx = x2 - x1, dy = y2 - y1;
+    const length = Math.hypot(dx, dy);
+    const ux = dx / length, uy = dy / length;
+    const nx = -uy, ny = ux;
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#173d2d";
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    for (let i = 0; i <= count; i++) {
+      const t = i / count;
+      const x = x1 + dx * t, y = y1 + dy * t;
+      for (const side of [-1, 1]) {
+        ctx.strokeStyle = i % 2 ? "#2f7047" : "#245b3b";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + ux * 9 + nx * side * 13, y + uy * 9 + ny * side * 13);
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - ux * 5 + nx * side * 10, y - uy * 5 + ny * side * 10);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  };
+  drawEdge(36, 20, 348, 20, 18);
+  drawEdge(36, 520, 348, 520, 18);
+  drawEdge(20, 38, 20, 502, 24);
+  drawEdge(364, 38, 364, 502, 24);
+  ctx.fillStyle = "#b6383e";
+  [[28,28],[356,28],[28,512],[356,512],[192,20],[192,520]].forEach(([x,y]) => {
+    ctx.beginPath(); ctx.arc(x,y,4,0,Math.PI*2); ctx.fill();
+  });
+}
+
 function makeNewYearCoverTexture() {
   const canvas = document.createElement("canvas"); canvas.width = 384; canvas.height = 540;
   const ctx = canvas.getContext("2d");
   const gradient = ctx.createLinearGradient(0, 0, 384, 540);
   gradient.addColorStop(0, "#0c5546"); gradient.addColorStop(.55, "#123c38"); gradient.addColorStop(1, "#7b2638");
   ctx.fillStyle = gradient; ctx.fillRect(0, 0, 384, 540);
-  ctx.strokeStyle = "#e8c875"; ctx.lineWidth = 5; ctx.strokeRect(17, 17, 350, 506);
-  ctx.strokeStyle = "rgba(255,235,185,.7)"; ctx.lineWidth = 2; ctx.strokeRect(29, 29, 326, 482);
+  drawFirBorder(ctx);
   ctx.textAlign = "center"; ctx.fillStyle = "#ffe8aa";
   ctx.font = "700 20px Georgia"; ctx.fillText("С НОВЫМ ГОДОМ", 192, 105);
   ctx.font = "76px Georgia"; ctx.fillText("✦", 192, 235);
@@ -385,7 +423,7 @@ function createBook(id, ringIndex, angle, slotIndex) {
   edgeGlow.scale.setScalar(1.035);
   edgeGlow.position.z = -0.006;
   mesh.add(edgeGlow);
-  mesh.userData = { bookId: id, ringIndex, angle, slotIndex, mistColor: mistColors[materialIndex] };
+  mesh.userData = { bookId: id, ringIndex, angle, slotIndex, mistColor: mistColors[materialIndex], edgeGlow };
   mesh.position.set(
     Math.cos(angle) * rings[ringIndex].radius,
     rings[ringIndex].height,
@@ -500,6 +538,7 @@ const friendGreetingArchive = selectedNewYearFriends;
 shuffleItems(clickable).slice(0, 60).forEach((card, index) => {
   card.userData.friendCard = selectedNewYearFriends[index];
   card.userData.isNewYearCard = true;
+  if (card.userData.edgeGlow) card.userData.edgeGlow.visible = false;
   card.material = newYearFriendMaterial;
 });
 renderFriendSearch();
