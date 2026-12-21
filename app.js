@@ -1301,6 +1301,7 @@ function flipSelectedBook() {
     else {
       book.quaternion.copy(flipQuaternion);
       const isFriendGreeting = Boolean(selectedWork?.friendCard);
+      actionPanel.classList.toggle("is-new-year-greeting", isFriendGreeting);
       setActionStage("revealed", isFriendGreeting ? `С Новым годом, ${selectedWork.friendCard.name}!` : "Случайная книга Author.Today");
       openButton.textContent = isFriendGreeting ? "Открыть профиль" : "Открыть книгу";
       openButton.disabled = !selectedWork.url;
