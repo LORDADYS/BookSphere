@@ -145,7 +145,7 @@ function makeCoverTexture(index) {
   ctx.scale(0.5, 0.5);
   const palettes = [
     ["#173b5c", "#3986ad"], ["#48234f", "#a04f86"], ["#1d4937", "#4b9b69"],
-    ["#50351d", "#c08a3e"], ["#1d3558", "#668fbd"], ["#541c32", "#e05268"]
+    ["#50351d", "#c08a3e"], ["#4b2d1d", "#d06b32"], ["#541c32", "#e05268"]
   ];
   const colors = palettes[index % palettes.length];
   const gradient = ctx.createLinearGradient(0, 0, 768, 1080);
@@ -211,7 +211,7 @@ function drawFiligree(ctx, x, y, scale = 1, color = "rgba(217,189,145,.48)") {
   ctx.restore();
 }
 
-const mistColors = [0x3986ad, 0xa04f86, 0x4b9b69, 0xc08a3e, 0x668fbd, 0xe05268];
+const mistColors = [0x3986ad, 0xa04f86, 0x4b9b69, 0xc08a3e, 0xd06b32, 0xe05268];
 
 function createBook(id, ringIndex, angle, slotIndex) {
   const materialIndex = Math.floor(Math.random() * sharedBookMaterials.length);
