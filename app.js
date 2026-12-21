@@ -116,7 +116,6 @@ function renderFriendSearch(query = "") {
   }
 }
 friendSearchInput.addEventListener("input", () => renderFriendSearch(friendSearchInput.value));
-renderFriendSearch();
 
 themeToggle.addEventListener("change", () => {
   document.body.classList.toggle("light-theme", themeToggle.checked);
@@ -466,6 +465,7 @@ shuffleItems(clickable).slice(0, 60).forEach((card, index) => {
   card.userData.isNewYearCard = true;
   card.material = newYearFriendMaterial;
 });
+renderFriendSearch();
 
 
 countNode.textContent = String(clickable.length);
