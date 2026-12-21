@@ -136,6 +136,7 @@ function renderFriendSearch(query = "") {
       card.userData.isNewYearCard = true;
       if (card.userData.edgeGlow) card.userData.edgeGlow.visible = false;
       card.material = newYearFriendMaterial;
+      createHolidayOuterFrame(card);
       selectedBook = card;
       selectedRing = rings[card.userData.ringIndex];
       selectedWork = null;
@@ -405,6 +406,68 @@ function drawFiligree(ctx, x, y, scale = 1, color = "rgba(5,8,14,1)") {
 
 const mistColors = [0x3986ad, 0xa04f86, 0x4b9b69, 0xaebdca, 0xd06b32, 0xe05268];
 
+function createHolidayOuterFrame(card) {
+  if (card.userData.holidayOuterFrame) return;
+  const group = new THREE.Group();
+  const vertices = [];
+  const addLine = (ax, ay, bx, by) => vertices.push(ax, ay, 0, bx, by, 0);
+  const w = 0.59, h = 0.83, corner = 0.12;
+  // Rounded outer frame, deliberately extending beyond the card edges.
+  const points = [];
+  const corners = [
+    [w-corner,h-corner,0,Math.PI/2],
+    [-w+corner,h-corner,Math.PI/2,Math.PI],
+    [-w+corner,-h+corner,Math.PI,Math.PI*1.5],
+    [w-corner,-h+corner,Math.PI*1.5,Math.PI*2]
+  ];
+  corners.forEach(([cx,cy,start,end]) => {
+    for(let i=0;i<=8;i++){
+      const a=start+(end-start)*i/8;
+      points.push(new THREE.Vector3(cx+Math.cos(a)*corner,cy+Math.sin(a)*corner,0));
+    }
+  });
+  const frameGeometry = new THREE.BufferGeometry().setFromPoints(points);
+  group.add(new THREE.LineLoop(frameGeometry,new THREE.LineBasicMaterial({
+    color:0x39734a, transparent:true, opacity:.98, depthTest:false, toneMapped:false
+  })));
+  // Short paired needles grow outward from all four sides.
+  const sides = [
+    {a:[-0.43,h],b:[0.43,h],n:[0,1]},
+    {a:[-0.43,-h],b:[0.43,-h],n:[0,-1]},
+    {a:[-w,-0.67],b:[-w,0.67],n:[-1,0]},
+    {a:[w,-0.67],b:[w,0.67],n:[1,0]}
+  ];
+  sides.forEach(({a,b,n}) => {
+    const count=12;
+    for(let i=0;i<=count;i++){
+      const t=i/count, x=a[0]+(b[0]-a[0])*t, y=a[1]+(b[1]-a[1])*t;
+      const tx=b[0]-a[0], ty=b[1]-a[1], len=Math.hypot(tx,ty), ux=tx/len, uy=ty/len;
+      [-1,1].forEach(sign=>{
+        addLine(x,y,x+ux*.045+n[0]*.085*sign,y+uy*.045+n[1]*.085*sign);
+        addLine(x,y,x-ux*.025+n[0]*.065*sign,y-uy*.025+n[1]*.065*sign);
+      });
+    }
+  });
+  const needleGeometry = new THREE.BufferGeometry();
+  needleGeometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+  group.add(new THREE.LineSegments(needleGeometry,new THREE.LineBasicMaterial({
+    color:0x6eaa68, transparent:true, opacity:.96, depthTest:false, toneMapped:false
+  })));
+  const berryGeometry = new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(-.52,.76,.002),new THREE.Vector3(-.48,.79,.002),
+    new THREE.Vector3(.52,.76,.002),new THREE.Vector3(.48,.79,.002),
+    new THREE.Vector3(-.52,-.76,.002),new THREE.Vector3(-.48,-.79,.002),
+    new THREE.Vector3(.52,-.76,.002),new THREE.Vector3(.48,-.79,.002)
+  ]);
+  group.add(new THREE.Points(berryGeometry,new THREE.PointsMaterial({
+    color:0xc83e48,size:.075,sizeAttenuation:false,depthTest:false,toneMapped:false
+  })));
+  group.position.z=.026;
+  group.renderOrder=9;
+  card.add(group);
+  card.userData.holidayOuterFrame=group;
+}
+
 function createBook(id, ringIndex, angle, slotIndex) {
   const materialIndex = Math.floor(Math.random() * sharedBookMaterials.length);
   const mesh = new THREE.Mesh(sharedBookGeometry, sharedBookMaterials[materialIndex]);
@@ -540,6 +603,7 @@ shuffleItems(clickable).slice(0, 60).forEach((card, index) => {
   card.userData.isNewYearCard = true;
   if (card.userData.edgeGlow) card.userData.edgeGlow.visible = false;
   card.material = newYearFriendMaterial;
+  createHolidayOuterFrame(card);
 });
 renderFriendSearch();
 
@@ -719,9 +783,9 @@ function createWorkInfoObject(work) {
 function addBookSelectionHighlight(book) {
   if (book.userData.selectionHighlight) return;
   const shape = new THREE.Shape();
-  const width = 1.09;
-  const height = 1.52;
-  const radius = 0.09;
+  const width = book.userData.isNewYearCard ? 1.20 : 1.13;
+  const height = book.userData.isNewYearCard ? 1.64 : 1.55;
+  const radius = 0.10;
   const x = -width / 2;
   const y = -height / 2;
   shape.moveTo(x + radius, y);
@@ -735,16 +799,34 @@ function addBookSelectionHighlight(book) {
   shape.quadraticCurveTo(x, y, x + radius, y);
   const points = shape.getPoints(10);
   const geometry = new THREE.BufferGeometry().setFromPoints(points);
-  const material = new THREE.LineBasicMaterial({
-    color: 0xffd58a,
-    transparent: true,
-    opacity: 1,
-    depthTest: false,
-    toneMapped: false
+  const outerMaterial = new THREE.LineBasicMaterial({
+    color: book.userData.isNewYearCard ? 0xffe6a0 : 0xffd58a,
+    transparent: true, opacity: .98, depthTest: false, toneMapped: false
   });
-  const outline = new THREE.LineLoop(geometry, material);
-  outline.position.z = 0.014;
-  outline.renderOrder = 10;
+  const outline = new THREE.Group();
+  const outer = new THREE.LineLoop(geometry, outerMaterial);
+  outer.position.z = 0.018;
+  outline.add(outer);
+  const innerGeometry = geometry.clone();
+  innerGeometry.scale(.965,.975,1);
+  const inner = new THREE.LineLoop(innerGeometry,new THREE.LineBasicMaterial({
+    color: book.userData.isNewYearCard ? 0x72c58a : 0xfff0cf,
+    transparent:true,opacity:.9,depthTest:false,toneMapped:false
+  }));
+  inner.position.z=.019;
+  outline.add(inner);
+  // Four small diamond accents make the selected card feel like a lit seal.
+  const diamondPositions=[];
+  const sx=book.userData.isNewYearCard?.57:.535, sy=book.userData.isNewYearCard?.79:.745;
+  [[-sx,sy],[sx,sy],[-sx,-sy],[sx,-sy]].forEach(([x,y])=>{
+    diamondPositions.push(x,y+.035,.02,x+.025,y,.02,x,y-.035,.02,x-.025,y,.02,x,y+.035,.02);
+  });
+  const diamondGeometry=new THREE.BufferGeometry();
+  diamondGeometry.setAttribute("position",new THREE.Float32BufferAttribute(diamondPositions,3));
+  outline.add(new THREE.LineSegments(diamondGeometry,new THREE.LineBasicMaterial({
+    color:0xffe6a0,transparent:true,opacity:1,depthTest:false,toneMapped:false
+  })));
+  outline.renderOrder=10;
   book.add(outline);
   book.userData.selectionHighlight = outline;
 }
