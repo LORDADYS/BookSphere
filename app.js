@@ -76,9 +76,9 @@ menuToggle.addEventListener("click", () => {
 
 function renderFriendSearch(query = "") {
   const normalized = query.trim().toLocaleLowerCase("ru");
-  const friendCards = clickable.filter(card => card.userData.friendCard);
+  const friendCards = friendGreetingArchive;
   const matches = normalized
-    ? friendCards.filter(card => card.userData.friendCard.name.toLocaleLowerCase("ru").includes(normalized))
+    ? friendCards.filter(friend => friend.name.toLocaleLowerCase("ru").includes(normalized))
     : [];
   friendSearchResults.replaceChildren();
   if (!normalized) {
@@ -88,17 +88,26 @@ function renderFriendSearch(query = "") {
   friendSearchHint.textContent = matches.length
     ? `Найдено: ${matches.length}`
     : "Совпадений не найдено";
-  matches.slice(0, 12).forEach(card => {
+  matches.slice(0, 12).forEach(friend => {
     const result = document.createElement("button");
     result.type = "button";
     result.className = "friend-search-result";
-    result.textContent = card.userData.friendCard.name;
+    result.textContent = friend.name;
     result.addEventListener("click", () => {
       if (interactionBusy || (selectedBook && actionStage !== "selected")) {
         showToast("Сначала завершите работу с текущей карточкой");
         return;
       }
       if (selectedBook) removeBookSelectionHighlight(selectedBook);
+      // Повторный поиск использует свободную обычную карточку, не удаляя запись поздравления из архива.
+      const card = clickable.find(item => item.parent && item.visible && !item.userData.friendCard);
+      if (!card) {
+        showToast("Сейчас нет свободной карточки для поздравления");
+        return;
+      }
+      card.userData.friendCard = friend;
+      card.userData.isNewYearCard = true;
+      card.material = newYearFriendMaterial;
       selectedBook = card;
       selectedRing = rings[card.userData.ringIndex];
       selectedWork = null;
@@ -460,6 +469,7 @@ const selectedNewYearFriends = shuffleItems(eligibleNewYearFriends).map((friend,
     ? "С Новым годом, Случайный странник! Пусть новый год принесёт тебе вдохновение и удачу, а гурьба твоих Случайных клонов — Случайный поэт и Случайный путешесвеник — продолжает добавлять весёлой путаницы в книжное измерение!"
     : NEW_YEAR_GREETINGS[index % NEW_YEAR_GREETINGS.length]
 }));
+const friendGreetingArchive = selectedNewYearFriends;
 shuffleItems(clickable).slice(0, 60).forEach((card, index) => {
   card.userData.friendCard = selectedNewYearFriends[index];
   card.userData.isNewYearCard = true;
