@@ -1208,13 +1208,14 @@ function updateCamera() {
 }
 
 function onPointerDown(event) {
+  if (interactionBusy) return;
   dragging = true;
   lastX = downX = event.clientX;
   lastY = downY = event.clientY;
   renderer.domElement.setPointerCapture?.(event.pointerId);
 }
 function onPointerMove(event) {
-  if (!dragging) return;
+  if (!dragging || interactionBusy) return;
   const dx = event.clientX - lastX;
   const dy = event.clientY - lastY;
   lastX = event.clientX;
@@ -1226,6 +1227,7 @@ function onPointerMove(event) {
 function onPointerUp(event) {
   if (!dragging) return;
   dragging = false;
+  if (interactionBusy) return;
   if (Math.hypot(event.clientX - downX, event.clientY - downY) < 7) handlePick(event);
 }
 renderer.domElement.addEventListener("pointerdown", onPointerDown);
