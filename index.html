@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#080b14">
   <meta name="description" content="BookSphere — исследуй книги Author.Today в трёхмерном пространстве.">
   <title>BookSphere — книжная вселенная</title>
-  <link rel="stylesheet" href="./style.css?v=0.5.76">
+  <link rel="stylesheet" href="./style.css?v=0.5.77">
   <script type="importmap">
     {
       "imports": {
@@ -30,6 +30,12 @@
     </header>
     <section class="settings-menu" id="settings-menu" aria-label="Настройки" hidden>
       <div class="settings-menu-heading">НАСТРОЙКИ</div>
+      <div class="friend-search">
+        <label for="friend-search"><strong>Поиск по никам на карточках</strong></label>
+        <input id="friend-search" type="search" placeholder="Введите ник…" autocomplete="off">
+        <p id="friend-search-hint" class="friend-search-hint">Начните вводить ник.</p>
+        <div id="friend-search-results" class="friend-search-results" aria-live="polite"></div>
+      </div>
       <label class="setting-row" for="theme-toggle">
         <span><strong>Светлая тема</strong><small>Переключить оформление</small></span>
         <input id="theme-toggle" type="checkbox" role="switch">
@@ -63,8 +69,8 @@
     </div>
     <div class="book-count" id="book-count">КНИГИ В ПРОСТРАНСТВЕ <strong>—</strong></div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <footer>BOOKSPHERE v.0.5.76 <span>·</span> ПРОСТРАНСТВО ИСТОРИЙ</footer>
+    <footer>BOOKSPHERE v.0.5.77 <span>·</span> ПРОСТРАНСТВО ИСТОРИЙ</footer>
   </main>
-  <script type="module" src="./app.js?v=0.5.76"></script>
+  <script type="module" src="./app.js?v=0.5.77"></script>
 </body>
 </html>
