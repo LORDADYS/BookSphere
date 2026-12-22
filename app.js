@@ -766,30 +766,34 @@ function addBookSelectionHighlight(book) {
   outline.name = book.userData.isNewYearCard ? "holiday-candy-cane-selection" : "standard-selection-outline";
   if (book.userData.isNewYearCard) {
     const path = new THREE.CatmullRomCurve3(points, true, "centripetal");
-    // Build the candy-cane pattern as one continuous tube. Color changes are
-    // assigned by equal-distance tube rings, so corners cannot stretch stripes.
-    const tubularSegments = 720;
-    const stripeCount = 72;
-    const ringsPerStripe = tubularSegments / stripeCount;
-    const redRings = 4;
-    const candyGeometry = new THREE.TubeGeometry(path, tubularSegments, 0.025, 8, true);
-    const colors = new Float32Array((tubularSegments + 1) * 9 * 3);
-    const whiteColor = new THREE.Color(0xfff7ed);
-    const redColor = new THREE.Color(0xc92838);
-    for (let ring = 0; ring <= tubularSegments; ring++) {
-      const isRed = (ring % ringsPerStripe) < redRings;
-      const color = isRed ? redColor : whiteColor;
-      for (let side = 0; side <= 8; side++) {
-        const vertex = (ring * 9 + side) * 3;
-        colors[vertex] = color.r;
-        colors[vertex + 1] = color.g;
-        colors[vertex + 2] = color.b;
-      }
+    // Paint the stripe pattern on a flat canvas, then wrap that texture
+    // around the full-length tube. UVs follow the tube's arc length, keeping
+    // every red and white band the same length through rounded corners.
+    const stripeCanvas = document.createElement("canvas");
+    stripeCanvas.width = 1440;
+    stripeCanvas.height = 64;
+    const stripeContext = stripeCanvas.getContext("2d");
+    stripeContext.fillStyle = "#fff7ed";
+    stripeContext.fillRect(0, 0, stripeCanvas.width, stripeCanvas.height);
+    stripeContext.fillStyle = "#c92838";
+    const bandWidth = 20;
+    const period = bandWidth * 2;
+    const bandCount = stripeCanvas.width / period;
+    for (let index = 0; index < bandCount; index++) {
+      stripeContext.fillRect(bandWidth / 2 + index * period, 0, bandWidth, stripeCanvas.height);
     }
-    candyGeometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    const stripeTexture = new THREE.CanvasTexture(stripeCanvas);
+    stripeTexture.colorSpace = THREE.SRGBColorSpace;
+    stripeTexture.wrapS = THREE.ClampToEdgeWrapping;
+    stripeTexture.wrapT = THREE.ClampToEdgeWrapping;
+    stripeTexture.generateMipmaps = true;
+    stripeTexture.minFilter = THREE.LinearMipmapLinearFilter;
+    stripeTexture.magFilter = THREE.LinearFilter;
+    stripeTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const candyGeometry = new THREE.TubeGeometry(path, 1440, 0.025, 8, true);
     const candyTube = new THREE.Mesh(
       candyGeometry,
-      new THREE.MeshBasicMaterial({ vertexColors: true, depthTest: true, toneMapped: false })
+      new THREE.MeshBasicMaterial({ map: stripeTexture, depthTest: true, toneMapped: false })
     );
     outline.add(candyTube);
   } else {
@@ -815,8 +819,8 @@ function removeBookSelectionHighlight(book) {
   book.remove(outline);
   outline.traverse(object => {
     object.geometry?.dispose();
-    if (Array.isArray(object.material)) object.material.forEach(material => material.dispose());
-    else object.material?.dispose();
+    if (Array.isArray(object.material)) object.material.forEach(material => { material.map?.dispose(); material.dispose(); });
+    else if (object.material) { object.material.map?.dispose(); object.material.dispose(); }
   });
   delete book.userData.selectionHighlight;
 }
