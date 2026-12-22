@@ -761,17 +761,37 @@ function addBookSelectionHighlight(book) {
   shape.quadraticCurveTo(x, y + height, x, y + height - radius);
   shape.lineTo(x, y + radius);
   shape.quadraticCurveTo(x, y, x + radius, y);
-  const points = shape.getPoints(10);
-  const geometry = new THREE.BufferGeometry().setFromPoints(points);
-  const material = new THREE.LineBasicMaterial({
-    color: 0xffd58a,
-    transparent: true,
-    opacity: 1,
-    depthTest: book.userData.isNewYearCard ? true : false,
-    toneMapped: false
-  });
-  const outline = new THREE.LineLoop(geometry, material);
-  outline.position.z = 0.014;
+  const points = shape.getPoints(120).map(point => new THREE.Vector3(point.x, point.y, 0.022));
+  const outline = new THREE.Group();
+  outline.name = book.userData.isNewYearCard ? "holiday-candy-cane-selection" : "standard-selection-outline";
+  if (book.userData.isNewYearCard) {
+    const path = new THREE.CatmullRomCurve3(points, true, "centripetal");
+    const white = new THREE.Mesh(
+      new THREE.TubeGeometry(path, 240, 0.025, 8, true),
+      new THREE.MeshBasicMaterial({ color: 0xfff7ed, depthTest: true, toneMapped: false })
+    );
+    outline.add(white);
+    // Red diagonal bands wrap around the white candy-cane base.
+    const sampled = path.getPoints(240);
+    const redMaterial = new THREE.MeshBasicMaterial({ color: 0xc92838, depthTest: true, toneMapped: false });
+    for (let index = 0; index < 240; index += 12) {
+      const segment = sampled.slice(index, Math.min(index + 7, 241));
+      if (segment.length < 2) continue;
+      const stripePath = new THREE.CatmullRomCurve3(segment, false, "centripetal");
+      outline.add(new THREE.Mesh(new THREE.TubeGeometry(stripePath, 8, 0.027, 8, false), redMaterial));
+    }
+  } else {
+    const geometry = new THREE.BufferGeometry().setFromPoints(points);
+    const material = new THREE.LineBasicMaterial({
+      color: 0xffd58a,
+      transparent: true,
+      opacity: 1,
+      depthTest: false,
+      toneMapped: false
+    });
+    outline.add(new THREE.LineLoop(geometry, material));
+  }
+  outline.position.z = 0;
   outline.renderOrder = 10;
   book.add(outline);
   book.userData.selectionHighlight = outline;
@@ -781,8 +801,11 @@ function removeBookSelectionHighlight(book) {
   const outline = book?.userData.selectionHighlight;
   if (!outline) return;
   book.remove(outline);
-  outline.geometry.dispose();
-  outline.material.dispose();
+  outline.traverse(object => {
+    object.geometry?.dispose();
+    if (Array.isArray(object.material)) object.material.forEach(material => material.dispose());
+    else object.material?.dispose();
+  });
   delete book.userData.selectionHighlight;
 }
 
