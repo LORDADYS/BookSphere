@@ -771,24 +771,32 @@ function addBookSelectionHighlight(book) {
       new THREE.MeshBasicMaterial({ color: 0xfff7ed, depthTest: true, toneMapped: false })
     );
     outline.add(white);
-    // Short, uniformly spaced bands. Sample the original closed curve by arc length
-    // so corner bands keep exactly the same length as bands on straight edges.
+    // Many short red bands, spaced by arc length so every corner band
+    // has the same physical length as the bands on straight sections.
     const redMaterial = new THREE.MeshBasicMaterial({ color: 0xc92838, depthTest: true, toneMapped: false });
     const perimeter = path.getLength();
-    const stripeSpacing = 0.085;
-    const stripeLength = 0.032;
-    const stripeCount = Math.floor(perimeter / stripeSpacing);
+    const stripeSpacing = 0.065;
+    const stripeLength = 0.024;
+    const stripeCount = Math.max(1, Math.floor(perimeter / stripeSpacing));
     for (let index = 0; index < stripeCount; index++) {
       const center = (index + 0.5) / stripeCount;
       const start = center - (stripeLength / perimeter) / 2;
-      const stripePath = new THREE.Curve();
-      const sample = (t, target = new THREE.Vector3()) => {
-        const u = ((start + (stripeLength / perimeter) * t) % 1 + 1) % 1;
-        return target.copy(path.getPointAt(u));
-      };
-      stripePath.getPoint = sample;
-      stripePath.getPointAt = sample;
-      outline.add(new THREE.Mesh(new THREE.TubeGeometry(stripePath, 8, 0.027, 8, false), redMaterial));
+      const span = stripeLength / perimeter;
+      class CandyStripeCurve extends THREE.Curve {
+        getPoint(t, target = new THREE.Vector3()) {
+          const u = ((start + span * t) % 1 + 1) % 1;
+          return target.copy(path.getPointAt(u));
+        }
+        getPointAt(u, target = new THREE.Vector3()) {
+          return this.getPoint(u, target);
+        }
+        getTangentAt(u, target = new THREE.Vector3()) {
+          const sourceU = ((start + span * u) % 1 + 1) % 1;
+          return target.copy(path.getTangentAt(sourceU));
+        }
+      }
+      const stripePath = new CandyStripeCurve();
+      outline.add(new THREE.Mesh(new THREE.TubeGeometry(stripePath, 8, 0.026, 8, false), redMaterial));
     }
   } else {
     const geometry = new THREE.BufferGeometry().setFromPoints(points);
