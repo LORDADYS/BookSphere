@@ -765,18 +765,24 @@ function addBookSelectionHighlight(book) {
   const outline = new THREE.Group();
   outline.name = book.userData.isNewYearCard ? "holiday-candy-cane-selection" : "standard-selection-outline";
   if (book.userData.isNewYearCard) {
-    const path = new THREE.CatmullRomCurve3(points, true, "centripetal");
-    // Paint the stripe pattern on a flat canvas, then wrap that texture
-    // around the full-length tube. UVs follow the tube's arc length, keeping
-    // every red and white band the same length through rounded corners.
+    // Use equally spaced samples of the rounded-rectangle path and a dense
+    // arc-length lookup. TubeGeometry then advances its UVs by equal distances
+    // along the complete perimeter, rather than by uneven curve parameters.
+    const spacedPoints = shape.getSpacedPoints(2048).map(point => new THREE.Vector3(point.x, point.y, 0.022));
+    const path = new THREE.CatmullRomCurve3(spacedPoints, true, "centripetal");
+    path.arcLengthDivisions = 8192;
+    path.updateArcLengths();
+
+    // 64 identical red bands and 64 identical white gaps. The half-band
+    // offset makes the texture seamless where the closed tube joins itself.
     const stripeCanvas = document.createElement("canvas");
-    stripeCanvas.width = 1440;
+    stripeCanvas.width = 2048;
     stripeCanvas.height = 64;
     const stripeContext = stripeCanvas.getContext("2d");
     stripeContext.fillStyle = "#fff7ed";
     stripeContext.fillRect(0, 0, stripeCanvas.width, stripeCanvas.height);
     stripeContext.fillStyle = "#c92838";
-    const bandWidth = 20;
+    const bandWidth = 16;
     const period = bandWidth * 2;
     const bandCount = stripeCanvas.width / period;
     for (let index = 0; index < bandCount; index++) {
@@ -786,11 +792,12 @@ function addBookSelectionHighlight(book) {
     stripeTexture.colorSpace = THREE.SRGBColorSpace;
     stripeTexture.wrapS = THREE.ClampToEdgeWrapping;
     stripeTexture.wrapT = THREE.ClampToEdgeWrapping;
-    stripeTexture.generateMipmaps = true;
-    stripeTexture.minFilter = THREE.LinearMipmapLinearFilter;
+    // Avoid mipmap averaging that can visually merge neighboring bands.
+    stripeTexture.generateMipmaps = false;
+    stripeTexture.minFilter = THREE.LinearFilter;
     stripeTexture.magFilter = THREE.LinearFilter;
     stripeTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    const candyGeometry = new THREE.TubeGeometry(path, 1440, 0.025, 8, true);
+    const candyGeometry = new THREE.TubeGeometry(path, 4096, 0.025, 8, true);
     const candyTube = new THREE.Mesh(
       candyGeometry,
       new THREE.MeshBasicMaterial({ map: stripeTexture, depthTest: true, toneMapped: false })
