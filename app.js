@@ -766,38 +766,32 @@ function addBookSelectionHighlight(book) {
   outline.name = book.userData.isNewYearCard ? "holiday-candy-cane-selection" : "standard-selection-outline";
   if (book.userData.isNewYearCard) {
     const path = new THREE.CatmullRomCurve3(points, true, "centripetal");
-    const white = new THREE.Mesh(
-      new THREE.TubeGeometry(path, 240, 0.025, 8, true),
-      new THREE.MeshBasicMaterial({ color: 0xfff7ed, depthTest: true, toneMapped: false })
-    );
-    outline.add(white);
-    // Many short red bands, spaced by arc length so every corner band
-    // has the same physical length as the bands on straight sections.
-    const redMaterial = new THREE.MeshBasicMaterial({ color: 0xc92838, depthTest: true, toneMapped: false });
-    const perimeter = path.getLength();
-    const stripeSpacing = 0.065;
-    const stripeLength = 0.024;
-    const stripeCount = Math.max(1, Math.floor(perimeter / stripeSpacing));
-    for (let index = 0; index < stripeCount; index++) {
-      const center = (index + 0.5) / stripeCount;
-      const start = center - (stripeLength / perimeter) / 2;
-      const span = stripeLength / perimeter;
-      class CandyStripeCurve extends THREE.Curve {
-        getPoint(t, target = new THREE.Vector3()) {
-          const u = ((start + span * t) % 1 + 1) % 1;
-          return target.copy(path.getPointAt(u));
-        }
-        getPointAt(u, target = new THREE.Vector3()) {
-          return this.getPoint(u, target);
-        }
-        getTangentAt(u, target = new THREE.Vector3()) {
-          const sourceU = ((start + span * u) % 1 + 1) % 1;
-          return target.copy(path.getTangentAt(sourceU));
-        }
+    // Build the candy-cane pattern as one continuous tube. Color changes are
+    // assigned by equal-distance tube rings, so corners cannot stretch stripes.
+    const tubularSegments = 720;
+    const stripeCount = 72;
+    const ringsPerStripe = tubularSegments / stripeCount;
+    const redRings = 4;
+    const candyGeometry = new THREE.TubeGeometry(path, tubularSegments, 0.025, 8, true);
+    const colors = new Float32Array((tubularSegments + 1) * 9 * 3);
+    const whiteColor = new THREE.Color(0xfff7ed);
+    const redColor = new THREE.Color(0xc92838);
+    for (let ring = 0; ring <= tubularSegments; ring++) {
+      const isRed = (ring % ringsPerStripe) < redRings;
+      const color = isRed ? redColor : whiteColor;
+      for (let side = 0; side <= 8; side++) {
+        const vertex = (ring * 9 + side) * 3;
+        colors[vertex] = color.r;
+        colors[vertex + 1] = color.g;
+        colors[vertex + 2] = color.b;
       }
-      const stripePath = new CandyStripeCurve();
-      outline.add(new THREE.Mesh(new THREE.TubeGeometry(stripePath, 8, 0.026, 8, false), redMaterial));
     }
+    candyGeometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    const candyTube = new THREE.Mesh(
+      candyGeometry,
+      new THREE.MeshBasicMaterial({ vertexColors: true, depthTest: true, toneMapped: false })
+    );
+    outline.add(candyTube);
   } else {
     const geometry = new THREE.BufferGeometry().setFromPoints(points);
     const material = new THREE.LineBasicMaterial({
