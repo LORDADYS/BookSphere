@@ -771,14 +771,22 @@ function addBookSelectionHighlight(book) {
       new THREE.MeshBasicMaterial({ color: 0xfff7ed, depthTest: true, toneMapped: false })
     );
     outline.add(white);
-    // Red diagonal bands wrap around the white candy-cane base.
-    const sampled = path.getPoints(240);
+    // Evenly spaced red bands with identical arc length around the full outline.
     const redMaterial = new THREE.MeshBasicMaterial({ color: 0xc92838, depthTest: true, toneMapped: false });
-    for (let index = 0; index < 240; index += 12) {
-      const segment = sampled.slice(index, Math.min(index + 7, 241));
-      if (segment.length < 2) continue;
+    const perimeter = path.getLength();
+    const stripeSpacing = 0.13;
+    const stripeLength = 0.065;
+    const stripeCount = Math.floor(perimeter / stripeSpacing);
+    for (let index = 0; index < stripeCount; index++) {
+      const center = (index + 0.5) / stripeCount;
+      const halfSpan = (stripeLength / perimeter) / 2;
+      const segment = [];
+      for (let step = 0; step <= 4; step++) {
+        const t = (center - halfSpan) + (halfSpan * 2 * step / 4);
+        segment.push(path.getPointAt((t + 1) % 1));
+      }
       const stripePath = new THREE.CatmullRomCurve3(segment, false, "centripetal");
-      outline.add(new THREE.Mesh(new THREE.TubeGeometry(stripePath, 8, 0.027, 8, false), redMaterial));
+      outline.add(new THREE.Mesh(new THREE.TubeGeometry(stripePath, 6, 0.027, 8, false), redMaterial));
     }
   } else {
     const geometry = new THREE.BufferGeometry().setFromPoints(points);
