@@ -10,150 +10,6 @@ const help = document.querySelector("#help");
 
 const menuToggle = document.querySelector("#menu-toggle");
 const settingsMenu = document.querySelector("#settings-menu");
-const friendSearchInput = document.querySelector("#friend-search");
-const friendSearchResults = document.querySelector("#friend-search-results");
-const friendSearchHint = document.querySelector("#friend-search-hint");
-const friendSearchToggle = document.querySelector("#friend-search-toggle");
-const friendSearchPrompt = document.querySelector("#friend-search-prompt");
-const friendSearchYes = document.querySelector("#friend-search-yes");
-const friendSearchNo = document.querySelector("#friend-search-no");
-const friendSearchPanel = document.querySelector("#friend-search-panel");
-const themeToggle = document.querySelector("#theme-toggle");
-const audioBooksMode = document.querySelector("#audio-books-mode");
-let audioBooksFilter = audioBooksMode.value;
-
-const randomSpinToggle = document.querySelector("#random-spin-toggle");
-// Быстрая раскрутка всегда выключена при открытии страницы.
-let randomSpinEnabled = false;
-randomSpinToggle.checked = false;
-
-const spinWarning = document.createElement("div");
-spinWarning.className = "spin-warning-overlay";
-spinWarning.hidden = true;
-spinWarning.innerHTML = `
-  <section class="spin-warning-dialog" role="dialog" aria-modal="true" aria-labelledby="spin-warning-title" aria-describedby="spin-warning-copy">
-    <div class="spin-warning-symbol" aria-hidden="true">!</div>
-    <p class="spin-warning-eyebrow">ВАЖНО ДЛЯ ВАШЕГО САМОЧУВСТВИЯ</p>
-    <h2 id="spin-warning-title">Быстрая раскрутка</h2>
-    <div id="spin-warning-copy">
-      <p>Интенсивное движение карточек может вызвать головокружение, тошноту, головную боль или зрительный дискомфорт.</p>
-      <p>У людей с фоточувствительной эпилепсией некоторые визуальные эффекты могут спровоцировать приступ.</p>
-      <p class="spin-warning-caution">Если у вас эпилепсия, фоточувствительность или неприятные ощущения от движения на экране, не включайте эту функцию.</p>
-    </div>
-    <div class="spin-warning-actions">
-      <button type="button" class="spin-warning-cancel">Не включать</button>
-      <button type="button" class="spin-warning-confirm">Я ознакомился(лась), включить</button>
-    </div>
-  </section>`;
-document.querySelector("#app").appendChild(spinWarning);
-const spinWarningCancel = spinWarning.querySelector(".spin-warning-cancel");
-const spinWarningConfirm = spinWarning.querySelector(".spin-warning-confirm");
-
-function closeSpinWarning() {
-  spinWarning.hidden = true;
-  randomSpinToggle.checked = false;
-  randomSpinEnabled = false;
-}
-spinWarningCancel.addEventListener("click", closeSpinWarning);
-spinWarningConfirm.addEventListener("click", () => {
-  spinWarning.hidden = true;
-  randomSpinEnabled = true;
-  randomSpinToggle.checked = true;
-  showToast("Быстрая раскрутка включена");
-});
-randomSpinToggle.addEventListener("change", () => {
-  if (randomSpinToggle.checked) {
-    randomSpinToggle.checked = false;
-    randomSpinEnabled = false;
-    spinWarning.hidden = false;
-    spinWarningConfirm.focus();
-    return;
-  }
-  randomSpinEnabled = false;
-  showToast("Быстрая раскрутка отключена");
-});
-
-menuToggle.addEventListener("click", () => {
-  const isOpening = settingsMenu.hidden;
-  settingsMenu.hidden = !isOpening;
-  menuToggle.setAttribute("aria-expanded", String(isOpening));
-});
-
-friendSearchToggle.addEventListener("change", () => {
-  if (friendSearchToggle.checked) {
-    friendSearchPrompt.hidden = false;
-    friendSearchYes.focus();
-  } else {
-    friendSearchPrompt.hidden = true;
-    friendSearchPanel.hidden = true;
-    friendSearchInput.value = "";
-    renderFriendSearch("");
-  }
-});
-friendSearchYes.addEventListener("click", () => {
-  friendSearchPrompt.hidden = true;
-  friendSearchPanel.hidden = false;
-  friendSearchInput.focus();
-});
-friendSearchNo.addEventListener("click", () => {
-  friendSearchPrompt.hidden = true;
-  friendSearchPanel.hidden = true;
-  friendSearchToggle.checked = false;
-});
-
-function renderFriendSearch(query = "") {
-  const normalized = query.trim().toLocaleLowerCase("ru");
-  const friendCards = friendGreetingArchive;
-  const matches = normalized
-    ? friendCards.filter(friend => friend.name.toLocaleLowerCase("ru").includes(normalized))
-    : [];
-  friendSearchResults.replaceChildren();
-  if (!normalized) {
-    friendSearchHint.textContent = `Карточек с никами: ${friendCards.length}. Начните вводить ник.`;
-    return;
-  }
-  friendSearchHint.textContent = matches.length
-    ? `Найдено: ${matches.length}`
-    : "Совпадений не найдено";
-  matches.slice(0, 12).forEach(friend => {
-    const result = document.createElement("button");
-    result.type = "button";
-    result.className = "friend-search-result";
-    result.textContent = friend.name;
-    result.addEventListener("click", () => {
-      if (interactionBusy || (selectedBook && actionStage !== "selected")) {
-        showToast("Сначала завершите работу с текущей карточкой");
-        return;
-      }
-      if (selectedBook) removeBookSelectionHighlight(selectedBook);
-      // Повторный поиск использует свободную обычную карточку, не удаляя запись поздравления из архива.
-      const card = clickable.find(item => item.parent && item.visible && !item.userData.friendCard);
-      if (!card) {
-        showToast("Сейчас нет свободной карточки для поздравления");
-        return;
-      }
-      card.userData.friendCard = friend;
-      card.userData.isNewYearCard = true;
-      card.material = newYearFriendMaterial;
-      addHolidayCardBorder(card);
-      selectedBook = card;
-      selectedRing = rings[card.userData.ringIndex];
-      selectedWork = null;
-      settingsMenu.hidden = true;
-      menuToggle.setAttribute("aria-expanded", "false");
-      chooseSelectedBook();
-    });
-    friendSearchResults.appendChild(result);
-  });
-  if (matches.length > 12) {
-    const more = document.createElement("p");
-    more.className = "friend-search-more";
-    more.textContent = `И ещё ${matches.length - 12} — уточните запрос`;
-    friendSearchResults.appendChild(more);
-  }
-}
-friendSearchInput.addEventListener("input", () => renderFriendSearch(friendSearchInput.value));
-
 themeToggle.addEventListener("change", () => {
   document.body.classList.toggle("light-theme", themeToggle.checked);
 });
@@ -528,8 +384,8 @@ sphereConfigs.forEach((config, sphereIndex) => {
 });
 for (const book of clickable) viewedIds.add(book.userData.bookId);
 
-// 62 профиля друзей; при каждой загрузке ровно 60 случайных карточек становятся поздравительными.
-const NEW_YEAR_FRIENDS = [["koks19","https://author.today/u/koks19"],["Максим Коробов","https://author.today/u/brianrocsoe"],["Илья Узун","https://author.today/u/id29865244"],["Марк Чернов","https://author.today/u/mark_iv"],["Кочетков Василий","https://author.today/u/koochur61vlad"],["старый муму","https://author.today/u/dimalogvinenko"],["Kuroky","https://author.today/u/kurokidean"],["Даша Матвеева","https://author.today/u/da6a_mat"],["Тетяна Воробець","https://author.today/u/vorobectetana47"],["Мария Котляр","https://author.today/u/id3658744"],["Кристалл Клиссен","https://author.today/u/klissen"],["Лена Лист","https://author.today/u/lenalist"],["Алина Буква","https://author.today/u/chuzzlya"],["Анна Де Росс","https://author.today/u/annadeross_ra"],["Набирающий Популярность","https://author.today/u/subscribe"],["Филин Железяка","https://author.today/u/eon7777"],["Корвин Винтермор","https://author.today/u/wintermor"],["LandNessidh","https://author.today/u/landnessidh"],["Виктория Роа","https://author.today/u/vroa"],["Shampaniero_j","https://author.today/u/shampanierick"],["Солярис","https://author.today/u/solyris"],["Книжное измерение","https://author.today/u/liyamfantasy1980"],["Андрей Желябов","https://author.today/u/vdcore"],["Ржавый Кот","https://author.today/u/rzhavyikot"],["Катя Нуар","https://author.today/u/katyanuar"],["Дэйрит","https://author.today/u/vinogradovaz"],["Нора Ан","https://author.today/u/nora_an"],["PurpleSlime","https://author.today/u/purpleslime"],["Эйв","https://author.today/u/yumashevamadina"],["Вадим Николаев","https://author.today/u/v_nikolaev"],["Сметанкин Дмитрий","https://author.today/u/rdiclic"],["Дин Констаповски","https://author.today/u/konstapowski"],["Nick Fried","https://author.today/u/korneeva_ksyu"],["Stigma Abyss","https://author.today/u/stigma_abyss"],["Денис Лытарь","https://author.today/u/royalhell"],["Арис Вега","https://author.today/u/stepanisenkoekaterina"],["Люми","https://author.today/u/neurolumi"],["Архипов Иван Геннадьевич","https://author.today/u/superkot12071982"],["Ricardous","https://author.today/u/richard60"],["Тим Бурн","https://author.today/u/timburn"],["Михаил Отравин","https://author.today/u/hastwar"],["Константин Морозов","https://author.today/u/konstantinmorozov3"],["Anira Saif","https://author.today/u/u139anira"],["Случайный путешесвеник","https://author.today/u/opalihinakate"],["Anna Viaro","https://author.today/u/viaro"],["Cyan","https://author.today/u/lucky_cyan"],["Мэри Кин","https://author.today/u/weatherman700"],["Некто Спит","https://author.today/u/sarvaroff92"],["Шиза","https://author.today/u/dmitrijbaranov200"],["Владимир Иванов","https://author.today/u/woodelf"],["Олег Скримин","https://author.today/u/olegskrimin"],["Игра Мирами","https://author.today/u/linaglazneva"],["Алена Корф","https://author.today/u/alena_korf"],["Gwinn","https://author.today/u/gwinnark"],["Limonad","https://author.today/u/limonad"],["Al","https://author.today/u/bav9905890"],["Кобельник Александр Эдгарович","https://author.today/u/istinazakonymirozdaniya"],["Fkyual","https://author.today/u/slojnoigorvolobuev"],["Случайный поэт","https://author.today/u/randomthepoetnew"],["Случайный странник","https://author.today/u/master_opal"],["Княз","https://author.today/u/knyazik"],["Сергей Лисовой","https://author.today/u/dns_logo"]].map(([name, url]) => ({ name, url }));
+// Все 75 профилей друзей; два клона исключены из адресатов.
+const NEW_YEAR_FRIENDS = [["koks19","https://author.today/u/koks19"],["Максим Коробов","https://author.today/u/brianrocsoe"],["Илья Узун","https://author.today/u/id29865244"],["Марк Чернов","https://author.today/u/mark_iv"],["Кочетков Василий","https://author.today/u/koochur61vlad"],["старый муму","https://author.today/u/dimalogvinenko"],["Kuroky","https://author.today/u/kurokidean"],["Даша Матвеева","https://author.today/u/da6a_mat"],["Тетяна Воробець","https://author.today/u/vorobectetana47"],["Мария Котляр","https://author.today/u/id3658744"],["Кристалл Клиссен","https://author.today/u/klissen"],["Лена Лист","https://author.today/u/lenalist"],["Алина Буква","https://author.today/u/chuzzlya"],["Анна Де Росс","https://author.today/u/annadeross_ra"],["Набирающий Популярность","https://author.today/u/subscribe"],["Филин Железяка","https://author.today/u/eon7777"],["Корвин Винтермор","https://author.today/u/wintermor"],["LandNessidh","https://author.today/u/landnessidh"],["Виктория Роа","https://author.today/u/vroa"],["Shampaniero_j","https://author.today/u/shampanierick"],["Солярис","https://author.today/u/solyris"],["Книжное измерение","https://author.today/u/liyamfantasy1980"],["Андрей Желябов","https://author.today/u/vdcore"],["Ржавый Кот","https://author.today/u/rzhavyikot"],["Катя Нуар","https://author.today/u/katyanuar"],["Дэйрит","https://author.today/u/vinogradovaz"],["Нора Ан","https://author.today/u/nora_an"],["PurpleSlime","https://author.today/u/purpleslime"],["Эйв","https://author.today/u/yumashevamadina"],["Вадим Николаев","https://author.today/u/v_nikolaev"],["Сметанкин Дмитрий","https://author.today/u/rdiclic"],["Дин Констаповски","https://author.today/u/konstapowski"],["Nick Fried","https://author.today/u/korneeva_ksyu"],["Stigma Abyss","https://author.today/u/stigma_abyss"],["Денис Лытарь","https://author.today/u/royalhell"],["Арис Вега","https://author.today/u/stepanisenkoekaterina"],["Люми","https://author.today/u/neurolumi"],["Архипов Иван Геннадьевич","https://author.today/u/superkot12071982"],["Ricardous","https://author.today/u/richard60"],["Тим Бурн","https://author.today/u/timburn"],["Михаил Отравин","https://author.today/u/hastwar"],["Константин Морозов","https://author.today/u/konstantinmorozov3"],["Anira Saif","https://author.today/u/u139anira"],["Случайный путешесвеник","https://author.today/u/opalihinakate"],["Anna Viaro","https://author.today/u/viaro"],["Cyan","https://author.today/u/lucky_cyan"],["Мэри Кин","https://author.today/u/weatherman700"],["Некто Спит","https://author.today/u/sarvaroff92"],["Шиза","https://author.today/u/dmitrijbaranov200"],["Владимир Иванов","https://author.today/u/woodelf"],["Олег Скримин","https://author.today/u/olegskrimin"],["Игра Мирами","https://author.today/u/linaglazneva"],["Алена Корф","https://author.today/u/alena_korf"],["Gwinn","https://author.today/u/gwinnark"],["Limonad","https://author.today/u/limonad"],["Al","https://author.today/u/bav9905890"],["Кобельник Александр Эдгарович","https://author.today/u/istinazakonymirozdaniya"],["Fkyual","https://author.today/u/slojnoigorvolobuev"],["Случайный поэт","https://author.today/u/randomthepoetnew"],["Случайный странник","https://author.today/u/master_opal"],["Княз","https://author.today/u/knyazik"],["Сергей Лисовой","https://author.today/u/dns_logo"],["Андрей Мохов","https://author.today/u/andymokhov"],["Ёлка","https://author.today/u/kochurova_vi"],["Миноваев Фарид","https://author.today/u/pav45"],["Пророк26","https://author.today/u/p2626"],["BAN","https://author.today/u/anatoliybn1"],["Факел","https://author.today/u/fakel21"],["Александр Василевский","https://author.today/u/vasilevszarevo"],["Рене Леблан","https://author.today/u/ele563"],["Ваня Котик","https://author.today/u/strophe23"],["Виликиан","https://author.today/u/yann2011"],["Nikki Milano","https://author.today/u/nikki_milano"],["РобинБобин","https://author.today/u/robinbobin797"],["Lavi","https://author.today/u/lavi_loveless"]].map(([name, url]) => ({ name, url }));
 const NEW_YEAR_GREETINGS = [
   "Пусть новый год принесёт тебе вдохновение, радость и истории, которые захочется перечитывать!",
   "Желаю, чтобы впереди было больше счастливых открытий, тёплых встреч и смелых мечтаний!",
@@ -556,20 +412,12 @@ const excludedCloneUrls = new Set([
   "https://author.today/u/opalihinakate"
 ]);
 const eligibleNewYearFriends = NEW_YEAR_FRIENDS.filter(friend => !excludedCloneUrls.has(friend.url));
-const selectedNewYearFriends = shuffleItems(eligibleNewYearFriends).map((friend, index) => ({
+const friendGreetingArchive = shuffleItems(eligibleNewYearFriends).map((friend, index) => ({
   ...friend,
   greeting: friend.url === "https://author.today/u/master_opal"
     ? "С Новым годом, Случайный странник! Пусть новый год принесёт тебе вдохновение и удачу, а гурьба твоих Случайных клонов — Случайный поэт и Случайный путешесвеник — продолжает добавлять весёлой путаницы в книжное измерение!"
     : NEW_YEAR_GREETINGS[index % NEW_YEAR_GREETINGS.length]
 }));
-const friendGreetingArchive = selectedNewYearFriends;
-shuffleItems(clickable).slice(0, 60).forEach((card, index) => {
-  card.userData.friendCard = selectedNewYearFriends[index];
-  card.userData.isNewYearCard = true;
-  card.material = newYearFriendMaterial;
-  addHolidayCardBorder(card);
-});
-renderFriendSearch();
 
 
 countNode.textContent = String(clickable.length);
@@ -1524,9 +1372,32 @@ closeButton.addEventListener("click", () => {
   hideActionPanel();
 });
 
-function handlePick(event) {
-  pickBook(event);
+
+let holidayRoomMode=false,holidayRoom=null,holidayGifts=[],activeGreetingCard=null,holidayRoomSavedCamera=null;
+const roomCodeInput=document.querySelector("#secret-room-code"),roomCodeButton=document.querySelector("#secret-room-enter"),roomLoading=document.querySelector("#room-loading"),roomControls=document.querySelector("#room-controls"),roomExitButton=document.querySelector("#room-exit"),roomHint=document.querySelector("#room-hint");
+function roomMat(color){return new THREE.MeshStandardMaterial({color,roughness:.78});}
+function roomBox(g,size,pos,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(...size),mat);m.position.set(...pos);g.add(m);return m;}
+function greetingTexture(f){const c=document.createElement("canvas");c.width=768;c.height=1080;const x=c.getContext("2d"),gr=x.createLinearGradient(0,0,768,1080);gr.addColorStop(0,"#0b463b");gr.addColorStop(.55,"#174b43");gr.addColorStop(1,"#641d32");x.fillStyle=gr;x.fillRect(0,0,768,1080);x.strokeStyle="#f4d99b";x.lineWidth=12;x.strokeRect(28,28,712,1024);x.textAlign="center";x.fillStyle="#ffe8aa";x.font="bold 42px Georgia";x.fillText("✦ С НОВЫМ ГОДОМ ✦",384,145);x.font="100px Georgia";x.fillText("❄  ✨  ❄",384,285);x.fillStyle="#fff8e9";x.font="bold 54px Georgia";wrapCanvasText(x,f.name,384,430,620,68,3);x.fillStyle="#f7dfad";x.font="36px Georgia";wrapCanvasText(x,f.greeting,384,610,600,54,7);x.fillStyle="#ffe8aa";x.font="100px Georgia";x.fillText("🎄",384,930);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
+function buildHolidayRoom(){
+ const g=new THREE.Group(),wall=roomMat(0x243044),floor=roomMat(0x5b382c),trim=roomMat(0xd5b47a),green=roomMat(0x14513b),red=roomMat(0xa52d3c),cream=roomMat(0xf4e5c7),gold=roomMat(0xf2c96d);
+ roomBox(g,[20,.5,20],[0,-.3,0],floor);roomBox(g,[20,9,.45],[0,4.2,-9.8],wall);roomBox(g,[.45,9,20],[-9.8,4.2,0],wall);roomBox(g,[.45,9,20],[9.8,4.2,0],wall);roomBox(g,[20,.45,20],[0,8.7,0],wall);
+ for(const px of [-5.7,0,5.7]){const p=new THREE.Mesh(new THREE.PlaneGeometry(3.2,3.2),new THREE.MeshBasicMaterial({color:0x172c46}));p.position.set(px,4.8,-9.53);g.add(p);roomBox(g,[3.5,.12,.12],[px,6.45,-9.42],trim);roomBox(g,[3.5,.12,.12],[px,3.15,-9.42],trim);roomBox(g,[.12,3.4,.12],[px-1.7,4.8,-9.42],trim);roomBox(g,[.12,3.4,.12],[px+1.7,4.8,-9.42],trim);}
+ g.add(new THREE.HemisphereLight(0xdce8ff,0x39251c,1.5));const light=new THREE.PointLight(0xffd18a,95,32);light.position.set(0,6,1);g.add(light);
+ const tree=new THREE.Group();tree.position.z=-.2;g.add(tree);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.28,.38,1.25,10),roomMat(0x70452d));trunk.position.y=.55;tree.add(trunk);
+ for(let i=0;i<5;i++){const cone=new THREE.Mesh(new THREE.ConeGeometry(2.25-i*.34,2.25-i*.27,12),green);cone.position.y=1.35+i*1.05;tree.add(cone);}
+ const star=new THREE.Mesh(new THREE.OctahedronGeometry(.42),gold);star.position.y=6.7;tree.add(star);
+ for(let i=0;i<90;i++){const t=i/90*Math.PI*11,y=.8+i/90*5.3,r=2.15-(y-.8)*.27,b=new THREE.Mesh(new THREE.SphereGeometry(.075,8,8),new THREE.MeshBasicMaterial({color:[0xffd36a,0xfff1c2,0xd94d55,0x75c9b0][i%4]}));b.position.set(Math.cos(t)*r,y,Math.sin(t)*r);tree.add(b);}
+ friendGreetingArchive.forEach((f,i)=>{const an=i*2.3999632297,r=i%2===0?3.05:4.05,d=new THREE.Group();d.position.set(Math.cos(an)*r,.25,Math.sin(an)*r-.2);const w=.72+(i%3)*.12,h=.62+(i%4)*.08,z=.68+(i%2)*.12,base=i%2===0?red:cream;const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,z),base);b.position.y=h/2;d.add(b);const lid=new THREE.Mesh(new THREE.BoxGeometry(w*1.08,.14,z*1.08),i%2===0?cream:red);lid.position.y=h+.07;d.add(lid);const band=new THREE.Mesh(new THREE.BoxGeometry(.12,h+.02,z+.02),gold);band.position.y=h/2;d.add(band);const bow=new THREE.Mesh(new THREE.BoxGeometry(w,.04,.12),cream);bow.position.y=h+.15;d.add(bow);d.userData={friend:f,opened:false};g.add(d);holidayGifts.push(d);});return g;
 }
+function disposeRoom(g){g.traverse(o=>{o.geometry?.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{m.map?.dispose();m.dispose();});}});}
+function showRoomGreeting(gift){const f=gift.userData.friend;if(activeGreetingCard){holidayRoom.remove(activeGreetingCard);disposeRoom(activeGreetingCard);}const card=new THREE.Mesh(new THREE.PlaneGeometry(2.35,3.3),new THREE.MeshBasicMaterial({map:greetingTexture(f),side:THREE.DoubleSide}));card.position.copy(gift.position);card.position.y+=1.2;card.quaternion.copy(camera.quaternion);holidayRoom.add(card);activeGreetingCard=card;const from=card.position.clone(),to=new THREE.Vector3(0,3.6,7.1),start=performance.now();function fly(now){if(!card.parent)return;const p=Math.min(1,(now-start)/850),v=1-Math.pow(1-p,3);card.position.lerpVectors(from,to,v);card.scale.setScalar(.25+.75*v);card.quaternion.copy(camera.quaternion);if(p<1)requestAnimationFrame(fly);}requestAnimationFrame(fly);roomHint.textContent="Поздравление для "+f.name+". Нажми на открытку, чтобы закрыть её.";}
+function pickHolidayGift(ev){if(!holidayRoomMode||!holidayRoom)return;const r=renderer.domElement.getBoundingClientRect();pointer.x=((ev.clientX-r.left)/r.width)*2-1;pointer.y=-((ev.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(activeGreetingCard?[activeGreetingCard,...holidayGifts]:holidayGifts,true);if(!hits.length)return;let o=hits[0].object;if(activeGreetingCard&&o===activeGreetingCard){holidayRoom.remove(activeGreetingCard);disposeRoom(activeGreetingCard);activeGreetingCard=null;roomHint.textContent="Выбери подарок под ёлкой.";return;}while(o.parent&&o.parent!==holidayRoom)o=o.parent;const gift=o;if(!gift.userData.friend||gift.userData.opened)return;gift.userData.opened=true;const from=gift.position.clone(),start=performance.now();gift.traverse(v=>{if(v.material){v.material=v.material.clone();v.material.transparent=true;}});function open(now){if(!gift.parent)return;const p=Math.min(1,(now-start)/420);gift.position.y=from.y+p;gift.scale.setScalar(1-p*.72);gift.traverse(v=>{if(v.material&&"opacity"in v.material)v.material.opacity=1-p;});if(p<1)requestAnimationFrame(open);else{holidayRoom.remove(gift);disposeRoom(gift);showRoomGreeting({position:from,userData:{friend:gift.userData.friend}});}}requestAnimationFrame(open);}
+function enterHolidayRoom(){if(holidayRoomMode)return;holidayRoomMode=true;holidayRoomSavedCamera={position:camera.position.clone(),quaternion:camera.quaternion.clone(),yaw,pitch};world.visible=false;stars.visible=false;holidayGifts=[];activeGreetingCard=null;holidayRoom=buildHolidayRoom();scene.add(holidayRoom);camera.position.set(0,6.4,17.2);camera.lookAt(0,2.65,0);document.body.classList.add("holiday-room-mode");roomControls.hidden=false;roomLoading.hidden=true;roomHint.textContent="Выбери подарок под ёлкой.";}
+function exitHolidayRoom(){if(!holidayRoomMode)return;holidayRoomMode=false;if(holidayRoom){scene.remove(holidayRoom);disposeRoom(holidayRoom);holidayRoom=null;}holidayGifts=[];activeGreetingCard=null;world.visible=true;stars.visible=true;if(holidayRoomSavedCamera){camera.position.copy(holidayRoomSavedCamera.position);camera.quaternion.copy(holidayRoomSavedCamera.quaternion);yaw=holidayRoomSavedCamera.yaw;pitch=holidayRoomSavedCamera.pitch;holidayRoomSavedCamera=null;}document.body.classList.remove("holiday-room-mode");roomControls.hidden=true;}
+roomCodeButton.addEventListener("click",()=>{if(roomCodeInput.value.trim().toLowerCase()!=="new year"){showToast("Код не подошёл. Попробуй ещё раз.");roomCodeInput.focus();return;}settingsMenu.hidden=true;menuToggle.setAttribute("aria-expanded","false");roomLoading.hidden=false;setTimeout(enterHolidayRoom,650);});
+roomCodeInput.addEventListener("keydown",ev=>{if(ev.key==="Enter")roomCodeButton.click();});roomExitButton.addEventListener("click",exitHolidayRoom);
+
+function handlePick(event) { if(holidayRoomMode){pickHolidayGift(event);return;} pickBook(event); }
 
 function updateCamera() {
   camera.rotation.order = "YXZ";
@@ -1535,14 +1406,14 @@ function updateCamera() {
 }
 
 function onPointerDown(event) {
-  if (interactionBusy) return;
+  if (interactionBusy || holidayRoomMode) return;
   dragging = true;
   lastX = downX = event.clientX;
   lastY = downY = event.clientY;
   renderer.domElement.setPointerCapture?.(event.pointerId);
 }
 function onPointerMove(event) {
-  if (!dragging || interactionBusy) return;
+  if (!dragging || interactionBusy || holidayRoomMode) return;
   const dx = event.clientX - lastX;
   const dy = event.clientY - lastY;
   lastX = event.clientX;
@@ -1580,8 +1451,7 @@ const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
-  for (const ring of rings) ring.group.rotation.y += ring.speed * dt * orbitSpeedMultiplier;
-  stars.rotation.y += dt * 0.002;
+  if (!holidayRoomMode) { for (const ring of rings) ring.group.rotation.y += ring.speed * dt * orbitSpeedMultiplier; stars.rotation.y += dt * 0.002; }
   renderer.render(scene, camera);
   cssRenderer.render(scene, camera);
 }
