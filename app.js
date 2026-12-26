@@ -10,6 +10,67 @@ const help = document.querySelector("#help");
 
 const menuToggle = document.querySelector("#menu-toggle");
 const settingsMenu = document.querySelector("#settings-menu");
+const themeToggle = document.querySelector("#theme-toggle");
+const audioBooksMode = document.querySelector("#audio-books-mode");
+let audioBooksFilter = audioBooksMode.value;
+
+const randomSpinToggle = document.querySelector("#random-spin-toggle");
+// Быстрая раскрутка всегда выключена при открытии страницы.
+let randomSpinEnabled = false;
+randomSpinToggle.checked = false;
+
+const spinWarning = document.createElement("div");
+spinWarning.className = "spin-warning-overlay";
+spinWarning.hidden = true;
+spinWarning.innerHTML = `
+  <section class="spin-warning-dialog" role="dialog" aria-modal="true" aria-labelledby="spin-warning-title" aria-describedby="spin-warning-copy">
+    <div class="spin-warning-symbol" aria-hidden="true">!</div>
+    <p class="spin-warning-eyebrow">ВАЖНО ДЛЯ ВАШЕГО САМОЧУВСТВИЯ</p>
+    <h2 id="spin-warning-title">Быстрая раскрутка</h2>
+    <div id="spin-warning-copy">
+      <p>Интенсивное движение карточек может вызвать головокружение, тошноту, головную боль или зрительный дискомфорт.</p>
+      <p>У людей с фоточувствительной эпилепсией некоторые визуальные эффекты могут спровоцировать приступ.</p>
+      <p class="spin-warning-caution">Если у вас эпилепсия, фоточувствительность или неприятные ощущения от движения на экране, не включайте эту функцию.</p>
+    </div>
+    <div class="spin-warning-actions">
+      <button type="button" class="spin-warning-cancel">Не включать</button>
+      <button type="button" class="spin-warning-confirm">Я ознакомился(лась), включить</button>
+    </div>
+  </section>`;
+document.querySelector("#app").appendChild(spinWarning);
+const spinWarningCancel = spinWarning.querySelector(".spin-warning-cancel");
+const spinWarningConfirm = spinWarning.querySelector(".spin-warning-confirm");
+
+function closeSpinWarning() {
+  spinWarning.hidden = true;
+  randomSpinToggle.checked = false;
+  randomSpinEnabled = false;
+}
+spinWarningCancel.addEventListener("click", closeSpinWarning);
+spinWarningConfirm.addEventListener("click", () => {
+  spinWarning.hidden = true;
+  randomSpinEnabled = true;
+  randomSpinToggle.checked = true;
+  showToast("Быстрая раскрутка включена");
+});
+randomSpinToggle.addEventListener("change", () => {
+  if (randomSpinToggle.checked) {
+    randomSpinToggle.checked = false;
+    randomSpinEnabled = false;
+    spinWarning.hidden = false;
+    spinWarningConfirm.focus();
+    return;
+  }
+  randomSpinEnabled = false;
+  showToast("Быстрая раскрутка отключена");
+});
+
+menuToggle.addEventListener("click", () => {
+  const isOpening = settingsMenu.hidden;
+  settingsMenu.hidden = !isOpening;
+  menuToggle.setAttribute("aria-expanded", String(isOpening));
+});
+
 themeToggle.addEventListener("change", () => {
   document.body.classList.toggle("light-theme", themeToggle.checked);
 });
@@ -1375,23 +1436,22 @@ closeButton.addEventListener("click", () => {
 
 let holidayRoomMode=false,holidayRoom=null,holidayGifts=[],activeGreetingCard=null,holidayRoomSavedCamera=null;
 const roomCodeInput=document.querySelector("#secret-room-code"),roomCodeButton=document.querySelector("#secret-room-enter"),roomLoading=document.querySelector("#room-loading"),roomControls=document.querySelector("#room-controls"),roomExitButton=document.querySelector("#room-exit"),roomHint=document.querySelector("#room-hint");
-function roomMat(color){return new THREE.MeshStandardMaterial({color,roughness:.78});}
+function roomMaterial(color){return new THREE.MeshStandardMaterial({color,roughness:.78});}
 function roomBox(g,size,pos,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(...size),mat);m.position.set(...pos);g.add(m);return m;}
 function greetingTexture(f){const c=document.createElement("canvas");c.width=768;c.height=1080;const x=c.getContext("2d"),gr=x.createLinearGradient(0,0,768,1080);gr.addColorStop(0,"#0b463b");gr.addColorStop(.55,"#174b43");gr.addColorStop(1,"#641d32");x.fillStyle=gr;x.fillRect(0,0,768,1080);x.strokeStyle="#f4d99b";x.lineWidth=12;x.strokeRect(28,28,712,1024);x.textAlign="center";x.fillStyle="#ffe8aa";x.font="bold 42px Georgia";x.fillText("✦ С НОВЫМ ГОДОМ ✦",384,145);x.font="100px Georgia";x.fillText("❄  ✨  ❄",384,285);x.fillStyle="#fff8e9";x.font="bold 54px Georgia";wrapCanvasText(x,f.name,384,430,620,68,3);x.fillStyle="#f7dfad";x.font="36px Georgia";wrapCanvasText(x,f.greeting,384,610,600,54,7);x.fillStyle="#ffe8aa";x.font="100px Georgia";x.fillText("🎄",384,930);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
 function buildHolidayRoom(){
- const g=new THREE.Group(),wall=roomMat(0x243044),floor=roomMat(0x5b382c),trim=roomMat(0xd5b47a),green=roomMat(0x14513b),red=roomMat(0xa52d3c),cream=roomMat(0xf4e5c7),gold=roomMat(0xf2c96d);
+ const g=new THREE.Group();g.name="lazy-new-year-room";const wall=roomMaterial(0x243044),floor=roomMaterial(0x5b382c),trim=roomMaterial(0xd5b47a),green=roomMaterial(0x14513b),red=roomMaterial(0xa52d3c),cream=roomMaterial(0xf4e5c7),gold=roomMaterial(0xf2c96d);
  roomBox(g,[20,.5,20],[0,-.3,0],floor);roomBox(g,[20,9,.45],[0,4.2,-9.8],wall);roomBox(g,[.45,9,20],[-9.8,4.2,0],wall);roomBox(g,[.45,9,20],[9.8,4.2,0],wall);roomBox(g,[20,.45,20],[0,8.7,0],wall);
  for(const px of [-5.7,0,5.7]){const p=new THREE.Mesh(new THREE.PlaneGeometry(3.2,3.2),new THREE.MeshBasicMaterial({color:0x172c46}));p.position.set(px,4.8,-9.53);g.add(p);roomBox(g,[3.5,.12,.12],[px,6.45,-9.42],trim);roomBox(g,[3.5,.12,.12],[px,3.15,-9.42],trim);roomBox(g,[.12,3.4,.12],[px-1.7,4.8,-9.42],trim);roomBox(g,[.12,3.4,.12],[px+1.7,4.8,-9.42],trim);}
  g.add(new THREE.HemisphereLight(0xdce8ff,0x39251c,1.5));const light=new THREE.PointLight(0xffd18a,95,32);light.position.set(0,6,1);g.add(light);
- const tree=new THREE.Group();tree.position.z=-.2;g.add(tree);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.28,.38,1.25,10),roomMat(0x70452d));trunk.position.y=.55;tree.add(trunk);
- for(let i=0;i<5;i++){const cone=new THREE.Mesh(new THREE.ConeGeometry(2.25-i*.34,2.25-i*.27,12),green);cone.position.y=1.35+i*1.05;tree.add(cone);}
- const star=new THREE.Mesh(new THREE.OctahedronGeometry(.42),gold);star.position.y=6.7;tree.add(star);
+ const tree=new THREE.Group();tree.position.z=-.2;g.add(tree);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.28,.38,1.25,10),roomMaterial(0x70452d));trunk.position.y=.55;tree.add(trunk);
+ for(let i=0;i<5;i++){const cone=new THREE.Mesh(new THREE.ConeGeometry(2.25-i*.34,2.25-i*.27,12),green);cone.position.y=1.35+i*1.05;tree.add(cone);}const star=new THREE.Mesh(new THREE.OctahedronGeometry(.42),gold);star.position.y=6.7;tree.add(star);
  for(let i=0;i<90;i++){const t=i/90*Math.PI*11,y=.8+i/90*5.3,r=2.15-(y-.8)*.27,b=new THREE.Mesh(new THREE.SphereGeometry(.075,8,8),new THREE.MeshBasicMaterial({color:[0xffd36a,0xfff1c2,0xd94d55,0x75c9b0][i%4]}));b.position.set(Math.cos(t)*r,y,Math.sin(t)*r);tree.add(b);}
- friendGreetingArchive.forEach((f,i)=>{const an=i*2.3999632297,r=i%2===0?3.05:4.05,d=new THREE.Group();d.position.set(Math.cos(an)*r,.25,Math.sin(an)*r-.2);const w=.72+(i%3)*.12,h=.62+(i%4)*.08,z=.68+(i%2)*.12,base=i%2===0?red:cream;const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,z),base);b.position.y=h/2;d.add(b);const lid=new THREE.Mesh(new THREE.BoxGeometry(w*1.08,.14,z*1.08),i%2===0?cream:red);lid.position.y=h+.07;d.add(lid);const band=new THREE.Mesh(new THREE.BoxGeometry(.12,h+.02,z+.02),gold);band.position.y=h/2;d.add(band);const bow=new THREE.Mesh(new THREE.BoxGeometry(w,.04,.12),cream);bow.position.y=h+.15;d.add(bow);d.userData={friend:f,opened:false};g.add(d);holidayGifts.push(d);});return g;
+ friendGreetingArchive.forEach((f,i)=>{const an=i*2.3999632297,r=i%2===0?3.05:4.05,d=new THREE.Group();d.position.set(Math.cos(an)*r,.25,Math.sin(an)*r-.2);const w=.72+(i%3)*.12,h=.62+(i%4)*.08,z=.68+(i%2)*.12,base=i%2===0?red:cream,b=new THREE.Mesh(new THREE.BoxGeometry(w,h,z),base);b.position.y=h/2;d.add(b);const lid=new THREE.Mesh(new THREE.BoxGeometry(w*1.08,.14,z*1.08),i%2===0?cream:red);lid.position.y=h+.07;d.add(lid);const band=new THREE.Mesh(new THREE.BoxGeometry(.12,h+.02,z+.02),gold);band.position.y=h/2;d.add(band);const bow=new THREE.Mesh(new THREE.BoxGeometry(w,.04,.12),cream);bow.position.y=h+.15;d.add(bow);d.userData={friend:f,opened:false};g.add(d);holidayGifts.push(d);});return g;
 }
 function disposeRoom(g){g.traverse(o=>{o.geometry?.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{m.map?.dispose();m.dispose();});}});}
 function showRoomGreeting(gift){const f=gift.userData.friend;if(activeGreetingCard){holidayRoom.remove(activeGreetingCard);disposeRoom(activeGreetingCard);}const card=new THREE.Mesh(new THREE.PlaneGeometry(2.35,3.3),new THREE.MeshBasicMaterial({map:greetingTexture(f),side:THREE.DoubleSide}));card.position.copy(gift.position);card.position.y+=1.2;card.quaternion.copy(camera.quaternion);holidayRoom.add(card);activeGreetingCard=card;const from=card.position.clone(),to=new THREE.Vector3(0,3.6,7.1),start=performance.now();function fly(now){if(!card.parent)return;const p=Math.min(1,(now-start)/850),v=1-Math.pow(1-p,3);card.position.lerpVectors(from,to,v);card.scale.setScalar(.25+.75*v);card.quaternion.copy(camera.quaternion);if(p<1)requestAnimationFrame(fly);}requestAnimationFrame(fly);roomHint.textContent="Поздравление для "+f.name+". Нажми на открытку, чтобы закрыть её.";}
-function pickHolidayGift(ev){if(!holidayRoomMode||!holidayRoom)return;const r=renderer.domElement.getBoundingClientRect();pointer.x=((ev.clientX-r.left)/r.width)*2-1;pointer.y=-((ev.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObjects(activeGreetingCard?[activeGreetingCard,...holidayGifts]:holidayGifts,true);if(!hits.length)return;let o=hits[0].object;if(activeGreetingCard&&o===activeGreetingCard){holidayRoom.remove(activeGreetingCard);disposeRoom(activeGreetingCard);activeGreetingCard=null;roomHint.textContent="Выбери подарок под ёлкой.";return;}while(o.parent&&o.parent!==holidayRoom)o=o.parent;const gift=o;if(!gift.userData.friend||gift.userData.opened)return;gift.userData.opened=true;const from=gift.position.clone(),start=performance.now();gift.traverse(v=>{if(v.material){v.material=v.material.clone();v.material.transparent=true;}});function open(now){if(!gift.parent)return;const p=Math.min(1,(now-start)/420);gift.position.y=from.y+p;gift.scale.setScalar(1-p*.72);gift.traverse(v=>{if(v.material&&"opacity"in v.material)v.material.opacity=1-p;});if(p<1)requestAnimationFrame(open);else{holidayRoom.remove(gift);disposeRoom(gift);showRoomGreeting({position:from,userData:{friend:gift.userData.friend}});}}requestAnimationFrame(open);}
+function pickHolidayGift(ev){if(!holidayRoomMode||!holidayRoom)return;const r=renderer.domElement.getBoundingClientRect();pointer.x=((ev.clientX-r.left)/r.width)*2-1;pointer.y=-((ev.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);const gifts=holidayGifts.filter(g=>g.parent===holidayRoom),hits=raycaster.intersectObjects(activeGreetingCard?[activeGreetingCard,...gifts]:gifts,true);if(!hits.length)return;let o=hits[0].object;if(activeGreetingCard&&o===activeGreetingCard){holidayRoom.remove(activeGreetingCard);disposeRoom(activeGreetingCard);activeGreetingCard=null;roomHint.textContent="Выбери подарок под ёлкой.";return;}while(o.parent&&o.parent!==holidayRoom)o=o.parent;const gift=o;if(!gift.userData.friend||gift.userData.opened)return;gift.userData.opened=true;const from=gift.position.clone(),start=performance.now();gift.traverse(v=>{if(v.material){v.material=v.material.clone();v.material.transparent=true;}});function opening(now){if(!gift.parent)return;const p=Math.min(1,(now-start)/420);gift.position.y=from.y+p;gift.scale.setScalar(1-p*.72);gift.traverse(v=>{if(v.material&&"opacity"in v.material)v.material.opacity=1-p;});if(p<1)requestAnimationFrame(opening);else{holidayRoom.remove(gift);disposeRoom(gift);showRoomGreeting({position:from,userData:{friend:gift.userData.friend}});}}requestAnimationFrame(opening);}
 function enterHolidayRoom(){if(holidayRoomMode)return;holidayRoomMode=true;holidayRoomSavedCamera={position:camera.position.clone(),quaternion:camera.quaternion.clone(),yaw,pitch};world.visible=false;stars.visible=false;holidayGifts=[];activeGreetingCard=null;holidayRoom=buildHolidayRoom();scene.add(holidayRoom);camera.position.set(0,6.4,17.2);camera.lookAt(0,2.65,0);document.body.classList.add("holiday-room-mode");roomControls.hidden=false;roomLoading.hidden=true;roomHint.textContent="Выбери подарок под ёлкой.";}
 function exitHolidayRoom(){if(!holidayRoomMode)return;holidayRoomMode=false;if(holidayRoom){scene.remove(holidayRoom);disposeRoom(holidayRoom);holidayRoom=null;}holidayGifts=[];activeGreetingCard=null;world.visible=true;stars.visible=true;if(holidayRoomSavedCamera){camera.position.copy(holidayRoomSavedCamera.position);camera.quaternion.copy(holidayRoomSavedCamera.quaternion);yaw=holidayRoomSavedCamera.yaw;pitch=holidayRoomSavedCamera.pitch;holidayRoomSavedCamera=null;}document.body.classList.remove("holiday-room-mode");roomControls.hidden=true;}
 roomCodeButton.addEventListener("click",()=>{if(roomCodeInput.value.trim().toLowerCase()!=="new year"){showToast("Код не подошёл. Попробуй ещё раз.");roomCodeInput.focus();return;}settingsMenu.hidden=true;menuToggle.setAttribute("aria-expanded","false");roomLoading.hidden=false;setTimeout(enterHolidayRoom,650);});
