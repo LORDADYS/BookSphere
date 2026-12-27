@@ -1446,26 +1446,32 @@ function buildHolidayRoom(){
  g.add(new THREE.HemisphereLight(0xdce8ff,0x39251c,1.5));const light=new THREE.PointLight(0xffd18a,95,32);light.position.set(0,6,1);g.add(light);
  const tree=new THREE.Group();tree.position.z=-.2;tree.scale.setScalar(1.12);g.add(tree);
   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.24,.42,2.2,12),roomMaterial(0x70452d));trunk.position.y=1;tree.add(trunk);
-  const branchGeo=new THREE.ConeGeometry(.48,1,8),needleGeo=new THREE.IcosahedronGeometry(.19,0);
-  for(let tier=0;tier<8;tier++){
-    const y=.95+tier*.92,reach=2.8-tier*.27,len=reach*1.18,branchCount=16;
-    for(let j=0;j<branchCount;j++){
-      const angle=j/branchCount*Math.PI*2+(tier%2)*.16;
-      const dir=new THREE.Vector3(Math.cos(angle),-.34,Math.sin(angle)).normalize();
-      const branch=new THREE.Mesh(branchGeo,green);branch.scale.set(1,len,1);
-      branch.position.set(Math.cos(angle)*.22,y,Math.sin(angle)*.22);
-      branch.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);tree.add(branch);
-      for(let k=1;k<=3;k++){
-        const along=len*(.18+k*.19),radius=.48*(1-along/len)*.78;
-        const tuft=new THREE.Mesh(needleGeo,green);tuft.scale.set(radius*1.5,.2+radius*.7,radius*1.5);
-        tuft.position.set(Math.cos(angle)*(.22+dir.x*along),y+dir.y*along,Math.sin(angle)*(.22+dir.z*along));
-        tuft.rotation.y=angle;tree.add(tuft);
-      }
-    }
+  // Перекрывающиеся ярусы формируют цельный силуэт ели без отдельных парящих элементов хвои.
+  const foliageTiers=[
+    [2.8,2.55,1.25],[2.52,2.5,2.15],[2.22,2.4,3.05],[1.9,2.3,3.95],
+    [1.58,2.12,4.82],[1.25,1.9,5.65],[.9,1.65,6.42],[.55,1.35,7.08]
+  ];
+  foliageTiers.forEach(([radius,height,y],i)=>{
+    const tier=new THREE.Mesh(new THREE.ConeGeometry(radius,height,32,1),green);
+    tier.position.set(0,y,0);
+    tier.material=green;
+    tree.add(tier);
+  });
+  // Пятиконечная верхушка вместо геометрического кристалла.
+  const starShape=new THREE.Shape();
+  for(let i=0;i<10;i++){
+    const angle=-Math.PI/2+i*Math.PI/5,r=i%2===0?.52:.23,x=Math.cos(angle)*r,y=Math.sin(angle)*r;
+    if(i===0)starShape.moveTo(x,y);else starShape.lineTo(x,y);
   }
-  const star=new THREE.Mesh(new THREE.OctahedronGeometry(.48),gold);star.position.y=8.45;tree.add(star);
+  starShape.closePath();
+  const star=new THREE.Mesh(new THREE.ExtrudeGeometry(starShape,{depth:.12,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.035,bevelThickness:.035}),gold);
+  star.position.set(0,8.02,0);tree.add(star);
   const ornamentColors=[0xffd36a,0xfff1c2,0xd94d55,0x75c9b0];
-  for(let i=0;i<150;i++){const t=i/150*Math.PI*11,y=.8+i/150*7.4,r=2.9*(1-y/9.2)+.35,b=new THREE.Mesh(new THREE.SphereGeometry(.085,10,8),new THREE.MeshStandardMaterial({color:ornamentColors[i%4],metalness:.35,roughness:.28}));b.position.set(Math.cos(t)*r,y,Math.sin(t)*r);tree.add(b);}
+  for(let i=0;i<150;i++){
+    const t=i/150*Math.PI*11,y=.45+i/150*7.35,r=2.9*(1-y/8.4)+.22;
+    const b=new THREE.Mesh(new THREE.SphereGeometry(.085,10,8),new THREE.MeshStandardMaterial({color:ornamentColors[i%4],metalness:.35,roughness:.28}));
+    b.position.set(Math.cos(t)*r,y,Math.sin(t)*r);tree.add(b);
+  }
   friendGreetingArchive.forEach((f,i)=>{const inner=i%2===0,ringIndex=Math.floor(i/2),ringCount=inner?37:36,an=ringIndex/ringCount*Math.PI*2+(inner?0:.085),r=inner?5.65:8.15,d=new THREE.Group();d.position.set(Math.cos(an)*r,.05,Math.sin(an)*r-.2);const w=.52+(i%3)*.055,h=.46+(i%4)*.05,z=.5+(i%2)*.05,base=inner?red:cream,b=new THREE.Mesh(new THREE.BoxGeometry(w,h,z),base);b.position.y=h/2;d.add(b);const lid=new THREE.Mesh(new THREE.BoxGeometry(w*1.08,.14,z*1.08),i%2===0?cream:red);lid.position.y=h+.07;d.add(lid);const band=new THREE.Mesh(new THREE.BoxGeometry(.12,h+.02,z+.02),gold);band.position.y=h/2;d.add(band);const bow=new THREE.Mesh(new THREE.BoxGeometry(w,.04,.12),cream);bow.position.y=h+.15;d.add(bow);d.userData={friend:f,opened:false};g.add(d);holidayGifts.push(d);});return g;
 }
 function disposeRoom(g){g.traverse(o=>{o.geometry?.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{m.map?.dispose();m.dispose();});}});}
