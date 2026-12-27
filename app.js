@@ -1480,8 +1480,13 @@ async function loadDecoratedFir(){
  }
 }
 async function buildHolidayRoom(){
- const g=new THREE.Group();g.name="lazy-new-year-room";const wall=new THREE.MeshBasicMaterial({color:0x243044}),floor=new THREE.MeshBasicMaterial({color:0x5b382c}),green=roomMaterial(0x14513b),red=roomMaterial(0xa52d3c),cream=roomMaterial(0xf4e5c7),gold=roomMaterial(0xf2c96d);
- roomBox(g,[26,.5,26],[0,-.3,0],floor);roomBox(g,[26,13,.45],[0,6.2,-12.8],wall);roomBox(g,[.45,13,26],[-12.8,6.2,0],wall);roomBox(g,[.45,13,26],[12.8,6.2,0],wall);roomBox(g,[26,.45,26],[0,12.7,0],wall);
+ const g=new THREE.Group();g.name="lazy-new-year-room";const wall=new THREE.MeshBasicMaterial({color:0x344255}),floor=new THREE.MeshBasicMaterial({color:0x5b382c}),ceiling=new THREE.MeshBasicMaterial({color:0x182f35}),cornerTrim=new THREE.MeshBasicMaterial({color:0x9b8058}),green=roomMaterial(0x14513b),red=roomMaterial(0xa52d3c),cream=roomMaterial(0xf4e5c7),gold=roomMaterial(0xf2c96d);
+ roomBox(g,[26,.5,26],[0,-.3,0],floor);
+ // Все четыре стены выполнены одним материалом; потолок выделен отдельным цветом.
+ roomBox(g,[26,13,.45],[0,6.2,-12.8],wall);roomBox(g,[.45,13,26],[-12.8,6.2,0],wall);roomBox(g,[.45,13,26],[12.8,6.2,0],wall);
+ roomBox(g,[26,.45,26],[0,12.7,0],ceiling);
+ // Вертикальные декоративные полосы обозначают четыре внутренних угла.
+ for(const x of [-12.48,12.48])for(const z of [-12.48,12.48])roomBox(g,[.18,13,.18],[x,6.2,z],cornerTrim);
  // Равномерное рассеянное освещение всей комнаты без локальных источников.
  g.add(new THREE.AmbientLight(0xffffff,1.7));
  const tree=new THREE.Group();tree.name="external-decorated-fir";tree.position.z=-.2;tree.scale.setScalar(1.12);g.add(tree);
