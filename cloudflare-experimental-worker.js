@@ -1,9 +1,7 @@
-import { pbkdf2 } from "node:crypto";
-
 const SESSION_COOKIE = "bs_session";
 const SESSION_SECONDS = 365 * 24 * 60 * 60;
 const RENEW_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
-const PBKDF2_ITERATIONS = 310000;
+const PBKDF2_ITERATIONS = 100000;
 const encoder = new TextEncoder();
 
 function json(data, status = 200, headers = {}) {
@@ -34,13 +32,20 @@ async function sha256(value) {
   return hex(await crypto.subtle.digest("SHA-256", encoder.encode(value)));
 }
 
-function derivePbkdf2(secret, salt, iterations) {
-  return new Promise((resolve, reject) => {
-    pbkdf2(secret, salt, iterations, 32, "sha256", (error, derived) => {
-      if (error) reject(error);
-      else resolve(new Uint8Array(derived));
-    });
-  });
+async function derivePbkdf2(secret, salt, iterations) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    { name: "PBKDF2" },
+    false,
+    ["deriveBits"]
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", salt, iterations, hash: "SHA-256" },
+    key,
+    256
+  );
+  return new Uint8Array(bits);
 }
 
 async function hashSecret(secret, setStage = () => {}) {
