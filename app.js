@@ -1524,7 +1524,118 @@ async function buildHolidayRoom(){
 }
 function disposeRoom(g){g.traverse(o=>{o.geometry?.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{m.map?.dispose();m.dispose();});}});}
 function showRoomGreeting(gift){const f=gift.userData.friend;if(activeGreetingCard){holidayRoom.remove(activeGreetingCard);disposeRoom(activeGreetingCard);}const card=new THREE.Mesh(sharedBookGeometry,new THREE.MeshBasicMaterial({map:makeFriendGreetingTexture(f),side:THREE.DoubleSide}));card.userData.isNewYearCard=true;card.scale.setScalar(2.23);addHolidayCardBorder(card);addBookSelectionHighlight(card);card.position.copy(gift.position);card.position.y+=1.2;card.quaternion.copy(camera.quaternion);holidayRoom.add(card);activeGreetingCard=card;const from=card.position.clone(),viewDirection=new THREE.Vector3();camera.getWorldDirection(viewDirection);const to=camera.position.clone().addScaledVector(viewDirection,4.6),start=performance.now();function fly(now){if(!card.parent)return;const p=Math.min(1,(now-start)/850),v=1-Math.pow(1-p,3);card.position.lerpVectors(from,to,v);card.quaternion.copy(camera.quaternion);if(p<1)requestAnimationFrame(fly);}requestAnimationFrame(fly);roomHint.textContent="Поздравление для "+f.name+".";}
-async function pickHolidayGift(ev){if(!holidayRoomMode||!holidayRoom)return;const r=renderer.domElement.getBoundingClientRect();pointer.x=((ev.clientX-r.left)/r.width)*2-1;pointer.y=-((ev.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);const gifts=holidayGifts.filter(g=>g.parent===holidayRoom),hits=raycaster.intersectObjects(activeGreetingCard?[activeGreetingCard,...gifts]:gifts,true);if(!hits.length)return;let o=hits[0].object;if(activeGreetingCard&&o===activeGreetingCard){holidayRoom.remove(activeGreetingCard);disposeRoom(activeGreetingCard);activeGreetingCard=null;const gift=holidayGifts[0];if(gift){gift.visible=true;gift.userData.friend=null;gift.userData.opened=false;gift.userData.checking=false;gift.scale.setScalar(1);}roomHint.textContent="Нажми на подарок и введи свой код.";return;}while(o.parent&&o.parent!==holidayRoom)o=o.parent;const gift=o;if(gift.userData.opened||gift.userData.checking)return;gift.userData.checking=true;const enteredCode=window.prompt("Введи свой персональный код подарка:");if(enteredCode===null){gift.userData.checking=false;return;}const normalizedCode=enteredCode.replace(/[^a-z0-9]/gi,"").toUpperCase();if(normalizedCode.length!==12){gift.userData.checking=false;showToast("Код должен содержать 12 символов.");return;}try{const response=await fetch("https://booksphere-api.booksphere-vitya.workers.dev/greeting?code="+encodeURIComponent(normalizedCode),{headers:{Accept:"application/json"}});const result=await response.json();if(!response.ok||!result?.name||!result?.greeting)throw new Error("Invalid code");gift.userData.friend=result;}catch(error){gift.userData.checking=false;showToast("Код не подошёл. Проверь его и попробуй ещё раз.");return;}gift.userData.checking=false;gift.userData.opened=true;const from=gift.position.clone(),start=performance.now();gift.traverse(v=>{if(v.material){v.material=v.material.clone();v.material.transparent=true;}});function opening(now){if(!gift.parent)return;const p=Math.min(1,(now-start)/420);gift.position.y=from.y+p;gift.scale.setScalar(1-p*.72);gift.traverse(v=>{if(v.material&&"opacity"in v.material)v.material.opacity=1-p;});if(p<1)requestAnimationFrame(opening);else{gift.visible=false;gift.scale.setScalar(1);gift.position.copy(from);gift.traverse(v=>{if(v.material&&"opacity"in v.material)v.material.opacity=1;});showRoomGreeting({position:from,userData:{friend:gift.userData.friend}});}}requestAnimationFrame(opening);}
+let pendingHolidayGift=null;
+const giftCodeOverlay=document.createElement("div");
+giftCodeOverlay.className="gift-code-overlay";
+giftCodeOverlay.hidden=true;
+giftCodeOverlay.innerHTML=`
+  <section class="gift-code-dialog" role="dialog" aria-modal="true" aria-labelledby="gift-code-title">
+    <button class="gift-code-close" type="button" aria-label="Закрыть">×</button>
+    <div class="gift-code-ornament" aria-hidden="true">✦</div>
+    <p class="gift-code-eyebrow">ЛИЧНОЕ ПОЗДРАВЛЕНИЕ</p>
+    <h2 id="gift-code-title">Открой свой подарок</h2>
+    <p class="gift-code-copy">Введи персональный код из 12 символов, чтобы получить поздравление.</p>
+    <form class="gift-code-form">
+      <input class="gift-code-input" type="text" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ТВОЙ КОД" aria-label="Персональный код" required>
+      <p class="gift-code-error" role="alert" aria-live="polite"></p>
+      <button class="gift-code-submit" type="submit">Открыть поздравление <span aria-hidden="true">✧</span></button>
+    </form>
+  </section>`;
+document.body.appendChild(giftCodeOverlay);
+const giftCodeForm=giftCodeOverlay.querySelector(".gift-code-form");
+const giftCodeInput=giftCodeOverlay.querySelector(".gift-code-input");
+const giftCodeError=giftCodeOverlay.querySelector(".gift-code-error");
+const giftCodeSubmit=giftCodeOverlay.querySelector(".gift-code-submit");
+function closeGiftCodeModal(){
+  giftCodeOverlay.hidden=true;
+  if(pendingHolidayGift)pendingHolidayGift.userData.checking=false;
+  pendingHolidayGift=null;
+  giftCodeForm.reset();
+  giftCodeError.textContent="";
+  giftCodeSubmit.disabled=false;
+  giftCodeSubmit.textContent="Открыть поздравление ✧";
+}
+giftCodeOverlay.querySelector(".gift-code-close").addEventListener("click",closeGiftCodeModal);
+giftCodeOverlay.addEventListener("click",e=>{if(e.target===giftCodeOverlay)closeGiftCodeModal();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!giftCodeOverlay.hidden)closeGiftCodeModal();});
+function animateHolidayGiftOpen(gift){
+  gift.userData.checking=false;
+  gift.userData.opened=true;
+  const from=gift.position.clone(),start=performance.now();
+  gift.traverse(v=>{if(v.material){v.material=v.material.clone();v.material.transparent=true;}});
+  function opening(now){
+    if(!gift.parent)return;
+    const p=Math.min(1,(now-start)/420);
+    gift.position.y=from.y+p;
+    gift.scale.setScalar(1-p*.72);
+    gift.traverse(v=>{if(v.material&&"opacity"in v.material)v.material.opacity=1-p;});
+    if(p<1)requestAnimationFrame(opening);
+    else{
+      gift.visible=false;gift.scale.setScalar(1);gift.position.copy(from);
+      gift.traverse(v=>{if(v.material&&"opacity"in v.material)v.material.opacity=1;});
+      showRoomGreeting({position:from,userData:{friend:gift.userData.friend}});
+    }
+  }
+  requestAnimationFrame(opening);
+}
+giftCodeForm.addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!pendingHolidayGift)return;
+  const gift=pendingHolidayGift;
+  const normalizedCode=giftCodeInput.value.replace(/[^a-z0-9]/gi,"").toUpperCase();
+  if(normalizedCode.length!==12){
+    giftCodeError.textContent="Код должен содержать ровно 12 символов.";
+    giftCodeInput.focus();
+    return;
+  }
+  giftCodeSubmit.disabled=true;
+  giftCodeSubmit.textContent="Проверяем код…";
+  giftCodeError.textContent="";
+  try{
+    const response=await fetch("https://booksphere-api.booksphere-vitya.workers.dev/greeting?code="+encodeURIComponent(normalizedCode),{headers:{Accept:"application/json"}});
+    const result=await response.json();
+    if(!response.ok||!result?.name||!result?.greeting)throw new Error("Invalid code");
+    gift.userData.friend=result;
+    giftCodeOverlay.hidden=true;
+    pendingHolidayGift=null;
+    giftCodeForm.reset();
+    animateHolidayGiftOpen(gift);
+  }catch(error){
+    giftCodeError.textContent="Код не подошёл. Проверь его и попробуй ещё раз.";
+    giftCodeSubmit.disabled=false;
+    giftCodeSubmit.textContent="Открыть поздравление ✧";
+    giftCodeInput.focus();
+  }
+});
+async function pickHolidayGift(ev){
+  if(!holidayRoomMode||!holidayRoom)return;
+  const r=renderer.domElement.getBoundingClientRect();
+  pointer.x=((ev.clientX-r.left)/r.width)*2-1;
+  pointer.y=-((ev.clientY-r.top)/r.height)*2+1;
+  raycaster.setFromCamera(pointer,camera);
+  const gifts=holidayGifts.filter(g=>g.parent===holidayRoom);
+  const hits=raycaster.intersectObjects(activeGreetingCard?[activeGreetingCard,...gifts]:gifts,true);
+  if(!hits.length)return;
+  let o=hits[0].object;
+  if(activeGreetingCard&&o===activeGreetingCard){
+    holidayRoom.remove(activeGreetingCard);disposeRoom(activeGreetingCard);activeGreetingCard=null;
+    const gift=holidayGifts[0];
+    if(gift){gift.visible=true;gift.userData.friend=null;gift.userData.opened=false;gift.userData.checking=false;gift.scale.setScalar(1);}
+    roomHint.textContent="Нажми на подарок и введи свой код.";
+    return;
+  }
+  while(o.parent&&o.parent!==holidayRoom)o=o.parent;
+  const gift=o;
+  if(gift.userData.opened||gift.userData.checking)return;
+  gift.userData.checking=true;
+  pendingHolidayGift=gift;
+  giftCodeOverlay.hidden=false;
+  giftCodeInput.value="";
+  giftCodeError.textContent="";
+  giftCodeSubmit.disabled=false;
+  giftCodeSubmit.textContent="Открыть поздравление ✧";
+  requestAnimationFrame(()=>giftCodeInput.focus());
+}
 async function enterHolidayRoom(){if(holidayRoomMode)return;holidayRoomMode=true;mainAmbient.visible=false;glow.visible=false;holidayRoomSavedCamera={position:camera.position.clone(),quaternion:camera.quaternion.clone(),yaw,pitch};world.visible=false;stars.visible=false;holidayGifts=[];activeGreetingCard=null;roomHint.textContent="Один подарок.";try{holidayRoom=await buildHolidayRoom();if(!holidayRoomMode){disposeRoom(holidayRoom);return;}scene.add(holidayRoom);holidayOrbitAngle=0;holidayOrbitHeight=5.8;camera.position.set(0,4.4,10);camera.lookAt(0,3.8,0);document.body.classList.add("holiday-room-mode");roomControls.hidden=false;roomLoading.hidden=true;roomHint.textContent="Нажми на подарок и введи свой код.";}catch(error){console.error("BookSphere holiday tree load error:",error);holidayRoomMode=false;mainAmbient.visible=true;glow.visible=true;world.visible=true;stars.visible=true;roomLoading.hidden=true;roomControls.hidden=true;if(holidayRoomSavedCamera){camera.position.copy(holidayRoomSavedCamera.position);camera.quaternion.copy(holidayRoomSavedCamera.quaternion);yaw=holidayRoomSavedCamera.yaw;pitch=holidayRoomSavedCamera.pitch;holidayRoomSavedCamera=null;}showToast("Не удалось загрузить ёлку. Проверь подключение и попробуй ещё раз.");}}
 function exitHolidayRoom(){if(!holidayRoomMode)return;holidayRoomMode=false;mainAmbient.visible=true;glow.visible=true;if(holidayRoom){scene.remove(holidayRoom);disposeRoom(holidayRoom);holidayRoom=null;}holidayGifts=[];activeGreetingCard=null;world.visible=true;stars.visible=true;if(holidayRoomSavedCamera){camera.position.copy(holidayRoomSavedCamera.position);camera.quaternion.copy(holidayRoomSavedCamera.quaternion);yaw=holidayRoomSavedCamera.yaw;pitch=holidayRoomSavedCamera.pitch;holidayRoomSavedCamera=null;}document.body.classList.remove("holiday-room-mode");roomControls.hidden=true;}
 roomCodeButton.addEventListener("click",()=>{if(roomCodeInput.value!=="New Year"){showToast("Код не подошёл. Попробуй ещё раз.");roomCodeInput.focus();return;}settingsMenu.hidden=true;menuToggle.setAttribute("aria-expanded","false");roomLoading.hidden=false;roomLoading.querySelector("span").textContent="Готовим подарок…";setTimeout(()=>enterHolidayRoom(),250);});
