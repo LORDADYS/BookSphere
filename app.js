@@ -188,6 +188,22 @@ function showToast(message) {
   toastTimer = setTimeout(() => toast.classList.remove("visible"), 2600);
 }
 
+const logoutButton = document.querySelector("#logout-button");
+logoutButton?.addEventListener("click", async () => {
+  logoutButton.disabled = true;
+  try {
+    const response = await fetch("/api/auth/logout", {
+      method: "POST",
+      credentials: "same-origin"
+    });
+    if (!response.ok) throw new Error("Logout failed");
+    location.replace("/");
+  } catch {
+    logoutButton.disabled = false;
+    showToast("Не удалось выйти из аккаунта. Попробуй ещё раз.");
+  }
+});
+
 function makeCoverTexture(index) {
   const canvas = document.createElement("canvas");
   canvas.width = 384;
