@@ -1545,16 +1545,8 @@ function onPointerDown(event) {
   renderer.domElement.setPointerCapture?.(event.pointerId);
 }
 function onPointerMove(event) {
-  if (!dragging || interactionBusy) return;
-  const dx=event.clientX-lastX,dy=event.clientY-lastY;lastX=event.clientX;lastY=event.clientY;
-  if(holidayRoomMode){
-    if(Math.hypot(event.clientX-downX,event.clientY-downY)>5)holidayPointerMoved=true;
-    holidayOrbitAngle-=dx*.006;
-    holidayOrbitHeight=THREE.MathUtils.clamp(holidayOrbitHeight+dy*.018,3.2,8.2);
-    camera.position.set(Math.sin(holidayOrbitAngle)*11.5,holidayOrbitHeight,Math.cos(holidayOrbitAngle)*11.5);
-    camera.lookAt(0,4.1,0);return;
-  }
-  yaw-=dx*.0045;pitch=THREE.MathUtils.clamp(pitch-dy*.004,-1.35,1.35);updateCamera();
+  if (!dragging) return;
+  if (Math.hypot(event.clientX-downX,event.clientY-downY)>5) holidayPointerMoved=true;
 }
 function onPointerUp(event) {
   if(!dragging)return;
