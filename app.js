@@ -1482,7 +1482,26 @@ async function buildHolidayRoom(){
  const g=new THREE.Group();g.name="lazy-new-year-room";const wall=roomMaterial(0x243044),floor=roomMaterial(0x5b382c),trim=roomMaterial(0xd5b47a),green=roomMaterial(0x14513b),red=roomMaterial(0xa52d3c),cream=roomMaterial(0xf4e5c7),gold=roomMaterial(0xf2c96d);
  roomBox(g,[26,.5,26],[0,-.3,0],floor);roomBox(g,[26,13,.45],[0,6.2,-12.8],wall);roomBox(g,[.45,13,26],[-12.8,6.2,0],wall);roomBox(g,[.45,13,26],[12.8,6.2,0],wall);roomBox(g,[26,.45,26],[0,12.7,0],wall);
  for(const px of [-7.5,0,7.5]){const p=new THREE.Mesh(new THREE.PlaneGeometry(3.2,3.2),new THREE.MeshBasicMaterial({color:0x172c46}));p.position.set(px,7,-12.53);g.add(p);roomBox(g,[3.5,.12,.12],[px,8.65,-12.42],trim);roomBox(g,[3.5,.12,.12],[px,5.35,-12.42],trim);roomBox(g,[.12,3.4,.12],[px-1.7,7,-12.42],trim);roomBox(g,[.12,3.4,.12],[px+1.7,7,-12.42],trim);}
- g.add(new THREE.HemisphereLight(0xdce8ff,0x39251c,1.5));const light=new THREE.PointLight(0xffd18a,95,32);light.position.set(0,6,1);g.add(light);
+ // Мягкий общий свет и отдельные источники по стенам и потолку.
+ g.add(new THREE.HemisphereLight(0xdce8ff,0x39251c,.48));
+ const sconceGlow=new THREE.MeshStandardMaterial({color:0xffdca0,emissive:0xffb84d,emissiveIntensity:2.2});
+ for(const side of [-1,1]){
+  for(const z of [-7,0,7]){
+   const fixture=new THREE.Mesh(new THREE.BoxGeometry(.16,.48,.34),sconceGlow);
+   fixture.position.set(side*12.48,7.8,z);g.add(fixture);
+   const lamp=new THREE.PointLight(0xffd39a,48,17,1.7);
+   lamp.position.set(side*12.05,7.8,z);g.add(lamp);
+  }
+ }
+ for(const x of [-7,7]){
+  for(const z of [-7,7]){
+   const panel=new THREE.Mesh(new THREE.BoxGeometry(1.5,.12,1.5),sconceGlow);
+   panel.position.set(x,12.38,z);g.add(panel);
+   const target=new THREE.Object3D();target.position.set(x,0,z);g.add(target);
+   const down=new THREE.SpotLight(0xffe1b5,310,29,Math.PI/3,0.72,1.35);
+   down.position.set(x,12.15,z);down.target=target;g.add(down);
+  }
+ }
  const tree=new THREE.Group();tree.name="external-decorated-fir";tree.position.z=-.2;tree.scale.setScalar(1.12);g.add(tree);
   // Модель загружается только после ввода правильного кода, вместе с декодерами GLB.
   const treeModel=await loadDecoratedFir();
