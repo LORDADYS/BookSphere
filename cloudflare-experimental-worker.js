@@ -148,7 +148,7 @@ async function isRateLimited(env, loginNormalized, request) {
   const row = await env.ACCOUNTS_DB.prepare(
     `SELECT COUNT(*) AS attempts FROM login_attempts
       WHERE (login_normalized = ? OR ip_hash = ?)
-        AND attempted_at >= datetime('now', '-15 minutes')`
+        AND julianday(attempted_at) >= julianday('now', '-15 minutes')`
   ).bind(loginNormalized, ipHash).first();
   return Number(row?.attempts || 0) >= 10;
 }
