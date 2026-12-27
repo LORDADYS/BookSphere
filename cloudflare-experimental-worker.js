@@ -1,3 +1,5 @@
+import { pbkdf2 } from "node:crypto";
+
 const SESSION_COOKIE = "bs_session";
 const SESSION_SECONDS = 365 * 24 * 60 * 60;
 const RENEW_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
@@ -32,19 +34,22 @@ async function sha256(value) {
   return hex(await crypto.subtle.digest("SHA-256", encoder.encode(value)));
 }
 
+function derivePbkdf2(secret, salt, iterations) {
+  return new Promise((resolve, reject) => {
+    pbkdf2(secret, salt, iterations, 32, "sha256", (error, derived) => {
+      if (error) reject(error);
+      else resolve(new Uint8Array(derived));
+    });
+  });
+}
+
 async function hashSecret(secret, setStage = () => {}) {
   setStage("salt");
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  setStage("import-key");
-  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), "PBKDF2", false, ["deriveBits"]);
   setStage("derive-bits");
-  const bits = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", hash: "SHA-256", salt, iterations: PBKDF2_ITERATIONS },
-    key,
-    256
-  );
+  const derived = await derivePbkdf2(secret, salt, PBKDF2_ITERATIONS);
   setStage("encode-hash");
-  return `pbkdf2-sha256${PBKDF2_ITERATIONS}${base64url(salt)}${base64url(new Uint8Array(bits))}`;
+  return `pbkdf2-sha256$${PBKDF2_ITERATIONS}$${base64url(salt)}$${base64url(derived)}`;
 }
 
 async function verifySecret(secret, stored) {
@@ -53,13 +58,7 @@ async function verifySecret(secret, stored) {
     if (scheme !== "pbkdf2-sha256") return false;
     const iterations = Number(iterationsText);
     if (!Number.isInteger(iterations) || iterations < 100000 || iterations > 1000000) return false;
-    const key = await crypto.subtle.importKey("raw", encoder.encode(secret), "PBKDF2", false, ["deriveBits"]);
-    const bits = await crypto.subtle.deriveBits(
-      { name: "PBKDF2", hash: "SHA-256", salt: fromBase64url(saltText), iterations },
-      key,
-      256
-    );
-    const actual = new Uint8Array(bits);
+    const actual = await derivePbkdf2(secret, fromBase64url(saltText), iterations);
     const expected = fromBase64url(expectedText);
     if (actual.length !== expected.length) return false;
     let diff = 0;
