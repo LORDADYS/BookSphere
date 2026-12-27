@@ -7,7 +7,7 @@ const encoder = new TextEncoder();
 function json(data, status = 200, headers = {}) {
   const h = new Headers(headers);
   h.set("Content-Type", "application/json; charset=utf-8");
-  h.set("Cache-Control", "no-store");
+  if (!h.has("Cache-Control")) h.set("Cache-Control", "no-store");
   h.set("X-Content-Type-Options", "nosniff");
   return new Response(JSON.stringify(data), { status, headers: h });
 }
