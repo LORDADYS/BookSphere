@@ -413,6 +413,24 @@ export default {
 
     if (path === "/health" && method === "GET") return json({ ok: true, service: "booksphere-experimental" });
 
+    if (method === "GET" && (path === "/vendor/three.module.js" || path === "/vendor/CSS3DRenderer.js")) {
+      const vendorUrl = path === "/vendor/three.module.js"
+        ? "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+        : "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/renderers/CSS3DRenderer.js";
+      try {
+        const upstream = await fetch(vendorUrl, { cf: { cacheTtl: 86400, cacheEverything: true } });
+        if (!upstream.ok) return new Response("Three.js dependency unavailable", { status: 502 });
+        const headers = new Headers(upstream.headers);
+        headers.set("Content-Type", "application/javascript; charset=utf-8");
+        headers.set("Cache-Control", "public, max-age=86400");
+        headers.set("X-Content-Type-Options", "nosniff");
+        return new Response(upstream.body, { status: 200, headers });
+      } catch (error) {
+        console.error("Three.js dependency proxy failed", error);
+        return new Response("Three.js dependency unavailable", { status: 502 });
+      }
+    }
+
     const session = await getSession(request, env);
     if (!session) {
       if (method === "GET" && !path.startsWith("/api/")) {
