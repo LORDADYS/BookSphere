@@ -241,12 +241,15 @@ async function handleRecovery(request, env) {
   if (!loginNormalized || !recoveryPassword || newPassword.length < 12 || newPassword.length > 256) {
     return json({ error: "Проверь данные. Новый пароль должен содержать не менее 12 символов." }, 400);
   }
+  if (await isRateLimited(env, loginNormalized, request)) {
+    return json({ error: "Слишком много попыток. Подожди 15 минут и попробуй снова." }, 429);
+  }
   const user = await env.ACCOUNTS_DB.prepare(
     "SELECT id, recovery_secret_hash FROM users WHERE login_normalized = ? AND status = 'active' LIMIT 1"
   ).bind(loginNormalized).first();
-  if (!user || !await verifySecret(recoveryPassword, user.recovery_secret_hash)) {
-    return json({ error: "Не удалось подтвердить данные для восстановления." }, 401);
-  }
+  const valid = !!user && await verifySecret(recoveryPassword, user.recovery_secret_hash);
+  await recordLoginAttempt(env, loginNormalized, request, valid);
+  if (!valid) return json({ error: "Не удалось подтвердить данные для восстановления." }, 401);
   const passwordHash = await hashSecret(newPassword);
   await env.ACCOUNTS_DB.batch([
     env.ACCOUNTS_DB.prepare("UPDATE users SET password_hash = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?").bind(passwordHash, user.id),
