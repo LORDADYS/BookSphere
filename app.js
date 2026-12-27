@@ -1456,7 +1456,7 @@ async function loadDecoratedFir(){
   model.name="Tevy-CC0-Decorated-Christmas-Tree";
   const bounds=new THREE.Box3().setFromObject(model);
   const size=bounds.getSize(new THREE.Vector3());
-  const scale=7.8/Math.max(size.y,.001);
+  const scale=(7.8*2)/Math.max(size.y,.001);
   model.scale.setScalar(scale);
   model.updateMatrixWorld(true);
   const fitted=new THREE.Box3().setFromObject(model);
