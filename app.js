@@ -1470,18 +1470,7 @@ async function loadDecoratedFir(){
    object.receiveShadow=true;
    if(object.material){
     const materials=Array.isArray(object.material)?object.material:[object.material];
-    const isBauble=object.geometry?.type==="SphereGeometry"||/ornament|bauble|christmas.?ball/i.test(object.name||"");
-    materials.forEach(material=>{
-     if(isBauble&&material.isMeshStandardMaterial){
-      const luminance=material.color.r*.2126+material.color.g*.7152+material.color.b*.0722;
-      if(luminance<.12)material.color.set(0xc58b45);
-      material.metalness=Math.min(material.metalness,.18);
-      material.roughness=Math.max(material.roughness,.34);
-      material.emissive.copy(material.color);
-      material.emissiveIntensity=.28;
-     }
-     material.needsUpdate=true;
-    });
+    materials.forEach(material=>{material.needsUpdate=true;});
    }
   });
   return model;
