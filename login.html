@@ -32,7 +32,7 @@
     <label for="nickname">Никнейм Author.Today</label><input id="nickname" name="nickname" required maxlength="80">
     <label for="author-id">ID профиля Author.Today</label><input id="author-id" name="authorId" required maxlength="120">
     <div class="warning">Не меняйте айди иначе ваш аккаунт будет утерян!</div>
-    <div class="warning">Указывайте свои данные с автор тудей иначе вы можете быть зпбанены</div>
+    <div class="warning">Указывайте только свои данные с автор тудей иначе вы можете быть забанены!</div>
     <label for="reg-password">Основной пароль (не менее 12 символов)</label><input id="reg-password" name="password" type="password" autocomplete="new-password" required minlength="12">
     <label for="recovery-password">Резервный пароль (не менее 12 символов, должен отличаться)</label><input id="recovery-password" name="recoveryPassword" type="password" autocomplete="new-password" required minlength="12">
     <button type="submit">Создать аккаунт</button>
@@ -44,7 +44,7 @@
     <button type="submit">Сменить пароль</button>
   </form>
   <div id="message" class="error" role="status" aria-live="polite"></div>
-  <div class="note">Пароли не отображаются другим пользователям и хранятся только в виде криптографических хешей. Не используй пароль от других сайтов.</div>
+  <div class="note"></div>
 </main>
 <script>
 const forms={login:document.querySelector("#login-form"),register:document.querySelector("#register-form"),recover:document.querySelector("#recover-form")};
