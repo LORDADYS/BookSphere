@@ -1493,10 +1493,10 @@ async function buildHolidayRoom(){
  roomBox(g,[.16,.075,22.8],[11.45,12.28,0],perimeterLight);
  // Дополнительные источники мягко подсвечивают стены по периметру.
  for(const x of [-7,0,7]){
-  for(const z of [-11.1,11.1]){const light=new THREE.PointLight(0xffdca3,2.2,10,2);light.position.set(x,11.75,z);g.add(light);}
+  for(const z of [-11.1,11.1]){const light=new THREE.PointLight(0xffdca3,11,10,2);light.position.set(x,11.75,z);g.add(light);}
  }
  for(const z of [-5.5,5.5]){
-  for(const x of [-11.1,11.1]){const light=new THREE.PointLight(0xffdca3,2.2,10,2);light.position.set(x,11.75,z);g.add(light);}
+  for(const x of [-11.1,11.1]){const light=new THREE.PointLight(0xffdca3,11,10,2);light.position.set(x,11.75,z);g.add(light);}
  }
  // Вертикальные декоративные полосы обозначают четыре внутренних угла.
  for(const x of [-12.48,12.48])for(const z of [-12.48,12.48])roomBox(g,[.18,13,.18],[x,6.2,z],cornerTrim);
