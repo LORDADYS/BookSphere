@@ -283,11 +283,11 @@ async function handleSession(request, env) {
 
 
 function parseAudiobookCatalog(html, page) {
-  const ids = [...new Set([...html.matchAll(/href=["'](?:https?:\\/\\/author\\.today)?\\/audiobook\\/(\\d+)(?:[^"']*)?["']/gi)]
+  const ids = [...new Set([...html.matchAll(/href=["'](?:https?:\/\/author\.today)?\/audiobook\/(\d+)(?:[^"']*)?["']/gi)]
     .map(match => Number(match[1])).filter(id => Number.isSafeInteger(id) && id > 0))];
-  const pageNumbers = [...html.matchAll(/[?&]page=(\\d+)/gi)]
+  const pageNumbers = [...html.matchAll(/[?&]page=(\d+)/gi)]
     .map(match => Number(match[1])).filter(n => Number.isSafeInteger(n) && n > 0);
-  const dataPageNumbers = [...html.matchAll(/(?:data-page|data-total-pages|totalPages|lastPage)=["']?(\\d+)/gi)]
+  const dataPageNumbers = [...html.matchAll(/(?:data-page|data-total-pages|totalPages|lastPage)=["']?(\d+)/gi)]
     .map(match => Number(match[1])).filter(n => Number.isSafeInteger(n) && n > 0);
   return { ids, page, lastPage: Math.max(page, ...pageNumbers, ...dataPageNumbers), count: ids.length };
 }
@@ -389,7 +389,7 @@ export default {
     }
 
     if (method === "GET" && path === "/audiobooks") return proxyAudiobooks(url);
-    const workMatch = path.match(/^\\/work\\/(\\d+)\\/details\\/?$/);
+    const workMatch = path.match(/^\/work\/(\d+)\/details\/?$/);
     if (method === "GET" && workMatch) return proxyWorkDetails(Number(workMatch[1]));
 
     const response = await serveAsset(request, env);
