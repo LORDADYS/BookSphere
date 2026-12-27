@@ -1446,17 +1446,25 @@ function buildHolidayRoom(){
  g.add(new THREE.HemisphereLight(0xdce8ff,0x39251c,1.5));const light=new THREE.PointLight(0xffd18a,95,32);light.position.set(0,6,1);g.add(light);
  const tree=new THREE.Group();tree.position.z=-.2;tree.scale.setScalar(1.12);g.add(tree);
   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.24,.42,2.2,12),roomMaterial(0x70452d));trunk.position.y=1;tree.add(trunk);
-  // Перекрывающиеся ярусы формируют цельный силуэт ели без отдельных парящих элементов хвои.
-  const foliageTiers=[
-    [2.8,2.55,1.25],[2.52,2.5,2.15],[2.22,2.4,3.05],[1.9,2.3,3.95],
-    [1.58,2.12,4.82],[1.25,1.9,5.65],[.9,1.65,6.42],[.55,1.35,7.08]
-  ];
-  foliageTiers.forEach(([radius,height,y],i)=>{
-    const tier=new THREE.Mesh(new THREE.ConeGeometry(radius,height,32,1),green);
-    tier.position.set(0,y,0);
-    tier.material=green;
-    tree.add(tier);
-  });
+  // Единая органическая крона: неровный радиус по высоте и окружности вместо отдельных конусов.
+  const foliageGeometry=new THREE.BufferGeometry(),foliageVertices=[],foliageIndices=[];
+  const foliageRows=32,foliageSegments=72;
+  for(let row=0;row<=foliageRows;row++){
+    const t=row/foliageRows,y=.22+t*7.72;
+    for(let segment=0;segment<=foliageSegments;segment++){
+      const angle=segment/foliageSegments*Math.PI*2;
+      const outline=.94+.045*Math.sin(angle*9+t*13)+.025*Math.sin(angle*17-t*8)+.018*Math.sin(angle*5+t*27);
+      const radius=2.92*Math.pow(1-t,.82)*outline;
+      foliageVertices.push(Math.cos(angle)*radius,y,Math.sin(angle)*radius);
+      if(row<foliageRows&&segment<foliageSegments){
+        const a=row*(foliageSegments+1)+segment,b=a+foliageSegments+1;
+        foliageIndices.push(a,b,a+1,b,b+1,a+1);
+      }
+    }
+  }
+  foliageGeometry.setAttribute("position",new THREE.Float32BufferAttribute(foliageVertices,3));
+  foliageGeometry.setIndex(foliageIndices);foliageGeometry.computeVertexNormals();
+  const foliage=new THREE.Mesh(foliageGeometry,green);tree.add(foliage);
   // Пятиконечная верхушка вместо геометрического кристалла.
   const starShape=new THREE.Shape();
   for(let i=0;i<10;i++){
