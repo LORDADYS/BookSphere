@@ -1446,40 +1446,56 @@ function buildHolidayRoom(){
  g.add(new THREE.HemisphereLight(0xdce8ff,0x39251c,1.5));const light=new THREE.PointLight(0xffd18a,95,32);light.position.set(0,6,1);g.add(light);
  const tree=new THREE.Group();tree.position.z=-.2;tree.scale.setScalar(1.12);g.add(tree);
   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.24,.42,2.2,12),roomMaterial(0x70452d));trunk.position.y=1;tree.add(trunk);
-  // Единая органическая крона: неровный радиус по высоте и окружности вместо отдельных конусов.
-  const foliageGeometry=new THREE.BufferGeometry(),foliageVertices=[],foliageIndices=[];
-  const foliageRows=32,foliageSegments=72;
-  for(let row=0;row<=foliageRows;row++){
-    const t=row/foliageRows,y=.22+t*7.72;
-    for(let segment=0;segment<=foliageSegments;segment++){
-      const angle=segment/foliageSegments*Math.PI*2;
-      const outline=.94+.045*Math.sin(angle*9+t*13)+.025*Math.sin(angle*17-t*8)+.018*Math.sin(angle*5+t*27);
-      const radius=2.92*Math.pow(1-t,.82)*outline;
-      foliageVertices.push(Math.cos(angle)*radius,y,Math.sin(angle)*radius);
-      if(row<foliageRows&&segment<foliageSegments){
-        const a=row*(foliageSegments+1)+segment,b=a+foliageSegments+1;
-        foliageIndices.push(a,b,a+1,b,b+1,a+1);
+  // Базовый конус задаёт силуэт; прозрачная UV-текстура хвои лежит поверх него.
+  const treeHeight=7.8,treeRadius=2.94;
+  const baseCone=new THREE.Mesh(new THREE.ConeGeometry(treeRadius,treeHeight,96,1),roomMaterial(0x123b2d));
+  baseCone.position.y=treeHeight/2+.18;tree.add(baseCone);
+  const canvas=document.createElement("canvas");canvas.width=1536;canvas.height=1536;
+  const ctx=canvas.getContext("2d");
+  let seed=82731;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+  // Прозрачные промежутки между группами хвои позволяют видеть базовый конус.
+  for(let row=0;row<38;row++){
+    const v=.08+row*.0225,cy=(1-v)*canvas.height,taper=Math.max(.08,v);
+    const clusters=9,step=canvas.width/clusters;
+    for(let c=0;c<clusters;c++){
+      const cx=(c+.5)*step+(rand()-.5)*step*.34,span=step*(.7+rand()*.28);
+      for(let n=0;n<42;n++){
+        const along=(rand()-.5)*span,baseX=cx+along,baseY=cy+(rand()-.5)*22;
+        const length=(18+rand()*38)*taper,angle=(n%2?1:-1)*(.55+rand()*.8)+(rand()-.5)*.35;
+        ctx.beginPath();ctx.moveTo(baseX,baseY);ctx.lineTo(baseX+Math.cos(angle)*length,baseY+Math.sin(angle)*length);
+        ctx.strokeStyle=["#0a3023","#12452d","#1b5737","#276842","#34764a","#527f43"][Math.floor(rand()*6)];
+        ctx.lineWidth=1.4+rand()*2.3;ctx.lineCap="round";ctx.stroke();
       }
+      ctx.beginPath();ctx.moveTo(cx-span*.46,cy+8);ctx.quadraticCurveTo(cx,cy-10,cx+span*.46,cy+8);
+      ctx.strokeStyle="#553d25";ctx.lineWidth=2.2*taper;ctx.stroke();
     }
   }
-  foliageGeometry.setAttribute("position",new THREE.Float32BufferAttribute(foliageVertices,3));
-  foliageGeometry.setIndex(foliageIndices);foliageGeometry.computeVertexNormals();
-  const foliage=new THREE.Mesh(foliageGeometry,green);tree.add(foliage);
-  // Пятиконечная верхушка вместо геометрического кристалла.
+  // Спираль гирлянды с мягким свечением.
+  for(let turn=0;turn<5;turn++){
+    ctx.beginPath();
+    for(let x=0;x<=canvas.width;x+=4){const y=canvas.height*(.16+turn*.155)+Math.sin(x/canvas.width*Math.PI*2*5+turn*.75)*35;if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);}
+    ctx.strokeStyle="rgba(255,196,77,.9)";ctx.lineWidth=5;ctx.shadowColor="#ffbd45";ctx.shadowBlur=18;ctx.stroke();ctx.shadowBlur=0;
+    for(let x=12;x<canvas.width;x+=34){const y=canvas.height*(.16+turn*.155)+Math.sin(x/canvas.width*Math.PI*2*5+turn*.75)*35,r=3.2+rand()*2;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle="#fff2b0";ctx.shadowColor="#ffc34e";ctx.shadowBlur=17;ctx.fill();ctx.shadowBlur=0;}
+  }
+  const baubles=["#c52e38","#e4b95f","#1d76a0","#f0d9a0"];
+  for(let i=0;i<76;i++){
+    const x=rand()*canvas.width,y=canvas.height*(.12+rand()*.78),r=7+rand()*9;
+    const grad=ctx.createRadialGradient(x-r*.35,y-r*.4,1,x,y,r*1.25);
+    grad.addColorStop(0,"#fff5d8");grad.addColorStop(.22,baubles[i%baubles.length]);grad.addColorStop(1,"#241b18");
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=grad;ctx.fill();
+    ctx.beginPath();ctx.arc(x-r*.28,y-r*.3,r*.2,0,Math.PI*2);ctx.fillStyle="rgba(255,255,255,.8)";ctx.fill();
+    ctx.strokeStyle="#d8c18a";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x,y-r-7);ctx.stroke();
+  }
+  const foliageTexture=new THREE.CanvasTexture(canvas);foliageTexture.colorSpace=THREE.SRGBColorSpace;foliageTexture.anisotropy=renderer.capabilities.getMaxAnisotropy();
+  const foliageMaterial=new THREE.MeshStandardMaterial({map:foliageTexture,transparent:true,alphaTest:.12,side:THREE.DoubleSide,roughness:.88,metalness:.02,depthWrite:true});
+  const foliageShell=new THREE.Mesh(new THREE.ConeGeometry(treeRadius*1.006,treeHeight,96,1),foliageMaterial);
+  foliageShell.position.y=treeHeight/2+.18;tree.add(foliageShell);
+  // Объёмная пятиконечная звезда на верхушке.
   const starShape=new THREE.Shape();
-  for(let i=0;i<10;i++){
-    const angle=-Math.PI/2+i*Math.PI/5,r=i%2===0?.52:.23,x=Math.cos(angle)*r,y=Math.sin(angle)*r;
-    if(i===0)starShape.moveTo(x,y);else starShape.lineTo(x,y);
-  }
+  for(let i=0;i<10;i++){const angle=-Math.PI/2+i*Math.PI/5,r=i%2===0?.52:.23,x=Math.cos(angle)*r,y=Math.sin(angle)*r;if(i===0)starShape.moveTo(x,y);else starShape.lineTo(x,y);}
   starShape.closePath();
-  const star=new THREE.Mesh(new THREE.ExtrudeGeometry(starShape,{depth:.12,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.035,bevelThickness:.035}),gold);
-  star.position.set(0,8.02,0);tree.add(star);
-  const ornamentColors=[0xffd36a,0xfff1c2,0xd94d55,0x75c9b0];
-  for(let i=0;i<150;i++){
-    const t=i/150*Math.PI*11,y=.45+i/150*7.35,r=2.9*(1-y/8.4)+.22;
-    const b=new THREE.Mesh(new THREE.SphereGeometry(.085,10,8),new THREE.MeshStandardMaterial({color:ornamentColors[i%4],metalness:.35,roughness:.28}));
-    b.position.set(Math.cos(t)*r,y,Math.sin(t)*r);tree.add(b);
-  }
+  const star=new THREE.Mesh(new THREE.ExtrudeGeometry(starShape,{depth:.16,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.045,bevelThickness:.045}),new THREE.MeshStandardMaterial({color:0xffd15a,emissive:0xffa91c,emissiveIntensity:1.4,metalness:.65,roughness:.22}));
+  star.position.set(0,8.08,0);tree.add(star);
   friendGreetingArchive.forEach((f,i)=>{const inner=i%2===0,ringIndex=Math.floor(i/2),ringCount=inner?37:36,an=ringIndex/ringCount*Math.PI*2+(inner?0:.085),r=inner?5.65:8.15,d=new THREE.Group();d.position.set(Math.cos(an)*r,.05,Math.sin(an)*r-.2);const w=.52+(i%3)*.055,h=.46+(i%4)*.05,z=.5+(i%2)*.05,base=inner?red:cream,b=new THREE.Mesh(new THREE.BoxGeometry(w,h,z),base);b.position.y=h/2;d.add(b);const lid=new THREE.Mesh(new THREE.BoxGeometry(w*1.08,.14,z*1.08),i%2===0?cream:red);lid.position.y=h+.07;d.add(lid);const band=new THREE.Mesh(new THREE.BoxGeometry(.12,h+.02,z+.02),gold);band.position.y=h/2;d.add(band);const bow=new THREE.Mesh(new THREE.BoxGeometry(w,.04,.12),cream);bow.position.y=h+.15;d.add(bow);d.userData={friend:f,opened:false};g.add(d);holidayGifts.push(d);});return g;
 }
 function disposeRoom(g){g.traverse(o=>{o.geometry?.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{m.map?.dispose();m.dispose();});}});}
