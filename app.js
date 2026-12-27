@@ -1534,7 +1534,7 @@ giftCodeOverlay.innerHTML=`
     <div class="gift-code-ornament" aria-hidden="true">✦</div>
     <p class="gift-code-eyebrow">ЛИЧНОЕ ПОЗДРАВЛЕНИЕ</p>
     <h2 id="gift-code-title">Открой свой подарок</h2>
-    <p class="gift-code-copy">Введи персональный код из 12 символов, чтобы получить поздравление.</p>
+    
     <form class="gift-code-form">
       <input class="gift-code-input" type="text" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ТВОЙ КОД" aria-label="Персональный код" required>
       <p class="gift-code-error" role="alert" aria-live="polite"></p>
