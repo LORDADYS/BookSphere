@@ -1480,40 +1480,34 @@ async function loadDecoratedFir(){
  }
 }
 async function buildHolidayRoom(){
- const g=new THREE.Group();g.name="lazy-new-year-room";const wall=new THREE.MeshBasicMaterial({color:0x344255}),floor=new THREE.MeshBasicMaterial({color:0x5b382c}),ceiling=new THREE.MeshBasicMaterial({color:0x182f35}),cornerTrim=new THREE.MeshBasicMaterial({color:0x9b8058}),green=roomMaterial(0x14513b),red=roomMaterial(0xa52d3c),cream=roomMaterial(0xf4e5c7),gold=roomMaterial(0xf2c96d);
- roomBox(g,[26,.5,26],[0,-.3,0],floor);
- // Все четыре стены выполнены одним материалом; потолок выделен отдельным цветом.
- roomBox(g,[26,13,.45],[0,6.2,-12.8],wall);roomBox(g,[.45,13,26],[-12.8,6.2,0],wall);roomBox(g,[.45,13,26],[12.8,6.2,0],wall);roomBox(g,[26,13,.45],[0,6.2,12.8],wall);
- roomBox(g,[26,.45,26],[0,12.7,0],ceiling);
- // Тёплая световая лента проходит по всему внутреннему периметру потолка.
- const perimeterLight=new THREE.MeshBasicMaterial({color:0xffdca3});
- roomBox(g,[22.8,.075,.16],[0,12.28,-11.45],perimeterLight);
- roomBox(g,[22.8,.075,.16],[0,12.28,11.45],perimeterLight);
- roomBox(g,[.16,.075,22.8],[-11.45,12.28,0],perimeterLight);
- roomBox(g,[.16,.075,22.8],[11.45,12.28,0],perimeterLight);
- // Дополнительные источники мягко подсвечивают стены по периметру.
- for(const x of [-7,0,7]){
-  for(const z of [-11.1,11.1]){const light=new THREE.PointLight(0xffdca3,11,10,2);light.position.set(x,11.75,z);g.add(light);}
- }
- for(const z of [-5.5,5.5]){
-  for(const x of [-11.1,11.1]){const light=new THREE.PointLight(0xffdca3,11,10,2);light.position.set(x,11.75,z);g.add(light);}
- }
- // Вертикальные декоративные полосы обозначают четыре внутренних угла.
- for(const x of [-12.48,12.48])for(const z of [-12.48,12.48])roomBox(g,[.18,13,.18],[x,6.2,z],cornerTrim);
- // Равномерное рассеянное освещение всей комнаты без локальных источников.
- g.add(new THREE.AmbientLight(0xffffff,1.7));
- const tree=new THREE.Group();tree.name="external-decorated-fir";tree.position.z=-.2;tree.scale.setScalar(1.12);g.add(tree);
-  // Модель загружается только после ввода правильного кода, вместе с декодерами GLB.
-  const treeModel=await loadDecoratedFir();
-  tree.add(treeModel);
-  friendGreetingArchive.forEach((f,i)=>{const inner=i%2===0,ringIndex=Math.floor(i/2),ringCount=inner?37:36,an=ringIndex/ringCount*Math.PI*2+(inner?0:.085),r=inner?5.65:8.15,d=new THREE.Group();d.position.set(Math.cos(an)*r,.05,Math.sin(an)*r-.2);const w=.52+(i%3)*.055,h=.46+(i%4)*.05,z=.5+(i%2)*.05,base=inner?red:cream,b=new THREE.Mesh(new THREE.BoxGeometry(w,h,z),base);b.position.y=h/2;d.add(b);const lid=new THREE.Mesh(new THREE.BoxGeometry(w*1.08,.14,z*1.08),i%2===0?cream:red);lid.position.y=h+.07;d.add(lid);const band=new THREE.Mesh(new THREE.BoxGeometry(.12,h+.02,z+.02),gold);band.position.y=h/2;d.add(band);const bow=new THREE.Mesh(new THREE.BoxGeometry(w,.04,.12),cream);bow.position.y=h+.15;d.add(bow);d.userData={friend:f,opened:false};g.add(d);holidayGifts.push(d);});return g;
+ const g=new THREE.Group();g.name="single-floating-gift";
+ const friend=friendGreetingArchive[0];
+ const gift=new THREE.Group();
+ gift.position.set(0,3.3,0);
+ const boxMat=new THREE.MeshBasicMaterial({color:0xb52f43});
+ const lidMat=new THREE.MeshBasicMaterial({color:0xd7b66f});
+ const ribbonMat=new THREE.MeshBasicMaterial({color:0xf5e7c9});
+ const body=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.8,1.8),boxMat);
+ gift.add(body);
+ const lid=new THREE.Mesh(new THREE.BoxGeometry(2.32,.28,1.92),lidMat);
+ lid.position.y=.98;gift.add(lid);
+ const ribbonFront=new THREE.Mesh(new THREE.BoxGeometry(.22,1.84,1.84),ribbonMat);
+ gift.add(ribbonFront);
+ const ribbonTop=new THREE.Mesh(new THREE.BoxGeometry(2.3,.06,.22),ribbonMat);
+ ribbonTop.position.y=1.13;gift.add(ribbonTop);
+ const bowLeft=new THREE.Mesh(new THREE.TorusGeometry(.28,.075,8,24,Math.PI*1.85),ribbonMat);
+ bowLeft.position.set(-.2,1.32,0);bowLeft.rotation.y=Math.PI/2;gift.add(bowLeft);
+ const bowRight=bowLeft.clone();bowRight.position.x=.2;bowRight.rotation.z=Math.PI;gift.add(bowRight);
+ gift.userData={friend,opened:false};
+ g.add(gift);holidayGifts.push(gift);
+ return g;
 }
 function disposeRoom(g){g.traverse(o=>{o.geometry?.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{m.map?.dispose();m.dispose();});}});}
 function showRoomGreeting(gift){const f=gift.userData.friend;if(activeGreetingCard){holidayRoom.remove(activeGreetingCard);disposeRoom(activeGreetingCard);}const card=new THREE.Mesh(new THREE.PlaneGeometry(2.35,3.3),new THREE.MeshBasicMaterial({map:greetingTexture(f),side:THREE.DoubleSide}));card.position.copy(gift.position);card.position.y+=1.2;card.quaternion.copy(camera.quaternion);holidayRoom.add(card);activeGreetingCard=card;const from=card.position.clone(),viewDirection=new THREE.Vector3();camera.getWorldDirection(viewDirection);const to=camera.position.clone().addScaledVector(viewDirection,4.6),start=performance.now();function fly(now){if(!card.parent)return;const p=Math.min(1,(now-start)/850),v=1-Math.pow(1-p,3);card.position.lerpVectors(from,to,v);card.scale.setScalar(.25+.75*v);card.quaternion.copy(camera.quaternion);if(p<1)requestAnimationFrame(fly);}requestAnimationFrame(fly);roomHint.textContent="Поздравление для "+f.name+". Нажми на открытку, чтобы закрыть её.";}
 function pickHolidayGift(ev){if(!holidayRoomMode||!holidayRoom)return;const r=renderer.domElement.getBoundingClientRect();pointer.x=((ev.clientX-r.left)/r.width)*2-1;pointer.y=-((ev.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);const gifts=holidayGifts.filter(g=>g.parent===holidayRoom),hits=raycaster.intersectObjects(activeGreetingCard?[activeGreetingCard,...gifts]:gifts,true);if(!hits.length)return;let o=hits[0].object;if(activeGreetingCard&&o===activeGreetingCard){holidayRoom.remove(activeGreetingCard);disposeRoom(activeGreetingCard);activeGreetingCard=null;roomHint.textContent="Выбери подарок под ёлкой.";return;}while(o.parent&&o.parent!==holidayRoom)o=o.parent;const gift=o;if(!gift.userData.friend||gift.userData.opened)return;gift.userData.opened=true;const from=gift.position.clone(),start=performance.now();gift.traverse(v=>{if(v.material){v.material=v.material.clone();v.material.transparent=true;}});function opening(now){if(!gift.parent)return;const p=Math.min(1,(now-start)/420);gift.position.y=from.y+p;gift.scale.setScalar(1-p*.72);gift.traverse(v=>{if(v.material&&"opacity"in v.material)v.material.opacity=1-p;});if(p<1)requestAnimationFrame(opening);else{holidayRoom.remove(gift);disposeRoom(gift);showRoomGreeting({position:from,userData:{friend:gift.userData.friend}});}}requestAnimationFrame(opening);}
-async function enterHolidayRoom(){if(holidayRoomMode)return;holidayRoomMode=true;mainAmbient.visible=false;glow.visible=false;holidayRoomSavedCamera={position:camera.position.clone(),quaternion:camera.quaternion.clone(),yaw,pitch};world.visible=false;stars.visible=false;holidayGifts=[];activeGreetingCard=null;roomHint.textContent="Загружаем детализированную ёлку…";try{holidayRoom=await buildHolidayRoom();if(!holidayRoomMode){disposeRoom(holidayRoom);return;}scene.add(holidayRoom);holidayOrbitAngle=0;holidayOrbitHeight=5.8;camera.position.set(0,holidayOrbitHeight,11.5);camera.lookAt(0,4.1,0);document.body.classList.add("holiday-room-mode");roomControls.hidden=false;roomLoading.hidden=true;roomHint.textContent="Выбери подарок под ёлкой.";}catch(error){console.error("BookSphere holiday tree load error:",error);holidayRoomMode=false;mainAmbient.visible=true;glow.visible=true;world.visible=true;stars.visible=true;roomLoading.hidden=true;roomControls.hidden=true;if(holidayRoomSavedCamera){camera.position.copy(holidayRoomSavedCamera.position);camera.quaternion.copy(holidayRoomSavedCamera.quaternion);yaw=holidayRoomSavedCamera.yaw;pitch=holidayRoomSavedCamera.pitch;holidayRoomSavedCamera=null;}showToast("Не удалось загрузить ёлку. Проверь подключение и попробуй ещё раз.");}}
+async function enterHolidayRoom(){if(holidayRoomMode)return;holidayRoomMode=true;mainAmbient.visible=false;glow.visible=false;holidayRoomSavedCamera={position:camera.position.clone(),quaternion:camera.quaternion.clone(),yaw,pitch};world.visible=false;stars.visible=false;holidayGifts=[];activeGreetingCard=null;roomHint.textContent="Один подарок.";try{holidayRoom=await buildHolidayRoom();if(!holidayRoomMode){disposeRoom(holidayRoom);return;}scene.add(holidayRoom);holidayOrbitAngle=0;holidayOrbitHeight=5.8;camera.position.set(0,4.4,10);camera.lookAt(0,3.8,0);document.body.classList.add("holiday-room-mode");roomControls.hidden=false;roomLoading.hidden=true;roomHint.textContent="Выбери подарок под ёлкой.";}catch(error){console.error("BookSphere holiday tree load error:",error);holidayRoomMode=false;mainAmbient.visible=true;glow.visible=true;world.visible=true;stars.visible=true;roomLoading.hidden=true;roomControls.hidden=true;if(holidayRoomSavedCamera){camera.position.copy(holidayRoomSavedCamera.position);camera.quaternion.copy(holidayRoomSavedCamera.quaternion);yaw=holidayRoomSavedCamera.yaw;pitch=holidayRoomSavedCamera.pitch;holidayRoomSavedCamera=null;}showToast("Не удалось загрузить ёлку. Проверь подключение и попробуй ещё раз.");}}
 function exitHolidayRoom(){if(!holidayRoomMode)return;holidayRoomMode=false;mainAmbient.visible=true;glow.visible=true;if(holidayRoom){scene.remove(holidayRoom);disposeRoom(holidayRoom);holidayRoom=null;}holidayGifts=[];activeGreetingCard=null;world.visible=true;stars.visible=true;if(holidayRoomSavedCamera){camera.position.copy(holidayRoomSavedCamera.position);camera.quaternion.copy(holidayRoomSavedCamera.quaternion);yaw=holidayRoomSavedCamera.yaw;pitch=holidayRoomSavedCamera.pitch;holidayRoomSavedCamera=null;}document.body.classList.remove("holiday-room-mode");roomControls.hidden=true;}
-roomCodeButton.addEventListener("click",()=>{if(roomCodeInput.value!=="New Year"){showToast("Код не подошёл. Попробуй ещё раз.");roomCodeInput.focus();return;}settingsMenu.hidden=true;menuToggle.setAttribute("aria-expanded","false");roomLoading.hidden=false;roomLoading.querySelector("span").textContent="Загружаем готовую 3D-модель ели…";setTimeout(()=>enterHolidayRoom(),250);});
+roomCodeButton.addEventListener("click",()=>{if(roomCodeInput.value!=="New Year"){showToast("Код не подошёл. Попробуй ещё раз.");roomCodeInput.focus();return;}settingsMenu.hidden=true;menuToggle.setAttribute("aria-expanded","false");roomLoading.hidden=false;roomLoading.querySelector("span").textContent="Готовим подарок…";setTimeout(()=>enterHolidayRoom(),250);});
 const settingsHeading=document.querySelector(".settings-menu-heading"),secretRoomSetting=document.querySelector("#secret-room-setting");let secretHeadingClicks=0,secretHeadingTimer;settingsHeading.addEventListener("click",()=>{secretHeadingClicks++;clearTimeout(secretHeadingTimer);if(secretHeadingClicks>=5){secretRoomSetting.hidden=false;secretHeadingClicks=0;}else{secretHeadingTimer=setTimeout(()=>{secretHeadingClicks=0;},1400);}});roomCodeInput.addEventListener("keydown",ev=>{if(ev.key==="Enter")roomCodeButton.click();});roomExitButton.addEventListener("click",exitHolidayRoom);
 
 function handlePick(event) { if(holidayRoomMode){pickHolidayGift(event);return;} pickBook(event); }
