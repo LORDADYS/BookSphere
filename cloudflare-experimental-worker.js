@@ -1,5 +1,3 @@
-import { pbkdf2 } from "node:crypto";
-
 const SESSION_COOKIE = "bs_session";
 const SESSION_SECONDS = 365 * 24 * 60 * 60;
 const RENEW_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
@@ -34,22 +32,31 @@ async function sha256(value) {
   return hex(await crypto.subtle.digest("SHA-256", encoder.encode(value)));
 }
 
-function derivePbkdf2(secret, salt, iterations) {
-  return new Promise((resolve, reject) => {
-    pbkdf2(secret, salt, iterations, 32, "sha256", (error, derived) => {
-      if (error) reject(error);
-      else resolve(new Uint8Array(derived));
-    });
-  });
+async function derivePbkdf2(secret, salt, iterations) {
+  const material = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(secret),
+    "PBKDF2",
+    false,
+    ["deriveKey"]
+  );
+  const derivedKey = await crypto.subtle.deriveKey(
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations },
+    material,
+    { name: "AES-GCM", length: 256 },
+    true,
+    ["encrypt"]
+  );
+  return new Uint8Array(await crypto.subtle.exportKey("raw", derivedKey));
 }
 
 async function hashSecret(secret, setStage = () => {}) {
   setStage("salt");
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  setStage("derive-bits");
+  setStage("derive-key");
   const derived = await derivePbkdf2(secret, salt, PBKDF2_ITERATIONS);
   setStage("encode-hash");
-  return `pbkdf2-sha256$${PBKDF2_ITERATIONS}$${base64url(salt)}$${base64url(derived)}`;
+  return `pbkdf2-sha256${PBKDF2_ITERATIONS}${base64url(salt)}${base64url(derived)}`;
 }
 
 async function verifySecret(secret, stored) {
