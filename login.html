@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b14">
+  <title>Вход — BookSphere Experimental</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 0,#1c2942,#080b14 62%);color:#eef2fb;font:16px/1.5 system-ui,sans-serif}
+    main{width:min(100%,460px);padding:30px;border:1px solid #35415a;border-radius:22px;background:#101827ed;box-shadow:0 24px 80px #0008}
+    h1{margin:0 0 6px;font-size:28px}p{color:#aebbd0;margin:0 0 20px}.tabs{display:flex;gap:8px;margin:20px 0}.tabs button,form button{border:0;border-radius:10px;padding:11px 15px;background:#26354e;color:#eaf0fb;font:inherit;cursor:pointer}.tabs button[aria-pressed=true],form button[type=submit]{background:#d6b779;color:#17130b;font-weight:700}
+    label{display:block;margin:13px 0 6px;color:#cbd5e5;font-size:14px}input{width:100%;padding:12px 13px;border:1px solid #3c4b65;border-radius:10px;background:#0b1220;color:#fff;font:inherit}input:focus{outline:2px solid #d6b779;outline-offset:1px}
+    form button[type=submit]{width:100%;margin-top:20px}.warning{padding:10px 12px;border-left:3px solid #d6b779;background:#27271f;color:#f1dfb8;font-size:13px;margin:10px 0}.error{min-height:24px;color:#ffaaa7;margin-top:14px;font-size:14px}.hidden{display:none!important}.note{font-size:12px;color:#8492a9;margin-top:18px}
+  </style>
+</head>
+<body>
+<main>
+  <h1>BookSphere</h1>
+  <p>Экспериментальная версия · доступ по аккаунту</p>
+  <div class="tabs">
+    <button id="login-tab" type="button" aria-pressed="true">Войти</button>
+    <button id="register-tab" type="button" aria-pressed="false">Регистрация</button>
+    <button id="recover-tab" type="button" aria-pressed="false">Восстановить</button>
+  </div>
+  <form id="login-form">
+    <label for="login">Логин</label><input id="login" name="login" autocomplete="username" required maxlength="32">
+    <label for="password">Пароль</label><input id="password" name="password" type="password" autocomplete="current-password" required>
+    <button type="submit">Войти</button>
+  </form>
+  <form id="register-form" class="hidden">
+    <label for="reg-login">Логин</label><input id="reg-login" name="login" autocomplete="username" required minlength="3" maxlength="32">
+    <label for="nickname">Никнейм Author.Today</label><input id="nickname" name="nickname" required maxlength="80">
+    <label for="author-id">ID профиля Author.Today</label><input id="author-id" name="authorId" required maxlength="120">
+    <div class="warning">Не меняйте айди иначе ваш аккаунт будет утерян!</div>
+    <div class="warning">Указывайте свои данные с автор тудей иначе вы можете быть зпбанены</div>
+    <label for="reg-password">Основной пароль (не менее 12 символов)</label><input id="reg-password" name="password" type="password" autocomplete="new-password" required minlength="12">
+    <label for="recovery-password">Резервный пароль (не менее 12 символов, должен отличаться)</label><input id="recovery-password" name="recoveryPassword" type="password" autocomplete="new-password" required minlength="12">
+    <button type="submit">Создать аккаунт</button>
+  </form>
+  <form id="recover-form" class="hidden">
+    <label for="recover-login">Логин</label><input id="recover-login" name="login" required>
+    <label for="recover-secret">Резервный пароль</label><input id="recover-secret" name="recoveryPassword" type="password" required>
+    <label for="new-password">Новый основной пароль (не менее 12 символов)</label><input id="new-password" name="newPassword" type="password" minlength="12" required>
+    <button type="submit">Сменить пароль</button>
+  </form>
+  <div id="message" class="error" role="status" aria-live="polite"></div>
+  <div class="note">Пароли не отображаются другим пользователям и хранятся только в виде криптографических хешей. Не используй пароль от других сайтов.</div>
+</main>
+<script>
+const forms={login:document.querySelector("#login-form"),register:document.querySelector("#register-form"),recover:document.querySelector("#recover-form")};
+const tabs={login:document.querySelector("#login-tab"),register:document.querySelector("#register-tab"),recover:document.querySelector("#recover-tab")};
+const message=document.querySelector("#message");
+function show(mode){for(const [key,form] of Object.entries(forms))form.classList.toggle("hidden",key!==mode);for(const [key,tab] of Object.entries(tabs))tab.setAttribute("aria-pressed",String(key===mode));message.textContent="";}
+for(const [key,tab] of Object.entries(tabs))tab.addEventListener("click",()=>show(key));
+async function send(path,data){message.textContent="";const response=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify(data)});const result=await response.json().catch(()=>({error:"Не удалось прочитать ответ сервера."}));if(!response.ok)throw new Error(result.error||"Ошибка запроса.");return result;}
+forms.login.addEventListener("submit",async event=>{event.preventDefault();const data=Object.fromEntries(new FormData(forms.login));try{await send("/api/auth/login",data);location.replace("/");}catch(error){message.textContent=error.message;}});
+forms.register.addEventListener("submit",async event=>{event.preventDefault();const f=new FormData(forms.register);const data={login:f.get("login"),authorTodayNickname:f.get("nickname"),authorTodayId:f.get("authorId"),password:f.get("password"),recoveryPassword:f.get("recoveryPassword")};try{await send("/api/auth/register",data);location.replace("/");}catch(error){message.textContent=error.message;}});
+forms.recover.addEventListener("submit",async event=>{event.preventDefault();const data=Object.fromEntries(new FormData(forms.recover));try{await send("/api/auth/recover",data);show("login");message.textContent="Пароль обновлён. Теперь войди.";}catch(error){message.textContent=error.message;}});
+</script>
+</body>
+</html>
