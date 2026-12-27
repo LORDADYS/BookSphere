@@ -1485,6 +1485,19 @@ async function buildHolidayRoom(){
  // Все четыре стены выполнены одним материалом; потолок выделен отдельным цветом.
  roomBox(g,[26,13,.45],[0,6.2,-12.8],wall);roomBox(g,[.45,13,26],[-12.8,6.2,0],wall);roomBox(g,[.45,13,26],[12.8,6.2,0],wall);roomBox(g,[26,13,.45],[0,6.2,12.8],wall);
  roomBox(g,[26,.45,26],[0,12.7,0],ceiling);
+ // Тёплая световая лента проходит по всему внутреннему периметру потолка.
+ const perimeterLight=new THREE.MeshBasicMaterial({color:0xffdca3});
+ roomBox(g,[22.8,.075,.16],[0,12.28,-11.45],perimeterLight);
+ roomBox(g,[22.8,.075,.16],[0,12.28,11.45],perimeterLight);
+ roomBox(g,[.16,.075,22.8],[-11.45,12.28,0],perimeterLight);
+ roomBox(g,[.16,.075,22.8],[11.45,12.28,0],perimeterLight);
+ // Дополнительные источники мягко подсвечивают стены по периметру.
+ for(const x of [-7,0,7]){
+  for(const z of [-11.1,11.1]){const light=new THREE.PointLight(0xffdca3,2.2,10,2);light.position.set(x,11.75,z);g.add(light);}
+ }
+ for(const z of [-5.5,5.5]){
+  for(const x of [-11.1,11.1]){const light=new THREE.PointLight(0xffdca3,2.2,10,2);light.position.set(x,11.75,z);g.add(light);}
+ }
  // Вертикальные декоративные полосы обозначают четыре внутренних угла.
  for(const x of [-12.48,12.48])for(const z of [-12.48,12.48])roomBox(g,[.18,13,.18],[x,6.2,z],cornerTrim);
  // Равномерное рассеянное освещение всей комнаты без локальных источников.
