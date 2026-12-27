@@ -164,7 +164,7 @@ async function handleRegister(request, env) {
   const password = String(data.password || "");
   const recoveryPassword = String(data.recoveryPassword || "");
 
-  if (!/^[\\p{L}\\p{N}_.-]{3,32}$/u.test(login)) {
+  if (!/^[\p{L}\p{N}_.-]{3,32}$/u.test(login)) {
     return json({ error: "Логин должен содержать от 3 до 32 букв, цифр или символов _ . -" }, 400);
   }
   if (!nickname || nickname.length > 80 || !authorId || authorId.length > 120) {
