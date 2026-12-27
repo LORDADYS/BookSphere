@@ -32,15 +32,19 @@ async function sha256(value) {
   return hex(await crypto.subtle.digest("SHA-256", encoder.encode(value)));
 }
 
-async function hashSecret(secret) {
+async function hashSecret(secret, setStage = () => {}) {
+  setStage("salt");
   const salt = crypto.getRandomValues(new Uint8Array(16));
+  setStage("import-key");
   const key = await crypto.subtle.importKey("raw", encoder.encode(secret), "PBKDF2", false, ["deriveBits"]);
+  setStage("derive-bits");
   const bits = await crypto.subtle.deriveBits(
     { name: "PBKDF2", hash: "SHA-256", salt, iterations: PBKDF2_ITERATIONS },
     key,
     256
   );
-  return `pbkdf2-sha256$${PBKDF2_ITERATIONS}$${base64url(salt)}$${base64url(new Uint8Array(bits))}`;
+  setStage("encode-hash");
+  return `pbkdf2-sha256${PBKDF2_ITERATIONS}${base64url(salt)}${base64url(new Uint8Array(bits))}`;
 }
 
 async function verifySecret(secret, stored) {
@@ -183,9 +187,8 @@ async function handleRegister(request, env) {
   let userId = null;
   let registrationStage = "password-hash";
   try {
-    const passwordHash = await hashSecret(password);
-    registrationStage = "recovery-hash";
-    const recoveryHash = await hashSecret(recoveryPassword);
+    const passwordHash = await hashSecret(password, stage => { registrationStage = "password-" + stage; });
+    const recoveryHash = await hashSecret(recoveryPassword, stage => { registrationStage = "recovery-" + stage; });
     registrationStage = "database-insert";
     const inserted = await env.ACCOUNTS_DB.prepare(
       `INSERT INTO users
@@ -214,8 +217,9 @@ async function handleRegister(request, env) {
       return json({ error: "Этот логин или ID Author.Today уже зарегистрирован." }, 409);
     }
     const diagnosticCode = "REG-" + registrationStage.toUpperCase().replace(/[^A-Z0-9]+/g, "-");
-    console.error("Registration failed", diagnosticCode, error);
-    return json({ error: "Не удалось завершить регистрацию. Диагностический код: " + diagnosticCode + ". Сообщи его поддержке, не отправляя пароли." }, 500);
+    const errorType = String(error?.name || "Error").replace(/[^A-Za-z0-9]/g, "").slice(0, 24) || "Error";
+    console.error("Registration failed", diagnosticCode, errorType, error);
+    return json({ error: "Не удалось завершить регистрацию. Диагностический код: " + diagnosticCode + "-" + errorType.toUpperCase() + ". Сообщи его поддержке, не отправляя пароли." }, 500);
   }
 }
 
