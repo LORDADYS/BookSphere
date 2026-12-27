@@ -1547,6 +1547,15 @@ function onPointerDown(event) {
 function onPointerMove(event) {
   if (!dragging) return;
   if (Math.hypot(event.clientX-downX,event.clientY-downY)>5) holidayPointerMoved=true;
+  if (!holidayRoomMode) {
+    const deltaX = event.clientX - lastX;
+    const deltaY = event.clientY - lastY;
+    yaw -= deltaX * 0.005;
+    pitch = THREE.MathUtils.clamp(pitch - deltaY * 0.005, -1.2, 1.2);
+    updateCamera();
+  }
+  lastX = event.clientX;
+  lastY = event.clientY;
 }
 function onPointerUp(event) {
   if(!dragging)return;
