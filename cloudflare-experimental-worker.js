@@ -386,7 +386,7 @@ export default {
     const session = await getSession(request, env);
     if (!session) {
       if (method === "GET" && path === "/") {
-        return Response.redirect(new URL("/login.html", url), 302);
+        return serveLoginPage(request, env);
       }
       if (method === "GET" && (path === "/index.html" || path === "/login.html")) {
         return serveAsset(request, env);
