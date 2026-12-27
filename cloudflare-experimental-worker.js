@@ -281,6 +281,75 @@ async function handleSession(request, env) {
   });
 }
 
+
+function parseAudiobookCatalog(html, page) {
+  const ids = [...new Set([...html.matchAll(/href=["'](?:https?:\\/\\/author\\.today)?\\/audiobook\\/(\\d+)(?:[^"']*)?["']/gi)]
+    .map(match => Number(match[1])).filter(id => Number.isSafeInteger(id) && id > 0))];
+  const pageNumbers = [...html.matchAll(/[?&]page=(\\d+)/gi)]
+    .map(match => Number(match[1])).filter(n => Number.isSafeInteger(n) && n > 0);
+  const dataPageNumbers = [...html.matchAll(/(?:data-page|data-total-pages|totalPages|lastPage)=["']?(\\d+)/gi)]
+    .map(match => Number(match[1])).filter(n => Number.isSafeInteger(n) && n > 0);
+  return { ids, page, lastPage: Math.max(page, ...pageNumbers, ...dataPageNumbers), count: ids.length };
+}
+
+async function proxyAudiobooks(url) {
+  const page = Number(url.searchParams.get("page") || 1);
+  if (!Number.isSafeInteger(page) || page < 1 || page > 400) {
+    return json({ error: "Invalid page; expected 1..400" }, 400);
+  }
+  try {
+    const upstream = await fetch("https://author.today/work/genre/all/audiobook?page=" + page, {
+      headers: {
+        "Accept": "text/html,application/xhtml+xml",
+        "Accept-Language": "ru-RU,ru;q=0.9,en;q=0.8",
+        "User-Agent": "Mozilla/5.0 (compatible; BookSphere/0.5)"
+      },
+      redirect: "follow"
+    });
+    const html = await upstream.text();
+    if (!upstream.ok || !html.toLowerCase().includes("author.today")) {
+      return json({ error: "Audiobook catalogue request failed", upstreamStatus: upstream.status }, 502);
+    }
+    const result = parseAudiobookCatalog(html, page);
+    if (!result.ids.length) {
+      return json({ error: "No audiobook IDs found in catalogue HTML", page, upstreamStatus: upstream.status }, 502);
+    }
+    return json(result, 200, { "Cache-Control": "private, max-age=300" });
+  } catch (error) {
+    return json({ error: "Could not fetch audiobook catalogue", message: String(error?.message || error) }, 502);
+  }
+}
+
+async function proxyWorkDetails(id) {
+  if (!Number.isSafeInteger(id) || id < 1 || id > 1000000) return json({ error: "Invalid work ID" }, 400);
+  try {
+    const upstream = await fetch("https://api.author.today/v1/work/" + id + "/details", {
+      headers: { "Authorization": "Bearer guest", "Accept": "application/json" },
+      redirect: "follow"
+    });
+    const body = await upstream.text();
+    const contentType = upstream.headers.get("Content-Type") || "";
+    if (!contentType.toLowerCase().includes("json")) {
+      return json({
+        error: "Author.Today returned a non-JSON response",
+        upstreamStatus: upstream.status,
+        upstreamContentType: contentType || "not provided",
+        hint: "The API may be returning an edge-protection or maintenance page instead of book data."
+      }, 502);
+    }
+    return new Response(body, {
+      status: upstream.status,
+      headers: {
+        "Content-Type": contentType,
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff"
+      }
+    });
+  } catch (error) {
+    return json({ error: "Could not reach Author.Today", message: String(error?.message || error) }, 502);
+  }
+}
+
 async function serveAsset(request, env) {
   return env.ASSETS.fetch(request);
 }
@@ -318,6 +387,10 @@ export default {
       }
       return json({ error: "Authentication required." }, 401);
     }
+
+    if (method === "GET" && path === "/audiobooks") return proxyAudiobooks(url);
+    const workMatch = path.match(/^\\/work\\/(\\d+)\\/details\\/?$/);
+    if (method === "GET" && workMatch) return proxyWorkDetails(Number(workMatch[1]));
 
     const response = await serveAsset(request, env);
     const headers = new Headers(response.headers);
