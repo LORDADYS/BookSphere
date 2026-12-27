@@ -336,7 +336,7 @@ body.holiday-room-mode .room-controls p { display: none !important; }
 .gift-code-input::placeholder{color:#718091;font-size:12px;letter-spacing:.2em}
 .gift-code-input:focus{border-color:#e8c978;box-shadow:0 0 0 3px rgba(232,201,120,.12)}
 .gift-code-error{min-height:16px;margin:0;color:#ff9b91;font-size:11px;line-height:1.4}
-.gift-code-submit{min-height:46px;padding:12px 16px;border:1px solid #e5c477;border-radius:6px;background:linear-gradient(110deg,#a82e3e,#176448);color:#fff7e5;font:700 12px/1.2 inherit;cursor:pointer}
+.gift-code-submit{min-height:46px;padding:12px 16px;border:1px solid #e5c477;border-radius:6px;background:linear-gradient(110deg,#a82e3e,#176448);color:#fff7e5;font:inherit;font-size:12px;font-weight:700;line-height:1.2;cursor:pointer}
 .gift-code-submit:disabled{opacity:.65;cursor:wait}
 .gift-code-submit:focus-visible,.gift-code-close:focus-visible{outline:2px solid #fff;outline-offset:3px}
 body.light-theme .gift-code-dialog{background:radial-gradient(ellipse at 50% 0%,rgba(35,105,78,.12),transparent 62%),linear-gradient(155deg,#fffdf7,#e9eef5);color:#263047;border-color:#ad8745}
