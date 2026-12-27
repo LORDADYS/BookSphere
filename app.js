@@ -1482,23 +1482,43 @@ async function loadDecoratedFir(){
 async function buildHolidayRoom(){
  const g=new THREE.Group();g.name="single-floating-gift";
  const friend=friendGreetingArchive[0];
- const gift=new THREE.Group();
- gift.position.set(0,3.3,0);
- const boxMat=new THREE.MeshBasicMaterial({color:0xb52f43});
- const lidMat=new THREE.MeshBasicMaterial({color:0xd7b66f});
- const ribbonMat=new THREE.MeshBasicMaterial({color:0xf5e7c9});
- const body=new THREE.Mesh(new THREE.BoxGeometry(2.2,1.8,1.8),boxMat);
- gift.add(body);
- const lid=new THREE.Mesh(new THREE.BoxGeometry(2.32,.28,1.92),lidMat);
- lid.position.y=.98;gift.add(lid);
- const ribbonFront=new THREE.Mesh(new THREE.BoxGeometry(.22,1.84,1.84),ribbonMat);
- gift.add(ribbonFront);
- const ribbonTop=new THREE.Mesh(new THREE.BoxGeometry(2.3,.06,.22),ribbonMat);
- ribbonTop.position.y=1.13;gift.add(ribbonTop);
- const bowLeft=new THREE.Mesh(new THREE.TorusGeometry(.28,.075,8,24,Math.PI*1.85),ribbonMat);
- bowLeft.position.set(-.2,1.32,0);bowLeft.rotation.y=Math.PI/2;gift.add(bowLeft);
- const bowRight=bowLeft.clone();bowRight.position.x=.2;bowRight.rotation.z=Math.PI;gift.add(bowRight);
+ const gift=new THREE.Group();gift.position.set(0,3.3,0);
+ const boxMat=new THREE.MeshPhysicalMaterial({color:0x8f172c,roughness:.3,metalness:.04,clearcoat:.32,clearcoatRoughness:.24});
+ const lidMat=new THREE.MeshPhysicalMaterial({color:0x9e2034,roughness:.28,clearcoat:.38,clearcoatRoughness:.2});
+ const ribbonMat=new THREE.MeshPhysicalMaterial({color:0xd7ad58,roughness:.24,metalness:.48,clearcoat:.65,clearcoatRoughness:.18});
+ const ribbonEdgeMat=new THREE.MeshStandardMaterial({color:0xf4dfad,roughness:.32,metalness:.25});
+ function roundedGiftPart(w,h,d,r,mat){
+  const sh=new THREE.Shape();
+  sh.moveTo(-w/2+r,-h/2);sh.lineTo(w/2-r,-h/2);sh.absarc(w/2-r,-h/2+r,r,-Math.PI/2,0,false);
+  sh.lineTo(w/2,h/2-r);sh.absarc(w/2-r,h/2-r,r,0,Math.PI/2,false);
+  sh.lineTo(-w/2+r,h/2);sh.absarc(-w/2+r,h/2-r,r,Math.PI/2,Math.PI,false);
+  sh.lineTo(-w/2,-h/2+r);sh.absarc(-w/2+r,-h/2+r,r,Math.PI,Math.PI*1.5,false);
+  const geo=new THREE.ExtrudeGeometry(sh,{depth:d,steps:1,bevelEnabled:true,bevelSegments:3,bevelSize:.025,bevelThickness:.025,curveSegments:8});
+  geo.translate(0,0,-d/2);
+  const mesh=new THREE.Mesh(geo,mat);mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
+ }
+ const body=roundedGiftPart(2.2,1.8,1.8,.09,boxMat);gift.add(body);
+ const lid=roundedGiftPart(2.32,.28,1.92,.07,lidMat);lid.position.y=.98;gift.add(lid);
+ // Широкая атласная лента огибает коробку и крышку.
+ const frontBand=new THREE.Mesh(new THREE.BoxGeometry(.24,1.84,.035),ribbonMat);frontBand.position.set(0,0,.925);gift.add(frontBand);
+ const backBand=frontBand.clone();backBand.position.z=-.925;gift.add(backBand);
+ const topBand=new THREE.Mesh(new THREE.BoxGeometry(2.34,.035,.24),ribbonMat);topBand.position.y=1.145;gift.add(topBand);
+ const sideBand=new THREE.Mesh(new THREE.BoxGeometry(.035,1.84,1.84),ribbonMat);sideBand.position.x=1.105;gift.add(sideBand);
+ const sideBand2=sideBand.clone();sideBand2.position.x=-1.105;gift.add(sideBand2);
+ // Объёмный бант из двух петель, узла и свисающих концов.
+ const loopGeo=new THREE.TorusGeometry(.29,.075,12,40);
+ const leftLoop=new THREE.Mesh(loopGeo,ribbonMat);leftLoop.position.set(-.24,1.34,0);leftLoop.scale.set(1.15,.72,.72);leftLoop.rotation.z=-.28;gift.add(leftLoop);
+ const rightLoop=leftLoop.clone();rightLoop.position.x=.24;rightLoop.rotation.z=.28;gift.add(rightLoop);
+ const knot=new THREE.Mesh(new THREE.SphereGeometry(.13,20,16),ribbonMat);knot.position.set(0,1.34,.04);knot.scale.set(1,.85,.8);gift.add(knot);
+ const tailGeo=new THREE.BoxGeometry(.17,.48,.055);
+ const tail1=new THREE.Mesh(tailGeo,ribbonMat);tail1.position.set(-.14,1.03,.13);tail1.rotation.z=-.3;gift.add(tail1);
+ const tail2=tail1.clone();tail2.position.x=.14;tail2.rotation.z=.3;gift.add(tail2);
+ const tag=new THREE.Mesh(new THREE.BoxGeometry(.36,.48,.025),ribbonEdgeMat);tag.position.set(.72,.62,.94);tag.rotation.z=-.16;gift.add(tag);
+ const tagHole=new THREE.Mesh(new THREE.TorusGeometry(.035,.012,8,16),ribbonMat);tagHole.position.set(.72,.79,.963);gift.add(tagHole);
  gift.userData={friend,opened:false};
+ g.add(new THREE.HemisphereLight(0xffe9d0,0x34202a,1.45));
+ const keyLight=new THREE.DirectionalLight(0xffe1b8,2.1);keyLight.position.set(-3,5,6);g.add(keyLight);
+ const fillLight=new THREE.DirectionalLight(0xb9cfff,.7);fillLight.position.set(4,1,-4);g.add(fillLight);
  g.add(gift);holidayGifts.push(gift);
  return g;
 }
