@@ -1434,7 +1434,7 @@ closeButton.addEventListener("click", () => {
 });
 
 
-let holidayRoomMode=false,holidayRoom=null,holidayGifts=[],activeGreetingCard=null,holidayRoomSavedCamera=null,holidayOrbitAngle=0;
+let holidayRoomMode=false,holidayRoom=null,holidayGifts=[],activeGreetingCard=null,holidayRoomSavedCamera=null,holidayOrbitAngle=0,holidayOrbitHeight=5.8,holidayPointerMoved=false;
 const roomCodeInput=document.querySelector("#secret-room-code"),roomCodeButton=document.querySelector("#secret-room-enter"),roomLoading=document.querySelector("#room-loading"),roomControls=document.querySelector("#room-controls"),roomExitButton=document.querySelector("#room-exit"),roomHint=document.querySelector("#room-hint");
 function roomMaterial(color){return new THREE.MeshStandardMaterial({color,roughness:.78});}
 function roomBox(g,size,pos,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(...size),mat);m.position.set(...pos);g.add(m);return m;}
@@ -1444,15 +1444,34 @@ function buildHolidayRoom(){
  roomBox(g,[26,.5,26],[0,-.3,0],floor);roomBox(g,[26,13,.45],[0,6.2,-12.8],wall);roomBox(g,[.45,13,26],[-12.8,6.2,0],wall);roomBox(g,[.45,13,26],[12.8,6.2,0],wall);roomBox(g,[26,.45,26],[0,12.7,0],wall);
  for(const px of [-7.5,0,7.5]){const p=new THREE.Mesh(new THREE.PlaneGeometry(3.2,3.2),new THREE.MeshBasicMaterial({color:0x172c46}));p.position.set(px,7,-12.53);g.add(p);roomBox(g,[3.5,.12,.12],[px,8.65,-12.42],trim);roomBox(g,[3.5,.12,.12],[px,5.35,-12.42],trim);roomBox(g,[.12,3.4,.12],[px-1.7,7,-12.42],trim);roomBox(g,[.12,3.4,.12],[px+1.7,7,-12.42],trim);}
  g.add(new THREE.HemisphereLight(0xdce8ff,0x39251c,1.5));const light=new THREE.PointLight(0xffd18a,95,32);light.position.set(0,6,1);g.add(light);
- const tree=new THREE.Group();tree.position.z=-.2;tree.scale.setScalar(1.38);g.add(tree);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.28,.38,1.25,10),roomMaterial(0x70452d));trunk.position.y=.55;tree.add(trunk);
- for(let i=0;i<5;i++){const cone=new THREE.Mesh(new THREE.ConeGeometry(2.25-i*.34,2.25-i*.27,12),green);cone.position.y=1.35+i*1.05;tree.add(cone);}const star=new THREE.Mesh(new THREE.OctahedronGeometry(.42),gold);star.position.y=6.7;tree.add(star);
- for(let i=0;i<90;i++){const t=i/90*Math.PI*11,y=.8+i/90*5.3,r=2.15-(y-.8)*.27,b=new THREE.Mesh(new THREE.SphereGeometry(.075,8,8),new THREE.MeshBasicMaterial({color:[0xffd36a,0xfff1c2,0xd94d55,0x75c9b0][i%4]}));b.position.set(Math.cos(t)*r,y,Math.sin(t)*r);tree.add(b);}
- friendGreetingArchive.forEach((f,i)=>{const inner=i%2===0,ringIndex=Math.floor(i/2),ringCount=inner?37:36,an=ringIndex/ringCount*Math.PI*2+(inner?0:.085),r=inner?5.15:7.25,d=new THREE.Group();d.position.set(Math.cos(an)*r,.05,Math.sin(an)*r-.2);const w=.58+(i%3)*.07,h=.5+(i%4)*.06,z=.56+(i%2)*.06,base=inner?red:cream,b=new THREE.Mesh(new THREE.BoxGeometry(w,h,z),base);b.position.y=h/2;d.add(b);const lid=new THREE.Mesh(new THREE.BoxGeometry(w*1.08,.14,z*1.08),i%2===0?cream:red);lid.position.y=h+.07;d.add(lid);const band=new THREE.Mesh(new THREE.BoxGeometry(.12,h+.02,z+.02),gold);band.position.y=h/2;d.add(band);const bow=new THREE.Mesh(new THREE.BoxGeometry(w,.04,.12),cream);bow.position.y=h+.15;d.add(bow);d.userData={friend:f,opened:false};g.add(d);holidayGifts.push(d);});return g;
+ const tree=new THREE.Group();tree.position.z=-.2;tree.scale.setScalar(1.12);g.add(tree);
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.24,.42,2.2,12),roomMaterial(0x70452d));trunk.position.y=1;tree.add(trunk);
+  const branchGeo=new THREE.ConeGeometry(.48,1,8),needleGeo=new THREE.IcosahedronGeometry(.19,0);
+  for(let tier=0;tier<8;tier++){
+    const y=.95+tier*.92,reach=2.8-tier*.27,len=reach*1.18,branchCount=16;
+    for(let j=0;j<branchCount;j++){
+      const angle=j/branchCount*Math.PI*2+(tier%2)*.16;
+      const dir=new THREE.Vector3(Math.cos(angle),-.34,Math.sin(angle)).normalize();
+      const branch=new THREE.Mesh(branchGeo,green);branch.scale.set(1,len,1);
+      branch.position.set(Math.cos(angle)*.22,y,Math.sin(angle)*.22);
+      branch.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir);tree.add(branch);
+      for(let k=1;k<=3;k++){
+        const along=len*(.18+k*.19),radius=.48*(1-along/len)*.78;
+        const tuft=new THREE.Mesh(needleGeo,green);tuft.scale.set(radius*1.5,.2+radius*.7,radius*1.5);
+        tuft.position.set(Math.cos(angle)*(.22+dir.x*along),y+dir.y*along,Math.sin(angle)*(.22+dir.z*along));
+        tuft.rotation.y=angle;tree.add(tuft);
+      }
+    }
+  }
+  const star=new THREE.Mesh(new THREE.OctahedronGeometry(.48),gold);star.position.y=8.45;tree.add(star);
+  const ornamentColors=[0xffd36a,0xfff1c2,0xd94d55,0x75c9b0];
+  for(let i=0;i<150;i++){const t=i/150*Math.PI*11,y=.8+i/150*7.4,r=2.9*(1-y/9.2)+.35,b=new THREE.Mesh(new THREE.SphereGeometry(.085,10,8),new THREE.MeshStandardMaterial({color:ornamentColors[i%4],metalness:.35,roughness:.28}));b.position.set(Math.cos(t)*r,y,Math.sin(t)*r);tree.add(b);}
+  friendGreetingArchive.forEach((f,i)=>{const inner=i%2===0,ringIndex=Math.floor(i/2),ringCount=inner?37:36,an=ringIndex/ringCount*Math.PI*2+(inner?0:.085),r=inner?5.65:8.15,d=new THREE.Group();d.position.set(Math.cos(an)*r,.05,Math.sin(an)*r-.2);const w=.52+(i%3)*.055,h=.46+(i%4)*.05,z=.5+(i%2)*.05,base=inner?red:cream,b=new THREE.Mesh(new THREE.BoxGeometry(w,h,z),base);b.position.y=h/2;d.add(b);const lid=new THREE.Mesh(new THREE.BoxGeometry(w*1.08,.14,z*1.08),i%2===0?cream:red);lid.position.y=h+.07;d.add(lid);const band=new THREE.Mesh(new THREE.BoxGeometry(.12,h+.02,z+.02),gold);band.position.y=h/2;d.add(band);const bow=new THREE.Mesh(new THREE.BoxGeometry(w,.04,.12),cream);bow.position.y=h+.15;d.add(bow);d.userData={friend:f,opened:false};g.add(d);holidayGifts.push(d);});return g;
 }
 function disposeRoom(g){g.traverse(o=>{o.geometry?.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{m.map?.dispose();m.dispose();});}});}
-function showRoomGreeting(gift){const f=gift.userData.friend;if(activeGreetingCard){holidayRoom.remove(activeGreetingCard);disposeRoom(activeGreetingCard);}const card=new THREE.Mesh(new THREE.PlaneGeometry(2.35,3.3),new THREE.MeshBasicMaterial({map:greetingTexture(f),side:THREE.DoubleSide}));card.position.copy(gift.position);card.position.y+=1.2;card.quaternion.copy(camera.quaternion);holidayRoom.add(card);activeGreetingCard=card;const from=card.position.clone(),to=new THREE.Vector3(0,3.6,7.1),start=performance.now();function fly(now){if(!card.parent)return;const p=Math.min(1,(now-start)/850),v=1-Math.pow(1-p,3);card.position.lerpVectors(from,to,v);card.scale.setScalar(.25+.75*v);card.quaternion.copy(camera.quaternion);if(p<1)requestAnimationFrame(fly);}requestAnimationFrame(fly);roomHint.textContent="Поздравление для "+f.name+". Нажми на открытку, чтобы закрыть её.";}
+function showRoomGreeting(gift){const f=gift.userData.friend;if(activeGreetingCard){holidayRoom.remove(activeGreetingCard);disposeRoom(activeGreetingCard);}const card=new THREE.Mesh(new THREE.PlaneGeometry(2.35,3.3),new THREE.MeshBasicMaterial({map:greetingTexture(f),side:THREE.DoubleSide}));card.position.copy(gift.position);card.position.y+=1.2;card.quaternion.copy(camera.quaternion);holidayRoom.add(card);activeGreetingCard=card;const from=card.position.clone(),viewDirection=new THREE.Vector3();camera.getWorldDirection(viewDirection);const to=camera.position.clone().addScaledVector(viewDirection,4.6),start=performance.now();function fly(now){if(!card.parent)return;const p=Math.min(1,(now-start)/850),v=1-Math.pow(1-p,3);card.position.lerpVectors(from,to,v);card.scale.setScalar(.25+.75*v);card.quaternion.copy(camera.quaternion);if(p<1)requestAnimationFrame(fly);}requestAnimationFrame(fly);roomHint.textContent="Поздравление для "+f.name+". Нажми на открытку, чтобы закрыть её.";}
 function pickHolidayGift(ev){if(!holidayRoomMode||!holidayRoom)return;const r=renderer.domElement.getBoundingClientRect();pointer.x=((ev.clientX-r.left)/r.width)*2-1;pointer.y=-((ev.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);const gifts=holidayGifts.filter(g=>g.parent===holidayRoom),hits=raycaster.intersectObjects(activeGreetingCard?[activeGreetingCard,...gifts]:gifts,true);if(!hits.length)return;let o=hits[0].object;if(activeGreetingCard&&o===activeGreetingCard){holidayRoom.remove(activeGreetingCard);disposeRoom(activeGreetingCard);activeGreetingCard=null;roomHint.textContent="Выбери подарок под ёлкой.";return;}while(o.parent&&o.parent!==holidayRoom)o=o.parent;const gift=o;if(!gift.userData.friend||gift.userData.opened)return;gift.userData.opened=true;const from=gift.position.clone(),start=performance.now();gift.traverse(v=>{if(v.material){v.material=v.material.clone();v.material.transparent=true;}});function opening(now){if(!gift.parent)return;const p=Math.min(1,(now-start)/420);gift.position.y=from.y+p;gift.scale.setScalar(1-p*.72);gift.traverse(v=>{if(v.material&&"opacity"in v.material)v.material.opacity=1-p;});if(p<1)requestAnimationFrame(opening);else{holidayRoom.remove(gift);disposeRoom(gift);showRoomGreeting({position:from,userData:{friend:gift.userData.friend}});}}requestAnimationFrame(opening);}
-function enterHolidayRoom(){if(holidayRoomMode)return;holidayRoomMode=true;holidayRoomSavedCamera={position:camera.position.clone(),quaternion:camera.quaternion.clone(),yaw,pitch};world.visible=false;stars.visible=false;holidayGifts=[];activeGreetingCard=null;holidayRoom=buildHolidayRoom();scene.add(holidayRoom);holidayOrbitAngle=0;camera.position.set(0,5.8,10.2);camera.lookAt(0,4,0);document.body.classList.add("holiday-room-mode");roomControls.hidden=false;roomLoading.hidden=true;roomHint.textContent="Выбери подарок под ёлкой.";}
+function enterHolidayRoom(){if(holidayRoomMode)return;holidayRoomMode=true;holidayRoomSavedCamera={position:camera.position.clone(),quaternion:camera.quaternion.clone(),yaw,pitch};world.visible=false;stars.visible=false;holidayGifts=[];activeGreetingCard=null;holidayRoom=buildHolidayRoom();scene.add(holidayRoom);holidayOrbitAngle=0;holidayOrbitHeight=5.8;camera.position.set(0,holidayOrbitHeight,11.5);camera.lookAt(0,4.1,0);document.body.classList.add("holiday-room-mode");roomControls.hidden=false;roomLoading.hidden=true;roomHint.textContent="Выбери подарок под ёлкой.";}
 function exitHolidayRoom(){if(!holidayRoomMode)return;holidayRoomMode=false;if(holidayRoom){scene.remove(holidayRoom);disposeRoom(holidayRoom);holidayRoom=null;}holidayGifts=[];activeGreetingCard=null;world.visible=true;stars.visible=true;if(holidayRoomSavedCamera){camera.position.copy(holidayRoomSavedCamera.position);camera.quaternion.copy(holidayRoomSavedCamera.quaternion);yaw=holidayRoomSavedCamera.yaw;pitch=holidayRoomSavedCamera.pitch;holidayRoomSavedCamera=null;}document.body.classList.remove("holiday-room-mode");roomControls.hidden=true;}
 roomCodeButton.addEventListener("click",()=>{if(roomCodeInput.value!=="New Year"){showToast("Код не подошёл. Попробуй ещё раз.");roomCodeInput.focus();return;}settingsMenu.hidden=true;menuToggle.setAttribute("aria-expanded","false");roomLoading.hidden=false;setTimeout(enterHolidayRoom,650);});
 const settingsHeading=document.querySelector(".settings-menu-heading"),secretRoomSetting=document.querySelector("#secret-room-setting");let secretHeadingClicks=0,secretHeadingTimer;settingsHeading.addEventListener("click",()=>{secretHeadingClicks++;clearTimeout(secretHeadingTimer);if(secretHeadingClicks>=5){secretRoomSetting.hidden=false;secretHeadingClicks=0;}else{secretHeadingTimer=setTimeout(()=>{secretHeadingClicks=0;},1400);}});roomCodeInput.addEventListener("keydown",ev=>{if(ev.key==="Enter")roomCodeButton.click();});roomExitButton.addEventListener("click",exitHolidayRoom);
@@ -1466,28 +1485,29 @@ function updateCamera() {
 }
 
 function onPointerDown(event) {
-  if (interactionBusy || holidayRoomMode) return;
-  dragging = true;
-  lastX = downX = event.clientX;
-  lastY = downY = event.clientY;
+  if (interactionBusy) return;
+  dragging = true;holidayPointerMoved=false;
+  lastX = downX = event.clientX;lastY = downY = event.clientY;
   renderer.domElement.setPointerCapture?.(event.pointerId);
 }
 function onPointerMove(event) {
-  if (!dragging || interactionBusy || holidayRoomMode) return;
-  const dx = event.clientX - lastX;
-  const dy = event.clientY - lastY;
-  lastX = event.clientX;
-  lastY = event.clientY;
-  yaw -= dx * 0.0045;
-  pitch = THREE.MathUtils.clamp(pitch - dy * 0.004, -1.35, 1.35);
-  updateCamera();
+  if (!dragging || interactionBusy) return;
+  const dx=event.clientX-lastX,dy=event.clientY-lastY;lastX=event.clientX;lastY=event.clientY;
+  if(holidayRoomMode){
+    if(Math.hypot(event.clientX-downX,event.clientY-downY)>5)holidayPointerMoved=true;
+    holidayOrbitAngle-=dx*.006;
+    holidayOrbitHeight=THREE.MathUtils.clamp(holidayOrbitHeight+dy*.018,3.2,8.2);
+    camera.position.set(Math.sin(holidayOrbitAngle)*11.5,holidayOrbitHeight,Math.cos(holidayOrbitAngle)*11.5);
+    camera.lookAt(0,4.1,0);return;
+  }
+  yaw-=dx*.0045;pitch=THREE.MathUtils.clamp(pitch-dy*.004,-1.35,1.35);updateCamera();
 }
 function onPointerUp(event) {
-  if (holidayRoomMode) { handlePick(event); return; }
-  if (!dragging) return;
-  dragging = false;
-  if (interactionBusy) return;
-  if (Math.hypot(event.clientX - downX, event.clientY - downY) < 7) handlePick(event);
+  if(!dragging)return;
+  const wasHolidayRoom=holidayRoomMode,wasClick=Math.hypot(event.clientX-downX,event.clientY-downY)<7;
+  dragging=false;if(interactionBusy)return;
+  if(wasHolidayRoom){if(wasClick&&!holidayPointerMoved)handlePick(event);return;}
+  if(wasClick)handlePick(event);
 }
 renderer.domElement.addEventListener("pointerdown", onPointerDown);
 renderer.domElement.addEventListener("pointermove", onPointerMove);
@@ -1512,7 +1532,7 @@ const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
-  if (!holidayRoomMode) { for (const ring of rings) ring.group.rotation.y += ring.speed * dt * orbitSpeedMultiplier; stars.rotation.y += dt * 0.002; } else { holidayOrbitAngle += dt * 0.115; camera.position.set(Math.sin(holidayOrbitAngle)*10.2,5.8,Math.cos(holidayOrbitAngle)*10.2); camera.lookAt(0,4,0); }
+  if (!holidayRoomMode) { for (const ring of rings) ring.group.rotation.y += ring.speed * dt * orbitSpeedMultiplier; stars.rotation.y += dt * 0.002; }
   renderer.render(scene, camera);
   cssRenderer.render(scene, camera);
 }
