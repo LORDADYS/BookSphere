@@ -181,9 +181,12 @@ async function handleRegister(request, env) {
   }
 
   let userId = null;
+  let registrationStage = "password-hash";
   try {
     const passwordHash = await hashSecret(password);
+    registrationStage = "recovery-hash";
     const recoveryHash = await hashSecret(recoveryPassword);
+    registrationStage = "database-insert";
     const inserted = await env.ACCOUNTS_DB.prepare(
       `INSERT INTO users
         (login, login_normalized, author_today_nickname, author_today_user_id,
@@ -192,6 +195,7 @@ async function handleRegister(request, env) {
     ).bind(login, loginNormalized, nickname, authorId, authorIdNormalized, passwordHash, recoveryHash).run();
     userId = inserted.meta?.last_row_id;
     if (!userId) return json({ error: "Не удалось создать аккаунт. Попробуй ещё раз." }, 500);
+    registrationStage = "session-create";
     const session = await createSession(userId, env);
     return json({
       ok: true,
@@ -209,8 +213,9 @@ async function handleRegister(request, env) {
     if (message.includes("unique") || message.includes("constraint")) {
       return json({ error: "Этот логин или ID Author.Today уже зарегистрирован." }, 409);
     }
-    console.error("Registration failed", error);
-    return json({ error: "Не удалось завершить регистрацию. Попробуй позже." }, 500);
+    const diagnosticCode = "REG-" + registrationStage.toUpperCase().replace(/[^A-Z0-9]+/g, "-");
+    console.error("Registration failed", diagnosticCode, error);
+    return json({ error: "Не удалось завершить регистрацию. Диагностический код: " + diagnosticCode + ". Сообщи его поддержке, не отправляя пароли." }, 500);
   }
 }
 
