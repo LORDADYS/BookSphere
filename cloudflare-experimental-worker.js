@@ -241,6 +241,9 @@ async function handleRecovery(request, env) {
   if (!loginNormalized || !recoveryPassword || newPassword.length < 12 || newPassword.length > 256) {
     return json({ error: "Проверь данные. Новый пароль должен содержать не менее 12 символов." }, 400);
   }
+  if (newPassword === recoveryPassword) {
+    return json({ error: "Новый основной пароль должен отличаться от резервного." }, 400);
+  }
   if (await isRateLimited(env, loginNormalized, request)) {
     return json({ error: "Слишком много попыток. Подожди 15 минут и попробуй снова." }, 429);
   }
