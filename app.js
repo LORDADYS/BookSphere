@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { CSS3DObject, CSS3DRenderer } from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/renderers/CSS3DRenderer.js";
+import { CSS3DObject, CSS3DRenderer } from "/vendor/CSS3DRenderer.js";
 
 const mount = document.querySelector("#scene");
 const intro = document.querySelector("#intro");
