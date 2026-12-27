@@ -1594,6 +1594,7 @@ giftCodeForm.addEventListener("submit",async e=>{
   try{
     const response=await fetch("https://booksphere-api.booksphere-vitya.workers.dev/greeting?code="+encodeURIComponent(normalizedCode),{headers:{Accept:"application/json"}});
     const result=await response.json();
+    if(pendingHolidayGift!==gift)return;
     if(!response.ok||!result?.name||!result?.greeting)throw new Error("Invalid code");
     gift.userData.friend=result;
     giftCodeOverlay.hidden=true;
@@ -1601,6 +1602,7 @@ giftCodeForm.addEventListener("submit",async e=>{
     giftCodeForm.reset();
     animateHolidayGiftOpen(gift);
   }catch(error){
+    if(pendingHolidayGift!==gift)return;
     giftCodeError.textContent="Код не подошёл. Проверь его и попробуй ещё раз.";
     giftCodeSubmit.disabled=false;
     giftCodeSubmit.textContent="Открыть поздравление ✧";
