@@ -237,89 +237,6 @@ function makeCoverTexture(index) {
   return texture;
 }
 
-function makeNewYearCoverTexture() {
-  const canvas = document.createElement("canvas"); canvas.width = 384; canvas.height = 540;
-  const ctx = canvas.getContext("2d");
-  const gradient = ctx.createLinearGradient(0, 0, 384, 540);
-  gradient.addColorStop(0, "#0c5546"); gradient.addColorStop(.55, "#123c38"); gradient.addColorStop(1, "#7b2638");
-  ctx.fillStyle = gradient; ctx.fillRect(0, 0, 384, 540);
-  ctx.strokeStyle = "#e8c875"; ctx.lineWidth = 5; ctx.strokeRect(17, 17, 350, 506);
-  ctx.strokeStyle = "rgba(255,235,185,.7)"; ctx.lineWidth = 2; ctx.strokeRect(29, 29, 326, 482);
-  ctx.textAlign = "center"; ctx.fillStyle = "#ffe8aa";
-  ctx.font = "700 20px Georgia"; ctx.fillText("С НОВЫМ ГОДОМ", 192, 105);
-  ctx.font = "76px Georgia"; ctx.fillText("✦", 192, 235);
-  ctx.font = "54px Georgia"; ctx.fillText("❄  ✨  ❄", 192, 330);
-  ctx.font = "700 15px Arial"; ctx.fillText("BOOKSPHERE · 2027", 192, 455);
-  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
-  texture.generateMipmaps = true; texture.minFilter = THREE.LinearMipmapLinearFilter; texture.magFilter = THREE.LinearFilter;
-  texture.anisotropy = renderer.capabilities.getMaxAnisotropy(); return texture;
-}
-const newYearFriendMaterial = new THREE.MeshStandardMaterial({ map: makeNewYearCoverTexture(), roughness: .72, metalness: .04 });
-
-function addHolidayCardBorder(card) {
-  if (!card || card.userData.holidayBorder) return;
-  // Полностью отключаем обычное свечение на праздничной карточке.
-  card.traverse(object => {
-    if (object.name === "standard-card-edge-glow") object.visible = false;
-  });
-  const border = new THREE.Group();
-  border.name = "holiday-card-border";
-  border.position.z = 0.018;
-  const makeRoundedLine = (width, height, radius, color, opacity) => {
-    const shape = new THREE.Shape();
-    const x = -width / 2, y = -height / 2;
-    shape.moveTo(x + radius, y);
-    shape.lineTo(x + width - radius, y);
-    shape.quadraticCurveTo(x + width, y, x + width, y + radius);
-    shape.lineTo(x + width, y + height - radius);
-    shape.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-    shape.lineTo(x + radius, y + height);
-    shape.quadraticCurveTo(x, y + height, x, y + height - radius);
-    shape.lineTo(x, y + radius);
-    shape.quadraticCurveTo(x, y, x + radius, y);
-    const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(shape.getPoints(12)),
-      new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthTest: true, toneMapped: false }));
-    line.renderOrder = 8;
-    return line;
-  };
-  border.add(makeRoundedLine(1.105, 1.535, 0.095, 0xe7c978, 0.96));
-  const inner = makeRoundedLine(1.055, 1.485, 0.075, 0x8fc69a, 0.72);
-  inner.position.z = 0.001;
-  border.add(inner);
-  const stemMaterial = new THREE.LineBasicMaterial({ color: 0x286b45, depthTest: true });
-  const needleMaterial = new THREE.LineBasicMaterial({ color: 0x78a96f, depthTest: true });
-  for (const side of [-1, 1]) {
-    const stem = [];
-    for (let j = 0; j <= 18; j++) {
-      const t = j / 18;
-      stem.push(new THREE.Vector3(side * (0.485 + 0.018 * Math.sin(t * Math.PI * 2)), -0.59 + t * 1.18, 0.003));
-    }
-    const trunk = new THREE.Line(new THREE.BufferGeometry().setFromPoints(stem), stemMaterial);
-    trunk.renderOrder = 9;
-    border.add(trunk);
-    const branches = [];
-    for (let j = 1; j < 18; j += 2) {
-      const t = j / 18;
-      const yy = -0.59 + t * 1.18;
-      const xx = side * (0.485 + 0.018 * Math.sin(t * Math.PI * 2));
-      for (const direction of [-1, 1]) {
-        const bx = xx - side * 0.075, by = yy + direction * 0.045;
-        branches.push(xx, yy, 0.004, bx, by, 0.004, bx, by, 0.004, bx - side * 0.035, by + direction * 0.035, 0.004);
-      }
-    }
-    const needles = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(branches, 3)), needleMaterial);
-    needles.renderOrder = 9;
-    border.add(needles);
-  }
-  const berries = [];
-  for (const side of [-1, 1]) for (const yy of [-0.43, -0.08, 0.27, 0.48]) berries.push(side * 0.49, yy, 0.008);
-  const berryPoints = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(berries, 3)),
-    new THREE.PointsMaterial({ color: 0xb83c48, size: 0.035, sizeAttenuation: true, depthTest: true }));
-  berryPoints.renderOrder = 10;
-  border.add(berryPoints);
-  card.add(border);
-  card.userData.holidayBorder = border;
-}
 function drawFiligree(ctx, x, y, scale = 1, color = "rgba(5,8,14,1)") {
   ctx.save();
   ctx.translate(x, y);
@@ -446,42 +363,6 @@ sphereConfigs.forEach((config, sphereIndex) => {
 });
 for (const book of clickable) viewedIds.add(book.userData.bookId);
 
-// Все 75 профилей друзей; два клона исключены из адресатов.
-const NEW_YEAR_FRIENDS = [["koks19","https://author.today/u/koks19"],["Максим Коробов","https://author.today/u/brianrocsoe"],["Илья Узун","https://author.today/u/id29865244"],["Марк Чернов","https://author.today/u/mark_iv"],["Кочетков Василий","https://author.today/u/koochur61vlad"],["старый муму","https://author.today/u/dimalogvinenko"],["Kuroky","https://author.today/u/kurokidean"],["Даша Матвеева","https://author.today/u/da6a_mat"],["Тетяна Воробець","https://author.today/u/vorobectetana47"],["Мария Котляр","https://author.today/u/id3658744"],["Кристалл Клиссен","https://author.today/u/klissen"],["Лена Лист","https://author.today/u/lenalist"],["Алина Буква","https://author.today/u/chuzzlya"],["Анна Де Росс","https://author.today/u/annadeross_ra"],["Набирающий Популярность","https://author.today/u/subscribe"],["Филин Железяка","https://author.today/u/eon7777"],["Корвин Винтермор","https://author.today/u/wintermor"],["LandNessidh","https://author.today/u/landnessidh"],["Виктория Роа","https://author.today/u/vroa"],["Shampaniero_j","https://author.today/u/shampanierick"],["Солярис","https://author.today/u/solyris"],["Книжное измерение","https://author.today/u/liyamfantasy1980"],["Андрей Желябов","https://author.today/u/vdcore"],["Ржавый Кот","https://author.today/u/rzhavyikot"],["Катя Нуар","https://author.today/u/katyanuar"],["Дэйрит","https://author.today/u/vinogradovaz"],["Нора Ан","https://author.today/u/nora_an"],["PurpleSlime","https://author.today/u/purpleslime"],["Эйв","https://author.today/u/yumashevamadina"],["Вадим Николаев","https://author.today/u/v_nikolaev"],["Сметанкин Дмитрий","https://author.today/u/rdiclic"],["Дин Констаповски","https://author.today/u/konstapowski"],["Nick Fried","https://author.today/u/korneeva_ksyu"],["Stigma Abyss","https://author.today/u/stigma_abyss"],["Денис Лытарь","https://author.today/u/royalhell"],["Арис Вега","https://author.today/u/stepanisenkoekaterina"],["Люми","https://author.today/u/neurolumi"],["Архипов Иван Геннадьевич","https://author.today/u/superkot12071982"],["Ricardous","https://author.today/u/richard60"],["Тим Бурн","https://author.today/u/timburn"],["Михаил Отравин","https://author.today/u/hastwar"],["Константин Морозов","https://author.today/u/konstantinmorozov3"],["Anira Saif","https://author.today/u/u139anira"],["Случайный путешесвеник","https://author.today/u/opalihinakate"],["Anna Viaro","https://author.today/u/viaro"],["Cyan","https://author.today/u/lucky_cyan"],["Мэри Кин","https://author.today/u/weatherman700"],["Некто Спит","https://author.today/u/sarvaroff92"],["Шиза","https://author.today/u/dmitrijbaranov200"],["Владимир Иванов","https://author.today/u/woodelf"],["Олег Скримин","https://author.today/u/olegskrimin"],["Игра Мирами","https://author.today/u/linaglazneva"],["Алена Корф","https://author.today/u/alena_korf"],["Gwinn","https://author.today/u/gwinnark"],["Limonad","https://author.today/u/limonad"],["Al","https://author.today/u/bav9905890"],["Кобельник Александр Эдгарович","https://author.today/u/istinazakonymirozdaniya"],["Fkyual","https://author.today/u/slojnoigorvolobuev"],["Случайный поэт","https://author.today/u/randomthepoetnew"],["Случайный странник","https://author.today/u/master_opal"],["Княз","https://author.today/u/knyazik"],["Сергей Лисовой","https://author.today/u/dns_logo"],["Андрей Мохов","https://author.today/u/andymokhov"],["Ёлка","https://author.today/u/kochurova_vi"],["Миноваев Фарид","https://author.today/u/pav45"],["Пророк26","https://author.today/u/p2626"],["BAN","https://author.today/u/anatoliybn1"],["Факел","https://author.today/u/fakel21"],["Александр Василевский","https://author.today/u/vasilevszarevo"],["Рене Леблан","https://author.today/u/ele563"],["Ваня Котик","https://author.today/u/strophe23"],["Виликиан","https://author.today/u/yann2011"],["Nikki Milano","https://author.today/u/nikki_milano"],["РобинБобин","https://author.today/u/robinbobin797"],["Lavi","https://author.today/u/lavi_loveless"]].map(([name, url]) => ({ name, url }));
-const NEW_YEAR_GREETINGS = [
-  "Пусть новый год принесёт тебе вдохновение, радость и истории, которые захочется перечитывать!",
-  "Желаю, чтобы впереди было больше счастливых открытий, тёплых встреч и смелых мечтаний!",
-  "Пусть каждый день нового года будет наполнен добром, уютом и приятными сюрпризами!",
-  "Желаю яркого года, творческих успехов и исполнения самых заветных желаний!",
-  "Пусть удача сопровождает тебя, а рядом всегда будут хорошие люди и любимые истории!",
-  "Пусть новый год подарит много поводов улыбаться, вдохновляться и гордиться собой!",
-  "Желаю новых впечатлений, душевного тепла и прекрасных страниц в твоей истории!",
-  "Пусть мечты становятся планами, планы — достижениями, а каждый день приносит радость!",
-  "Желаю здоровья, спокойствия, творческой энергии и множества счастливых моментов!",
-  "Пусть в новом году будет больше света, волшебства и приятных неожиданностей!"
-];
-function shuffleItems(items) {
-  const result = [...items];
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
-  }
-  return result;
-}
-// Два клона исключены из адресатов: остаются ровно 60 аккаунтов, включая оригинал.
-const excludedCloneUrls = new Set([
-  "https://author.today/u/randomthepoetnew",
-  "https://author.today/u/opalihinakate"
-]);
-const eligibleNewYearFriends = NEW_YEAR_FRIENDS.filter(friend => !excludedCloneUrls.has(friend.url));
-const friendGreetingArchive = shuffleItems(eligibleNewYearFriends).map((friend, index) => ({
-  ...friend,
-  greeting: friend.url === "https://author.today/u/master_opal"
-    ? "С Новым годом, Случайный странник! Пусть новый год принесёт тебе вдохновение и удачу, а гурьба твоих Случайных клонов — Случайный поэт и Случайный путешесвеник — продолжает добавлять весёлой путаницы в книжное измерение!"
-    : NEW_YEAR_GREETINGS[index % NEW_YEAR_GREETINGS.length]
-}));
-
-
 countNode.textContent = String(clickable.length);
 
 const raycaster = new THREE.Raycaster();
@@ -599,28 +480,6 @@ function makeBackTexture(work) {
 }
 
 
-function makeFriendGreetingTexture(friend) {
-  const canvas = document.createElement("canvas");
-  const scale = Math.max(1, Math.min(4, Math.floor(renderer.capabilities.maxTextureSize / 540)));
-  canvas.width = 384 * scale; canvas.height = 540 * scale;
-  const ctx = canvas.getContext("2d"); ctx.scale(scale, scale);
-  const gradient = ctx.createLinearGradient(0, 0, 384, 540);
-  gradient.addColorStop(0, "#0b463b"); gradient.addColorStop(.52, "#124b42"); gradient.addColorStop(1, "#641d32");
-  ctx.fillStyle = gradient; ctx.fillRect(0, 0, 384, 540);
-  ctx.fillStyle = "rgba(255,232,174,.12)"; ctx.beginPath(); ctx.arc(192, 210, 145, 0, Math.PI*2); ctx.fill();
-  // На обороте новогодней карточки не рисуем обычную прямоугольную рамку.
-  ctx.textAlign = "center"; ctx.fillStyle = "#ffe8aa"; ctx.font = "700 14px Arial"; ctx.fillText("✦ С НОВЫМ ГОДОМ ✦", 192, 55);
-  ctx.font = "48px Georgia"; ctx.fillText("❄  ✨  ❄", 192, 126);
-  ctx.fillStyle = "#fff8e9"; ctx.font = "700 24px Georgia";
-  wrapCanvasText(ctx, friend.name, 192, 205, 320, 31, 3);
-  ctx.fillStyle = "#f7dfad"; ctx.font = "18px Georgia";
-  wrapCanvasText(ctx, friend.greeting, 192, 310, 310, 27, 5);
-  ctx.fillStyle = "#ffe8aa"; ctx.font = "38px Georgia"; ctx.fillText("🎄", 192, 480);
-  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
-  texture.generateMipmaps = true; texture.minFilter = THREE.LinearMipmapLinearFilter; texture.magFilter = THREE.LinearFilter;
-  texture.anisotropy = renderer.capabilities.getMaxAnisotropy(); return texture;
-}
-
 function createWorkInfoObject(work) {
   const element = document.createElement("article");
   element.className = "book-reverse-card";
@@ -673,57 +532,12 @@ function addBookSelectionHighlight(book) {
   shape.quadraticCurveTo(x, y, x + radius, y);
   const points = shape.getPoints(120).map(point => new THREE.Vector3(point.x, point.y, 0.022));
   const outline = new THREE.Group();
-  outline.name = book.userData.isNewYearCard ? "holiday-candy-cane-selection" : "standard-selection-outline";
-  if (book.userData.isNewYearCard) {
-    // Use equally spaced samples of the rounded-rectangle path and a dense
-    // arc-length lookup. TubeGeometry then advances its UVs by equal distances
-    // along the complete perimeter, rather than by uneven curve parameters.
-    const spacedPoints = shape.getSpacedPoints(2048).map(point => new THREE.Vector3(point.x, point.y, 0.022));
-    const path = new THREE.CatmullRomCurve3(spacedPoints, true, "centripetal");
-    path.arcLengthDivisions = 8192;
-    path.updateArcLengths();
-
-    // 64 identical red bands and 64 identical white gaps. The half-band
-    // offset makes the texture seamless where the closed tube joins itself.
-    const stripeCanvas = document.createElement("canvas");
-    stripeCanvas.width = 2048;
-    stripeCanvas.height = 64;
-    const stripeContext = stripeCanvas.getContext("2d");
-    stripeContext.fillStyle = "#fff7ed";
-    stripeContext.fillRect(0, 0, stripeCanvas.width, stripeCanvas.height);
-    stripeContext.fillStyle = "#c92838";
-    const bandWidth = 16;
-    const period = bandWidth * 2;
-    const bandCount = stripeCanvas.width / period;
-    for (let index = 0; index < bandCount; index++) {
-      stripeContext.fillRect(bandWidth / 2 + index * period, 0, bandWidth, stripeCanvas.height);
-    }
-    const stripeTexture = new THREE.CanvasTexture(stripeCanvas);
-    stripeTexture.colorSpace = THREE.SRGBColorSpace;
-    stripeTexture.wrapS = THREE.ClampToEdgeWrapping;
-    stripeTexture.wrapT = THREE.ClampToEdgeWrapping;
-    // Avoid mipmap averaging that can visually merge neighboring bands.
-    stripeTexture.generateMipmaps = false;
-    stripeTexture.minFilter = THREE.LinearFilter;
-    stripeTexture.magFilter = THREE.LinearFilter;
-    stripeTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    const candyGeometry = new THREE.TubeGeometry(path, 4096, 0.025, 8, true);
-    const candyTube = new THREE.Mesh(
-      candyGeometry,
-      new THREE.MeshBasicMaterial({ map: stripeTexture, depthTest: true, toneMapped: false })
-    );
-    outline.add(candyTube);
-  } else {
-    const geometry = new THREE.BufferGeometry().setFromPoints(points);
-    const material = new THREE.LineBasicMaterial({
-      color: 0xffd58a,
-      transparent: true,
-      opacity: 1,
-      depthTest: false,
-      toneMapped: false
-    });
-    outline.add(new THREE.LineLoop(geometry, material));
-  }
+  outline.name = "standard-selection-outline";
+  const geometry = new THREE.BufferGeometry().setFromPoints(points);
+  const material = new THREE.LineBasicMaterial({
+    color: 0xffd58a, transparent: true, opacity: 1, depthTest: false, toneMapped: false
+  });
+  outline.add(new THREE.LineLoop(geometry, material));
   outline.position.z = 0;
   outline.renderOrder = 10;
   book.add(outline);
@@ -1250,8 +1064,7 @@ function chooseSelectedBook() {
   book.material = book.material.clone();
   book.material.side = THREE.DoubleSide;
 
-  const friendCard = book.userData.friendCard || null;
-  setActionStage("flying", friendCard ? "Готовим новогоднее поздравление…" : "Подбираем случайное произведение…");
+  setActionStage("flying", "Подбираем случайное произведение…");
   const targetDirection = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
   const targetPosition = camera.position.clone().add(targetDirection.multiplyScalar(3.5));
   const startPosition = book.position.clone();
@@ -1259,9 +1072,7 @@ function chooseSelectedBook() {
   const startTime = performance.now();
   const duration = 950;
 
-  const workPromise = friendCard
-    ? Promise.resolve({ id: null, title: `С Новым годом, ${friendCard.name}!`, authors: [friendCard.name], url: friendCard.url, friendCard })
-    : resolveRandomWork();
+  const workPromise = resolveRandomWork();
   function fly(now) {
     const raw = Math.min(1, (now - startTime) / duration);
     const t = 1 - Math.pow(1 - raw, 3);
@@ -1272,8 +1083,8 @@ function chooseSelectedBook() {
       book.position.copy(targetPosition);
       flightArrived = true;
       setActionStage("arrived", selectedWork
-        ? (selectedWork.friendCard ? "Новогоднее поздравление готово — переверните карточку" : "Произведение готово — переверните карточку")
-        : (book.userData.friendCard ? "Карточка перед вами — готовим поздравление" : "Карточка перед вами — загружаем данные произведения"));
+        ? "Произведение готово — переверните карточку"
+        : "Карточка перед вами — загружаем данные произведения");
       primaryButton.disabled = !selectedWork;
       interactionBusy = false;
     }
@@ -1283,14 +1094,14 @@ function chooseSelectedBook() {
   workPromise.then(work => {
     selectedWork = work;
     // Build and upload the reverse-side canvas texture while the selected card is flying.
-    const backTexture = friendCard ? makeFriendGreetingTexture(friendCard) : makeBackTexture(work);
+    const backTexture = makeBackTexture(work);
     renderer.initTexture(backTexture);
     book.userData.preloadedBackTexture?.dispose();
     book.userData.preloadedBackMaterial?.dispose();
     book.userData.preloadedBackTexture = backTexture;
     book.userData.preloadedBackMaterial = new THREE.MeshBasicMaterial({ map: backTexture });
     if (flightArrived) {
-      actionStatus.textContent = friendCard ? "Новогоднее поздравление готово — переверните карточку" : "Произведение готово — переверните карточку";
+      actionStatus.textContent = "Произведение готово — переверните карточку";
       primaryButton.disabled = false;
     }
   }).catch(error => {
@@ -1329,12 +1140,7 @@ function flipSelectedBook() {
   const reverseSide = new THREE.Mesh(sharedBookGeometry, backMaterial);
   reverseSide.position.z = -0.003;
   reverseSide.rotation.y = Math.PI;
-  // Для новогодних карточек на обороте используем праздничную рамку,
-  // а не стандартное свечение обычной карточки.
-  const isHolidayCard = Boolean(book.userData.isNewYearCard || book.userData.friendCard);
-  if (isHolidayCard) {
-    addHolidayCardBorder(reverseSide);
-  } else {
+  {
     const reverseEdgeGlow = new THREE.Mesh(
       sharedBookGeometry,
       new THREE.MeshBasicMaterial({
@@ -1366,12 +1172,10 @@ function flipSelectedBook() {
     if (raw < 1) requestAnimationFrame(flip);
     else {
       book.quaternion.copy(flipQuaternion);
-      const isFriendGreeting = Boolean(selectedWork?.friendCard);
-      actionPanel.classList.toggle("is-new-year-greeting", isFriendGreeting);
-      setActionStage("revealed", isFriendGreeting ? `С Новым годом, ${selectedWork.friendCard.name}!` : "Случайная книга Author.Today");
-      openButton.textContent = isFriendGreeting ? "Открыть профиль" : "Открыть книгу";
+      setActionStage("revealed", "Случайная книга Author.Today");
+      openButton.textContent = "Открыть книгу";
       openButton.disabled = !selectedWork.url;
-      openButton.title = isFriendGreeting ? "Открыть профиль друга на Author.Today" : "Открыть произведение на Author.Today";
+      openButton.title = "Открыть произведение на Author.Today";
       interactionBusy = false;
     }
   }
@@ -1435,215 +1239,9 @@ closeButton.addEventListener("click", () => {
 });
 
 
-let holidayRoomMode=false,holidayRoom=null,holidayGifts=[],activeGreetingCard=null,holidayRoomSavedCamera=null,holidayOrbitAngle=0,holidayOrbitHeight=5.8,holidayPointerMoved=false;
-const roomCodeInput=document.querySelector("#secret-room-code"),roomCodeButton=document.querySelector("#secret-room-enter"),roomLoading=document.querySelector("#room-loading"),roomControls=document.querySelector("#room-controls"),roomExitButton=document.querySelector("#room-exit"),roomHint=document.querySelector("#room-hint");
-function roomMaterial(color){return new THREE.MeshStandardMaterial({color,roughness:.78});}
-function roomBox(g,size,pos,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(...size),mat);m.position.set(...pos);g.add(m);return m;}
-function greetingTexture(f){const c=document.createElement("canvas");c.width=768;c.height=1080;const x=c.getContext("2d"),gr=x.createLinearGradient(0,0,768,1080);gr.addColorStop(0,"#0b463b");gr.addColorStop(.55,"#174b43");gr.addColorStop(1,"#641d32");x.fillStyle=gr;x.fillRect(0,0,768,1080);x.strokeStyle="#f4d99b";x.lineWidth=12;x.strokeRect(28,28,712,1024);x.textAlign="center";x.fillStyle="#ffe8aa";x.font="bold 42px Georgia";x.fillText("✦ С НОВЫМ ГОДОМ ✦",384,145);x.font="100px Georgia";x.fillText("❄  ✨  ❄",384,285);x.fillStyle="#fff8e9";x.font="bold 54px Georgia";wrapCanvasText(x,f.name,384,430,620,68,3);x.fillStyle="#f7dfad";x.font="36px Georgia";wrapCanvasText(x,f.greeting,384,610,600,54,7);x.fillStyle="#ffe8aa";x.font="100px Georgia";x.fillText("🎄",384,930);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
-async function loadDecoratedFir(){
- const modelUrl="https://tevy.dev/models/christmas-tree/v1/lod0.glb";
- const [{GLTFLoader},{KTX2Loader},{MeshoptDecoder}]=await Promise.all([
-  import("https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js"),
-  import("https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/KTX2Loader.js"),
-  import("https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js")
- ]);
- const ktx2=new KTX2Loader();
- ktx2.setTranscoderPath("https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/basis/");
- ktx2.detectSupport(renderer);
- const loader=new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
- try{
-  const gltf=await loader.loadAsync(modelUrl);
-  const model=gltf.scene;
-  model.name="Tevy-CC0-Decorated-Christmas-Tree";
-  const bounds=new THREE.Box3().setFromObject(model);
-  const size=bounds.getSize(new THREE.Vector3());
-  const scale=(7.8*2)/Math.max(size.y,.001);
-  model.scale.setScalar(scale);
-  model.updateMatrixWorld(true);
-  const fitted=new THREE.Box3().setFromObject(model);
-  const center=fitted.getCenter(new THREE.Vector3());
-  model.position.x-=center.x;
-  model.position.y-=fitted.min.y;
-  model.position.z-=center.z;
-  model.traverse(object=>{
-   if(!object.isMesh)return;
-   object.castShadow=true;
-   object.receiveShadow=true;
-   if(object.material){
-    const materials=Array.isArray(object.material)?object.material:[object.material];
-    materials.forEach(material=>{material.needsUpdate=true;});
-   }
-  });
-  return model;
- }finally{
-  ktx2.dispose();
- }
+function handlePick(event) {
+  pickBook(event);
 }
-async function buildHolidayRoom(){
- const g=new THREE.Group();g.name="single-floating-gift";
- const friend=null;
- const gift=new THREE.Group();gift.position.set(0,3.3,0);
- const boxMat=new THREE.MeshPhysicalMaterial({color:0x8f172c,roughness:.3,metalness:.04,clearcoat:.32,clearcoatRoughness:.24});
- const lidMat=new THREE.MeshPhysicalMaterial({color:0x9e2034,roughness:.28,clearcoat:.38,clearcoatRoughness:.2});
- const ribbonMat=new THREE.MeshPhysicalMaterial({color:0xd7ad58,roughness:.24,metalness:.48,clearcoat:.65,clearcoatRoughness:.18});
- const ribbonEdgeMat=new THREE.MeshStandardMaterial({color:0xf4dfad,roughness:.32,metalness:.25});
- function roundedGiftPart(w,h,d,r,mat){
-  const sh=new THREE.Shape();
-  sh.moveTo(-w/2+r,-h/2);sh.lineTo(w/2-r,-h/2);sh.absarc(w/2-r,-h/2+r,r,-Math.PI/2,0,false);
-  sh.lineTo(w/2,h/2-r);sh.absarc(w/2-r,h/2-r,r,0,Math.PI/2,false);
-  sh.lineTo(-w/2+r,h/2);sh.absarc(-w/2+r,h/2-r,r,Math.PI/2,Math.PI,false);
-  sh.lineTo(-w/2,-h/2+r);sh.absarc(-w/2+r,-h/2+r,r,Math.PI,Math.PI*1.5,false);
-  const geo=new THREE.ExtrudeGeometry(sh,{depth:d,steps:1,bevelEnabled:true,bevelSegments:3,bevelSize:.025,bevelThickness:.025,curveSegments:8});
-  geo.translate(0,0,-d/2);
-  const mesh=new THREE.Mesh(geo,mat);mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
- }
- const body=roundedGiftPart(2.2,1.8,1.8,.09,boxMat);gift.add(body);
- const lid=roundedGiftPart(2.32,.28,1.92,.07,lidMat);lid.position.y=.98;gift.add(lid);
- // Широкая атласная лента огибает коробку и крышку.
- const frontBand=new THREE.Mesh(new THREE.BoxGeometry(.24,1.84,.035),ribbonMat);frontBand.position.set(0,0,.925);gift.add(frontBand);
- const backBand=frontBand.clone();backBand.position.z=-.925;gift.add(backBand);
- const topBand=new THREE.Mesh(new THREE.BoxGeometry(2.34,.035,.24),ribbonMat);topBand.position.y=1.145;gift.add(topBand);
- const sideBand=new THREE.Mesh(new THREE.BoxGeometry(.035,1.84,1.84),ribbonMat);sideBand.position.x=1.105;gift.add(sideBand);
- const sideBand2=sideBand.clone();sideBand2.position.x=-1.105;gift.add(sideBand2);
- // Объёмный бант из двух петель, узла и свисающих концов.
- const loopGeo=new THREE.TorusGeometry(.29,.075,12,40);
- const leftLoop=new THREE.Mesh(loopGeo,ribbonMat);leftLoop.position.set(-.24,1.34,0);leftLoop.scale.set(1.15,.72,.72);leftLoop.rotation.z=-.28;gift.add(leftLoop);
- const rightLoop=leftLoop.clone();rightLoop.position.x=.24;rightLoop.rotation.z=.28;gift.add(rightLoop);
- const knot=new THREE.Mesh(new THREE.SphereGeometry(.13,20,16),ribbonMat);knot.position.set(0,1.34,.04);knot.scale.set(1,.85,.8);gift.add(knot);
- const tailGeo=new THREE.BoxGeometry(.17,.48,.055);
- const tail1=new THREE.Mesh(tailGeo,ribbonMat);tail1.position.set(-.14,1.03,.13);tail1.rotation.z=-.3;gift.add(tail1);
- const tail2=tail1.clone();tail2.position.x=.14;tail2.rotation.z=.3;gift.add(tail2);
- const tag=new THREE.Mesh(new THREE.BoxGeometry(.36,.48,.025),ribbonEdgeMat);tag.position.set(.72,.62,.94);tag.rotation.z=-.16;gift.add(tag);
- const tagHole=new THREE.Mesh(new THREE.TorusGeometry(.035,.012,8,16),ribbonMat);tagHole.position.set(.72,.79,.963);gift.add(tagHole);
- gift.userData={friend:null,opened:false,checking:false};
- g.add(new THREE.HemisphereLight(0xffe9d0,0x34202a,1.45));
- const keyLight=new THREE.DirectionalLight(0xffe1b8,2.1);keyLight.position.set(-3,5,6);g.add(keyLight);
- const fillLight=new THREE.DirectionalLight(0xb9cfff,.7);fillLight.position.set(4,1,-4);g.add(fillLight);
- g.add(gift);holidayGifts.push(gift);
- return g;
-}
-function disposeRoom(g){g.traverse(o=>{o.geometry?.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>{m.map?.dispose();m.dispose();});}});}
-function showRoomGreeting(gift){const f=gift.userData.friend;if(activeGreetingCard){holidayRoom.remove(activeGreetingCard);disposeRoom(activeGreetingCard);}const card=new THREE.Mesh(sharedBookGeometry,new THREE.MeshBasicMaterial({map:makeFriendGreetingTexture(f),side:THREE.DoubleSide}));card.userData.isNewYearCard=true;card.scale.setScalar(2.23);addHolidayCardBorder(card);addBookSelectionHighlight(card);card.position.copy(gift.position);card.position.y+=1.2;card.quaternion.copy(camera.quaternion);holidayRoom.add(card);activeGreetingCard=card;const from=card.position.clone(),viewDirection=new THREE.Vector3();camera.getWorldDirection(viewDirection);const to=camera.position.clone().addScaledVector(viewDirection,4.6),start=performance.now();function fly(now){if(!card.parent)return;const p=Math.min(1,(now-start)/850),v=1-Math.pow(1-p,3);card.position.lerpVectors(from,to,v);card.quaternion.copy(camera.quaternion);if(p<1)requestAnimationFrame(fly);}requestAnimationFrame(fly);roomHint.textContent="Поздравление для "+f.name+".";}
-let pendingHolidayGift=null;
-const giftCodeOverlay=document.createElement("div");
-giftCodeOverlay.className="gift-code-overlay";
-giftCodeOverlay.hidden=true;
-giftCodeOverlay.innerHTML=`
-  <section class="gift-code-dialog" role="dialog" aria-modal="true" aria-labelledby="gift-code-title">
-    <button class="gift-code-close" type="button" aria-label="Закрыть">×</button>
-    <div class="gift-code-ornament" aria-hidden="true">✦</div>
-    <p class="gift-code-eyebrow">ЛИЧНОЕ ПОЗДРАВЛЕНИЕ</p>
-    <h2 id="gift-code-title">Открой свой подарок</h2>
-    
-    <form class="gift-code-form">
-      <input class="gift-code-input" type="text" maxlength="24" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ТВОЙ КОД" aria-label="Персональный код" required>
-      <p class="gift-code-error" role="alert" aria-live="polite"></p>
-      <button class="gift-code-submit" type="submit">Открыть поздравление <span aria-hidden="true">✧</span></button>
-    </form>
-  </section>`;
-document.body.appendChild(giftCodeOverlay);
-const giftCodeForm=giftCodeOverlay.querySelector(".gift-code-form");
-const giftCodeInput=giftCodeOverlay.querySelector(".gift-code-input");
-const giftCodeError=giftCodeOverlay.querySelector(".gift-code-error");
-const giftCodeSubmit=giftCodeOverlay.querySelector(".gift-code-submit");
-function closeGiftCodeModal(){
-  giftCodeOverlay.hidden=true;
-  if(pendingHolidayGift)pendingHolidayGift.userData.checking=false;
-  pendingHolidayGift=null;
-  giftCodeForm.reset();
-  giftCodeError.textContent="";
-  giftCodeSubmit.disabled=false;
-  giftCodeSubmit.textContent="Открыть поздравление ✧";
-}
-giftCodeOverlay.querySelector(".gift-code-close").addEventListener("click",closeGiftCodeModal);
-giftCodeOverlay.addEventListener("click",e=>{if(e.target===giftCodeOverlay)closeGiftCodeModal();});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!giftCodeOverlay.hidden)closeGiftCodeModal();});
-function animateHolidayGiftOpen(gift){
-  gift.userData.checking=false;
-  gift.userData.opened=true;
-  const from=gift.position.clone(),start=performance.now();
-  gift.traverse(v=>{if(v.material){v.material=v.material.clone();v.material.transparent=true;}});
-  function opening(now){
-    if(!gift.parent)return;
-    const p=Math.min(1,(now-start)/420);
-    gift.position.y=from.y+p;
-    gift.scale.setScalar(1-p*.72);
-    gift.traverse(v=>{if(v.material&&"opacity"in v.material)v.material.opacity=1-p;});
-    if(p<1)requestAnimationFrame(opening);
-    else{
-      gift.visible=false;gift.scale.setScalar(1);gift.position.copy(from);
-      gift.traverse(v=>{if(v.material&&"opacity"in v.material)v.material.opacity=1;});
-      showRoomGreeting({position:from,userData:{friend:gift.userData.friend}});
-    }
-  }
-  requestAnimationFrame(opening);
-}
-giftCodeForm.addEventListener("submit",async e=>{
-  e.preventDefault();
-  if(!pendingHolidayGift)return;
-  const gift=pendingHolidayGift;
-  const normalizedCode=giftCodeInput.value.replace(/[^a-z0-9]/gi,"").toUpperCase();
-  if(normalizedCode.length!==12){
-    giftCodeError.textContent="Код должен содержать ровно 12 символов.";
-    giftCodeInput.focus();
-    return;
-  }
-  giftCodeSubmit.disabled=true;
-  giftCodeSubmit.textContent="Проверяем код…";
-  giftCodeError.textContent="";
-  try{
-    const response=await fetch("https://booksphere-api.booksphere-vitya.workers.dev/greeting?code="+encodeURIComponent(normalizedCode),{headers:{Accept:"application/json"}});
-    const result=await response.json();
-    if(pendingHolidayGift!==gift)return;
-    if(!response.ok||!result?.name||!result?.greeting)throw new Error("Invalid code");
-    gift.userData.friend=result;
-    giftCodeOverlay.hidden=true;
-    pendingHolidayGift=null;
-    giftCodeForm.reset();
-    animateHolidayGiftOpen(gift);
-  }catch(error){
-    if(pendingHolidayGift!==gift)return;
-    giftCodeError.textContent="Код не подошёл. Проверь его и попробуй ещё раз.";
-    giftCodeSubmit.disabled=false;
-    giftCodeSubmit.textContent="Открыть поздравление ✧";
-    giftCodeInput.focus();
-  }
-});
-async function pickHolidayGift(ev){
-  if(!holidayRoomMode||!holidayRoom)return;
-  const r=renderer.domElement.getBoundingClientRect();
-  pointer.x=((ev.clientX-r.left)/r.width)*2-1;
-  pointer.y=-((ev.clientY-r.top)/r.height)*2+1;
-  raycaster.setFromCamera(pointer,camera);
-  const gifts=holidayGifts.filter(g=>g.parent===holidayRoom);
-  const hits=raycaster.intersectObjects(activeGreetingCard?[activeGreetingCard,...gifts]:gifts,true);
-  if(!hits.length)return;
-  let o=hits[0].object;
-  if(activeGreetingCard&&o===activeGreetingCard){
-    holidayRoom.remove(activeGreetingCard);disposeRoom(activeGreetingCard);activeGreetingCard=null;
-    const gift=holidayGifts[0];
-    if(gift){gift.visible=true;gift.userData.friend=null;gift.userData.opened=false;gift.userData.checking=false;gift.scale.setScalar(1);}
-    roomHint.textContent="Нажми на подарок и введи свой код.";
-    return;
-  }
-  while(o.parent&&o.parent!==holidayRoom)o=o.parent;
-  const gift=o;
-  if(gift.userData.opened||gift.userData.checking)return;
-  gift.userData.checking=true;
-  pendingHolidayGift=gift;
-  giftCodeOverlay.hidden=false;
-  giftCodeInput.value="";
-  giftCodeError.textContent="";
-  giftCodeSubmit.disabled=false;
-  giftCodeSubmit.textContent="Открыть поздравление ✧";
-  requestAnimationFrame(()=>giftCodeInput.focus());
-}
-async function enterHolidayRoom(){if(holidayRoomMode)return;holidayRoomMode=true;mainAmbient.visible=false;glow.visible=false;holidayRoomSavedCamera={position:camera.position.clone(),quaternion:camera.quaternion.clone(),yaw,pitch};world.visible=false;stars.visible=false;holidayGifts=[];activeGreetingCard=null;roomHint.textContent="Один подарок.";try{holidayRoom=await buildHolidayRoom();if(!holidayRoomMode){disposeRoom(holidayRoom);return;}scene.add(holidayRoom);holidayOrbitAngle=0;holidayOrbitHeight=5.8;camera.position.set(0,4.4,10);camera.lookAt(0,3.8,0);document.body.classList.add("holiday-room-mode");roomControls.hidden=false;roomLoading.hidden=true;roomHint.textContent="Нажми на подарок и введи свой код.";}catch(error){console.error("BookSphere holiday tree load error:",error);holidayRoomMode=false;mainAmbient.visible=true;glow.visible=true;world.visible=true;stars.visible=true;roomLoading.hidden=true;roomControls.hidden=true;if(holidayRoomSavedCamera){camera.position.copy(holidayRoomSavedCamera.position);camera.quaternion.copy(holidayRoomSavedCamera.quaternion);yaw=holidayRoomSavedCamera.yaw;pitch=holidayRoomSavedCamera.pitch;holidayRoomSavedCamera=null;}showToast("Не удалось загрузить ёлку. Проверь подключение и попробуй ещё раз.");}}
-function exitHolidayRoom(){if(!holidayRoomMode)return;holidayRoomMode=false;mainAmbient.visible=true;glow.visible=true;if(holidayRoom){scene.remove(holidayRoom);disposeRoom(holidayRoom);holidayRoom=null;}holidayGifts=[];activeGreetingCard=null;world.visible=true;stars.visible=true;if(holidayRoomSavedCamera){camera.position.copy(holidayRoomSavedCamera.position);camera.quaternion.copy(holidayRoomSavedCamera.quaternion);yaw=holidayRoomSavedCamera.yaw;pitch=holidayRoomSavedCamera.pitch;holidayRoomSavedCamera=null;}document.body.classList.remove("holiday-room-mode");roomControls.hidden=true;}
-roomCodeButton.addEventListener("click",()=>{if(roomCodeInput.value!=="New Year"){showToast("Код не подошёл. Попробуй ещё раз.");roomCodeInput.focus();return;}settingsMenu.hidden=true;menuToggle.setAttribute("aria-expanded","false");roomLoading.hidden=false;roomLoading.querySelector("span").textContent="Готовим подарок…";setTimeout(()=>enterHolidayRoom(),250);});
-const settingsHeading=document.querySelector(".settings-menu-heading"),secretRoomSetting=document.querySelector("#secret-room-setting");let secretHeadingClicks=0,secretHeadingTimer;settingsHeading.addEventListener("click",()=>{secretHeadingClicks++;clearTimeout(secretHeadingTimer);if(secretHeadingClicks>=5){secretRoomSetting.hidden=false;secretHeadingClicks=0;}else{secretHeadingTimer=setTimeout(()=>{secretHeadingClicks=0;},1400);}});roomCodeInput.addEventListener("keydown",ev=>{if(ev.key==="Enter")roomCodeButton.click();});roomExitButton.addEventListener("click",exitHolidayRoom);
-
-function handlePick(event) { if(holidayRoomMode){pickHolidayGift(event);return;} pickBook(event); }
 
 function updateCamera() {
   camera.rotation.order = "YXZ";
@@ -1653,29 +1251,26 @@ function updateCamera() {
 
 function onPointerDown(event) {
   if (interactionBusy) return;
-  dragging = true;holidayPointerMoved=false;
+  dragging = true;
   lastX = downX = event.clientX;lastY = downY = event.clientY;
   renderer.domElement.setPointerCapture?.(event.pointerId);
 }
 function onPointerMove(event) {
   if (!dragging) return;
-  if (Math.hypot(event.clientX-downX,event.clientY-downY)>5) holidayPointerMoved=true;
-  if (!holidayRoomMode) {
-    const deltaX = event.clientX - lastX;
-    const deltaY = event.clientY - lastY;
-    yaw -= deltaX * 0.005;
-    pitch = THREE.MathUtils.clamp(pitch - deltaY * 0.005, -1.2, 1.2);
-    updateCamera();
-  }
+  const deltaX = event.clientX - lastX;
+  const deltaY = event.clientY - lastY;
+  yaw -= deltaX * 0.005;
+  pitch = THREE.MathUtils.clamp(pitch - deltaY * 0.005, -1.2, 1.2);
+  updateCamera();
   lastX = event.clientX;
   lastY = event.clientY;
 }
 function onPointerUp(event) {
-  if(!dragging)return;
-  const wasHolidayRoom=holidayRoomMode,wasClick=Math.hypot(event.clientX-downX,event.clientY-downY)<7;
-  dragging=false;if(interactionBusy)return;
-  if(wasHolidayRoom){if(wasClick&&!holidayPointerMoved)handlePick(event);return;}
-  if(wasClick)handlePick(event);
+  if (!dragging) return;
+  const wasClick = Math.hypot(event.clientX - downX, event.clientY - downY) < 7;
+  dragging = false;
+  if (interactionBusy) return;
+  if (wasClick) handlePick(event);
 }
 renderer.domElement.addEventListener("pointerdown", onPointerDown);
 renderer.domElement.addEventListener("pointermove", onPointerMove);
@@ -1700,7 +1295,8 @@ const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
-  if (!holidayRoomMode) { for (const ring of rings) ring.group.rotation.y += ring.speed * dt * orbitSpeedMultiplier; stars.rotation.y += dt * 0.002; }
+  for (const ring of rings) ring.group.rotation.y += ring.speed * dt * orbitSpeedMultiplier;
+  stars.rotation.y += dt * 0.002;
   renderer.render(scene, camera);
   cssRenderer.render(scene, camera);
 }
