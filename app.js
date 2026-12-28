@@ -3,6 +3,7 @@ import { CSS3DObject, CSS3DRenderer } from "/vendor/CSS3DRenderer.js";
 
 const mount = document.querySelector("#scene");
 const intro = document.querySelector("#intro");
+const sphereVeil = document.querySelector("#sphere-veil");
 const startButton = document.querySelector("#start-button");
 const toast = document.querySelector("#toast");
 const countNode = document.querySelector("#book-count strong");
@@ -737,7 +738,7 @@ function setActionStage(stage, message) {
   primaryButton.textContent = stage === "arrived" ? "Перевернуть" : "Выбрать";
   primaryButton.disabled = stage === "flying" || (stage === "arrived" && !selectedWork);
   openButton.hidden = stage !== "revealed";
-  closeButton.hidden = stage !== "revealed";
+  closeButton.hidden = stage !== "selected" && stage !== "arrived" && stage !== "revealed";
   randomCardButton.hidden = true;
 }
 
@@ -757,8 +758,8 @@ function hideActionPanel() {
 
 function makeBackTexture(work) {
   const canvas = document.createElement("canvas");
-  // Use 4× on capable devices; fall back automatically when the GPU texture limit is lower.
-  const textureScale = Math.max(1, Math.min(4, Math.floor(renderer.capabilities.maxTextureSize / 540)));
+  // Cap reverse-card texture scaling at 1.5× to keep GPU memory use bounded.
+  const textureScale = Math.max(1, Math.min(1.5, renderer.capabilities.maxTextureSize / 540));
   canvas.width = 384 * textureScale;
   canvas.height = 540 * textureScale;
   const ctx = canvas.getContext("2d");
@@ -1661,6 +1662,11 @@ openButton.addEventListener("click", () => {
 
 closeButton.addEventListener("click", () => {
   if (interactionBusy) return;
+  if (actionStage === "selected") {
+    removeBookSelectionHighlight(selectedBook);
+    hideActionPanel();
+    return;
+  }
   if (selectedBook) {
     scene.remove(selectedBook);
     const reverseSide = selectedBook.userData.reverseSide;
@@ -1925,6 +1931,7 @@ renderer.domElement.addEventListener("pointerup", onPointerUp);
 renderer.domElement.addEventListener("pointercancel", () => { dragging = false; });
 
 startButton.addEventListener("click", () => {
+  sphereVeil?.classList.add("hidden");
   intro.classList.add("hidden");
   help.style.opacity = "1";
   setTimeout(() => { intro.hidden = true; }, 650);
