@@ -74,26 +74,44 @@
     <footer>BOOKSPHERE v.6.2.9 <span>·</span> ПРОСТРАНСТВО ИСТОРИЙ</footer>
   </main>
   <div class="admin-overlay" id="admin-overlay" hidden>
-    <section class="admin-dialog" role="dialog" aria-modal="true" aria-labelledby="admin-title">
-      <header class="admin-header">
-        <div><p class="admin-eyebrow">BOOKSPHERE</p><h2 id="admin-title">Администрирование</h2></div>
-        <button class="admin-close" id="admin-close" type="button" aria-label="Закрыть">×</button>
-      </header>
-      <nav class="admin-tabs" aria-label="Разделы админ-панели">
-        <button type="button" class="admin-tab active" data-admin-tab="users">Пользователи</button>
-        <button type="button" class="admin-tab" data-admin-tab="gifts">Подарки</button>
-      </nav>
-      <div class="admin-toolbar">
-        <input id="admin-search" type="search" placeholder="Поиск по таблице" autocomplete="off">
-        <span id="admin-info" role="status" aria-live="polite">Загрузка…</span>
-      </div>
-      <div class="admin-table-wrap"><table class="admin-table"><thead id="admin-table-head"></thead><tbody id="admin-table-body"></tbody></table></div>
-      <footer class="admin-footer">
-        <span id="admin-note">Данные доступны только владельцу сайта.</span>
-        <div><button id="admin-prev" type="button" disabled>Назад</button><button id="admin-next" type="button" disabled>Далее</button></div>
-      </footer>
-    </section>
-  </div>
+      <section class="admin-dialog" role="dialog" aria-modal="true" aria-labelledby="admin-title">
+        <header class="admin-header">
+          <div><p class="admin-eyebrow">BOOKSPHERE</p><h2 id="admin-title">Администрирование</h2></div>
+          <button class="admin-close" id="admin-close" type="button" aria-label="Закрыть">×</button>
+        </header>
+        <button class="admin-back" id="admin-back" type="button" hidden>← Все разделы</button>
+        <div class="admin-section-picker" id="admin-section-picker">
+          <button class="admin-section-card" type="button" data-admin-section="overview"><span class="admin-section-icon">◈</span><strong>Обзор</strong><small>Сводка платформы</small></button>
+          <button class="admin-section-card" type="button" data-admin-section="users"><span class="admin-section-icon">♙</span><strong>Пользователи</strong><small>Аккаунты и роли</small></button>
+          <button class="admin-section-card" type="button" data-admin-section="gifts"><span class="admin-section-icon">✧</span><strong>Подарки и промокоды</strong><small>Выданные коды и получение</small></button>
+          <button class="admin-section-card" type="button" data-admin-section="library"><span class="admin-section-icon">▤</span><strong>Библиотека</strong><small>Каталог произведений</small></button>
+          <button class="admin-section-card" type="button" data-admin-section="activity"><span class="admin-section-icon">◷</span><strong>Активность</strong><small>Последние события</small></button>
+          <button class="admin-section-card" type="button" data-admin-section="analytics"><span class="admin-section-icon">▥</span><strong>Аналитика</strong><small>Статистика платформы</small></button>
+          <button class="admin-section-card" type="button" data-admin-section="system"><span class="admin-section-icon">⚙</span><strong>Система</strong><small>Состояние сервисов</small></button>
+          <button class="admin-section-card" type="button" data-admin-section="security"><span class="admin-section-icon">◇</span><strong>Безопасность</strong><small>Доступ и защита</small></button>
+          <button class="admin-section-card" type="button" data-admin-section="settings"><span class="admin-section-icon">☷</span><strong>Настройки</strong><small>Параметры платформы</small></button>
+          <button class="admin-section-card" type="button" data-admin-section="create-edit"><span class="admin-section-icon">＋</span><strong>Создание и редактирование</strong><small>Материалы BookSphere</small></button>
+        </div>
+        <section class="admin-section-placeholder" id="admin-section-placeholder" hidden>
+          <h3 id="admin-placeholder-title"></h3><p id="admin-placeholder-copy"></p>
+        </section>
+        <section class="admin-section-content" id="admin-section-content" hidden>
+          <nav class="admin-tabs" aria-label="Управление данными">
+            <button type="button" class="admin-tab active" data-admin-tab="users">Пользователи</button>
+            <button type="button" class="admin-tab" data-admin-tab="gifts">Подарки и коды</button>
+          </nav>
+          <div class="admin-toolbar">
+            <input id="admin-search" type="search" placeholder="Поиск по таблице" autocomplete="off">
+            <span id="admin-info" role="status" aria-live="polite">Выберите раздел.</span>
+          </div>
+          <div class="admin-table-wrap"><table class="admin-table"><thead id="admin-table-head"></thead><tbody id="admin-table-body"></tbody></table></div>
+          <footer class="admin-footer">
+            <span id="admin-note">Данные доступны только владельцу сайта.</span>
+            <div><button id="admin-prev" type="button" disabled>Назад</button><button id="admin-next" type="button" disabled>Далее</button></div>
+          </footer>
+        </section>
+      </section>
+    </div>
   <script type="module" src="./app.js?v=6.2.9"></script>
 </body>
 </html>
