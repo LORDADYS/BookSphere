@@ -329,7 +329,7 @@ scene.add(world);
 
 const starGeometry = new THREE.BufferGeometry();
 const starPositions = [];
-for (let i = 0; i < 900; i++) {
+for (let i = 0; i < 450; i++) {
   const v = new THREE.Vector3(
     (Math.random() - 0.5) * 110,
     (Math.random() - 0.5) * 85,
@@ -377,8 +377,13 @@ function createRoundedCardGeometry(width = 1.05, height = 1.48, radius = 0.075) 
   return geometry;
 }
 const sharedBookGeometry = createRoundedCardGeometry();
+const coverEmissiveColors = [0x3986ad, 0xa04f86, 0x4b9b69, 0xaebdca, 0xd06b32, 0xe05268];
 const sharedBookMaterials = Array.from({ length: 6 }, (_, i) => new THREE.MeshStandardMaterial({
-  map: makeCoverTexture(i), roughness: 0.82, metalness: 0.02
+  map: makeCoverTexture(i),
+  roughness: 0.82,
+  metalness: 0.02,
+  emissive: coverEmissiveColors[i],
+  emissiveIntensity: 0.075
 }));
 const viewedIds = new Set();
 let replacementSerial = 1;
@@ -499,22 +504,7 @@ const mistColors = [0x3986ad, 0xa04f86, 0x4b9b69, 0xaebdca, 0xd06b32, 0xe05268];
 function createBook(id, ringIndex, angle, slotIndex) {
   const materialIndex = Math.floor(Math.random() * sharedBookMaterials.length);
   const mesh = new THREE.Mesh(sharedBookGeometry, sharedBookMaterials[materialIndex]);
-  // A restrained additive rim follows each card's own cover palette.
-  const edgeGlow = new THREE.Mesh(
-    sharedBookGeometry,
-    new THREE.MeshBasicMaterial({
-      color: mistColors[materialIndex],
-      transparent: true,
-      opacity: 0.68,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      toneMapped: false
-    })
-  );
-  edgeGlow.name = "standard-card-edge-glow";
-  edgeGlow.scale.setScalar(1.035);
-  edgeGlow.position.z = -0.006;
-  mesh.add(edgeGlow);
+  // Subtle emissive tint replaces a second mesh and avoids doubling card draw calls.
   mesh.userData = { bookId: id, ringIndex, angle, slotIndex, mistColor: mistColors[materialIndex] };
   mesh.position.set(
     Math.cos(angle) * rings[ringIndex].radius,
