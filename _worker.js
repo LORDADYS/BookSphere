@@ -483,7 +483,7 @@ export default {
 
     // Static frontend assets must remain available even when the user's session is absent or expired.
     // Otherwise the auth fallback returns the login HTML for CSS/JS files, breaking page styling and startup.
-    if (method === "GET" && /\\.(?:css|js|mjs|svg|png|jpe?g|webp|ico|woff2?|ttf)$/i.test(path)) {
+    if (method === "GET" && /\.(?:css|js|mjs|svg|png|jpe?g|webp|ico|woff2?|ttf)$/i.test(path)) {
       const asset = await serveAsset(request, env);
       const headers = new Headers(asset.headers);
       headers.set("X-Content-Type-Options", "nosniff");
