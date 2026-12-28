@@ -432,6 +432,11 @@ export default {
     }
 
     if (path === "/greeting" && method === "GET") {
+      // Only the owner account may reach the admin data API; UI hiding is not authorization.
+      const adminSession = await getSession(request, env);
+      if (!adminSession || Number(adminSession.user_id) !== 1) {
+        return json({ error: "Доступ к админ-панели запрещён." }, 403);
+      }
       const upstreamUrl = new URL(request.url);
       upstreamUrl.hostname = "booksphere-api.booksphere.workers.dev";
       upstreamUrl.protocol = "https:";
