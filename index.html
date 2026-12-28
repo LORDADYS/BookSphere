@@ -110,6 +110,41 @@
         </section>
       </section>
     </div>
+  <script>
+    // Keep the intro and settings controls responsive even if the 3D module fails to load.
+    (() => {
+      const menuButton = document.querySelector("#menu-toggle");
+      const menu = document.querySelector("#settings-menu");
+      const veil = document.querySelector("#sphere-veil");
+      const intro = document.querySelector("#intro");
+      const startButton = document.querySelector("#start-button");
+      const help = document.querySelector("#help");
+      if (menuButton && menu) {
+        menuButton.disabled = false;
+        menuButton.addEventListener("click", () => {
+          const opening = menu.hidden;
+          menu.hidden = !opening;
+          menuButton.setAttribute("aria-expanded", String(opening));
+        });
+        document.addEventListener("pointerdown", event => {
+          if (menu.hidden || menu.contains(event.target) || menuButton.contains(event.target)) return;
+          menu.hidden = true;
+          menuButton.setAttribute("aria-expanded", "false");
+        });
+        document.addEventListener("keydown", event => {
+          if (event.key !== "Escape" || menu.hidden) return;
+          menu.hidden = true;
+          menuButton.setAttribute("aria-expanded", "false");
+        });
+      }
+      startButton?.addEventListener("click", () => {
+        veil?.classList.add("hidden");
+        intro?.classList.add("hidden");
+        if (help) help.style.opacity = "1";
+        setTimeout(() => { if (intro) intro.hidden = true; }, 650);
+      });
+    })();
+  </script>
   <script type="module" src="./app.js?v=6.2.1.14-blue-intro"></script>
 </body>
 </html>
