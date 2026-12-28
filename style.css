@@ -415,5 +415,11 @@ body.light-theme .admin-section-placeholder h3 { color:#72552f; }
   opacity: 1;
   transition: opacity .65s ease;
 }
+/* Пока синяя заставка видна, скрываем только действия с карточками. */
+#app:has(#sphere-veil:not(.hidden)) .book-actions,
+#app:has(#sphere-veil:not(.hidden)) .random-card-button {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
 .sphere-veil.hidden { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .sphere-veil { transition-duration: .01ms; } }
