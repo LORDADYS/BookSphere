@@ -124,23 +124,7 @@ async function getSession(request, env) {
     }
     return shared;
   }
-  const row = await env.ACCOUNTS_DB.prepare(
-    `SELECT s.id AS session_id, s.user_id, s.expires_at,
-            u.login, u.author_today_nickname, u.role, u.status
-       FROM sessions s JOIN users u ON u.id = s.user_id
-      WHERE s.token_hash = ? AND s.expires_at > ? LIMIT 1`
-  ).bind(tokenHash, now.toISOString()).first();
-  if (!row || row.status !== "active") return null;
-
-  const expiry = new Date(row.expires_at);
-  if (expiry.getTime() - now.getTime() < RENEW_WINDOW_MS) {
-    const nextExpiry = new Date(now.getTime() + SESSION_SECONDS * 1000);
-    await env.ACCOUNTS_DB.prepare(
-      "UPDATE sessions SET expires_at = ?, last_seen_at = ? WHERE id = ?"
-    ).bind(nextExpiry.toISOString(), now.toISOString(), row.session_id).run();
-    row.expires_at = nextExpiry.toISOString();
-  }
-  return row;
+  return null;
 }
 
 async function createSession(userId, env) {
