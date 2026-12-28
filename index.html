@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#080b14">
   <meta name="description" content="BookSphere — исследуй книги Author.Today в трёхмерном пространстве.">
   <title>BookSphere — книжная вселенная</title>
-  <link rel="stylesheet" href="./style.css?v=6.2.1.18-short-tap-feedback">
+  <link rel="stylesheet" href="./style.css?v=6.2.1.20-book-type-selector">
   <script type="importmap">
     {
       "imports": {
@@ -35,14 +35,15 @@
         <span><strong>Светлая тема</strong><small>Переключить оформление</small></span>
         <input id="theme-toggle" type="checkbox" role="switch">
       </label>
-      <label class="setting-row" for="audio-books-mode">
-        <span><strong>Аудиокниги</strong><small>Выбери, какие произведения попадут в подбор</small></span>
-        <select id="audio-books-mode" aria-label="Режим подбора аудиокниг">
-          <option value="exclude">Аудиокниги не попадаются</option>
-          <option value="all" selected>Аудиокниги попадаются</option>
-          <option value="only">Только аудиокниги</option>
-        </select>
-      </label>
+      <div class="setting-row audio-mode-row">
+        <span><strong>Тип произведений</strong><small>Что может попасться в случайном выборе</small></span>
+        <input id="audio-books-mode" type="hidden" value="all">
+        <div class="audio-mode-options" role="group" aria-label="Тип произведений">
+          <button class="audio-mode-option" type="button" data-audio-mode="exclude" aria-pressed="false">Только текст</button>
+          <button class="audio-mode-option is-active" type="button" data-audio-mode="all" aria-pressed="true">Всё</button>
+          <button class="audio-mode-option" type="button" data-audio-mode="only" aria-pressed="false">Только аудио</button>
+        </div>
+      </div>
       <label class="setting-row" for="random-spin-toggle">
         <span><strong>Быстрая раскрутка карт</strong><small>Ускорять орбиты перед случайным выбором</small></span>
         <input id="random-spin-toggle" type="checkbox" role="switch">
@@ -144,6 +145,6 @@
       });
     })();
   </script>
-  <script type="module" src="./app.js?v=6.2.1.19-close-deselect"></script>
+  <script type="module" src="./app.js?v=6.2.1.20-book-type-selector"></script>
 </body>
 </html>
