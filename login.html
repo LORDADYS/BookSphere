@@ -45,7 +45,7 @@
   </form>
   <div id="message" class="error" role="status" aria-live="polite"></div>
   <div class="note"></div>
-  <footer class="site-version">BOOKSPHERE · ВЕРСИЯ САЙТА: 6.2.7</footer>
+  <footer class="site-version">BOOKSPHERE · ВЕРСИЯ САЙТА: 6.2.8</footer>
 </main>
 <script>
 const forms={login:document.querySelector("#login-form"),register:document.querySelector("#register-form"),recover:document.querySelector("#recover-form")};
@@ -74,8 +74,8 @@ for(const input of document.querySelectorAll('input[type="password"]')){
 function show(mode){for(const [key,form] of Object.entries(forms))form.classList.toggle("hidden",key!==mode);for(const [key,tab] of Object.entries(tabs))tab.setAttribute("aria-pressed",String(key===mode));message.textContent="";}
 for(const [key,tab] of Object.entries(tabs))tab.addEventListener("click",()=>show(key));
 async function send(path,data){message.textContent="";const response=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify(data)});const raw=await response.text();let result;try{result=JSON.parse(raw);}catch{throw new Error("Сервер вернул некорректный ответ (HTTP "+response.status+"). Попробуй позже.");}if(!response.ok)throw new Error(result.error||"Ошибка запроса.");return result;}
-forms.login.addEventListener("submit",async event=>{event.preventDefault();const data=Object.fromEntries(new FormData(forms.login));try{await send("/api/auth/login",data);location.replace("/");}catch(error){message.textContent=error.message;}});
-forms.register.addEventListener("submit",async event=>{event.preventDefault();const f=new FormData(forms.register);const data={login:f.get("login"),authorTodayNickname:f.get("nickname"),authorTodayId:f.get("authorId"),password:f.get("password"),recoveryPassword:f.get("recoveryPassword")};try{await send("/api/auth/register",data);location.replace("/");}catch(error){message.textContent=error.message;}});
+forms.login.addEventListener("submit",async event=>{event.preventDefault();const data=Object.fromEntries(new FormData(forms.login));try{await send("/api/auth/login",data);if(window.parent!==window)window.parent.postMessage({type:"booksphere-auth"},location.origin);else location.replace("/");}catch(error){message.textContent=error.message;}});
+forms.register.addEventListener("submit",async event=>{event.preventDefault();const f=new FormData(forms.register);const data={login:f.get("login"),authorTodayNickname:f.get("nickname"),authorTodayId:f.get("authorId"),password:f.get("password"),recoveryPassword:f.get("recoveryPassword")};try{await send("/api/auth/register",data);if(window.parent!==window)window.parent.postMessage({type:"booksphere-auth"},location.origin);else location.replace("/");}catch(error){message.textContent=error.message;}});
 forms.recover.addEventListener("submit",async event=>{event.preventDefault();const data=Object.fromEntries(new FormData(forms.recover));try{await send("/api/auth/recover",data);show("login");message.textContent="Пароль обновлён. Теперь войди.";}catch(error){message.textContent=error.message;}});
 </script>
 </body>
