@@ -29,8 +29,8 @@ body { background: radial-gradient(ellipse at 50% 52%, #172039 0%, #0b1020 42%, 
 }
 .intro.hidden { opacity: 0; transform: translateY(-48%); }
 .eyebrow { color: #c5a77a; font-size: 10px; letter-spacing: .23em; font-weight: 650; margin: 0 0 22px; }
-h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: clamp(38px, 5.1vw, 72px); line-height: .99; letter-spacing: -.045em; margin: 0; text-wrap: balance; }
-h1 span { color: #c5a77a; font-style: italic; }
+h1 { position: relative; top: -6px; font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: clamp(38px, 5.1vw, 72px); line-height: .99; letter-spacing: -.045em; margin: 0; text-wrap: balance; }
+h1 span { color: inherit; font-style: normal; }
 .hint { color: #a8b0c1; font-size: 13px; line-height: 1.65; max-width: 300px; margin: 22px 0 25px; }
 #start-button {
   pointer-events: auto; border: 1px solid rgba(210,184,142,.65); border-radius: 3px;
@@ -425,3 +425,42 @@ body.light-theme .admin-table td { color:#263047; }
 body.light-theme .admin-section-card { color:#263047; background:linear-gradient(145deg,rgba(197,167,122,.16),rgba(80,95,120,.025)); }
 body.light-theme .admin-section-card small,body.light-theme .admin-section-placeholder p { color:#66728a; }
 body.light-theme .admin-section-placeholder h3 { color:#72552f; }
+
+
+/* Синяя заставка блокирует выбор карточек, пока она видна. */
+.sphere-veil {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: auto;
+  background: linear-gradient(135deg, rgb(22, 55, 112), rgb(30, 74, 139) 52%, rgb(13, 37, 82));
+  opacity: 1;
+  transition: opacity .65s ease;
+}
+/* Пока синяя заставка видна, скрываем только действия с карточками. */
+#app:has(#sphere-veil:not(.hidden)) .book-actions,
+#app:has(#sphere-veil:not(.hidden)) .random-card-button {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+.sphere-veil.hidden { opacity: 0; pointer-events: none; }
+/* Во время синей заставки подсказки остаются скрыты за ней, но не удаляются. */
+#app:has(#sphere-veil:not(.hidden)) .intro .hint { visibility: hidden; }
+#app:has(#sphere-veil:not(.hidden)) .help { z-index: 0; }
+
+@media (prefers-reduced-motion: reduce) { .sphere-veil { transition-duration: .01ms; } }
+
+/* Короткий отклик на нажатие: убираем затяжную мобильную вспышку и оставляем фокус для клавиатуры. */
+button, a, input, select, [role="button"] {
+  -webkit-tap-highlight-color: transparent;
+  tap-highlight-color: transparent;
+}
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible),
+[role="button"]:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+button:active, a:active, [role="button"]:active {
+  transition-duration: 60ms !important;
+}
