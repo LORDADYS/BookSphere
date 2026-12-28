@@ -10,6 +10,7 @@ const help = document.querySelector("#help");
 
 const accountToggle = document.querySelector("#account-toggle");
 const menuToggle = document.querySelector("#menu-toggle");
+const adminOpenButton = document.querySelector("#admin-panel-open");
 async function refreshAccount(){
   try {
     const response = await fetch("/api/auth/session", { credentials: "same-origin", cache: "no-store" });
@@ -18,7 +19,8 @@ async function refreshAccount(){
       accountToggle.textContent = data.user.login;
       accountToggle.href = "#";
       accountToggle.setAttribute("aria-label", "Выйти из аккаунта " + data.user.login);
-      if (data.user.role === "admin" && !document.querySelector("#admin-test-link")) {
+      adminOpenButton.hidden = !(Number(data.user.id) === 1 && data.user.role === "admin");
+      if (Number(data.user.id) === 1 && data.user.role === "admin" && !document.querySelector("#admin-test-link")) {
         const link = document.createElement("a");
         link.id = "admin-test-link"; link.className = "setting-row";
         link.href = "/test"; link.innerHTML = "<span><strong>Тест версия</strong><small>Открыть экспериментальную версию</small></span><span aria-hidden='true'>↗</span>";
@@ -30,10 +32,11 @@ async function refreshAccount(){
         location.reload();
       }, { once: true });
     } else {
+      adminOpenButton.hidden = true;
       accountToggle.textContent = "Войти";
       accountToggle.href = "#account";
     }
-  } catch { accountToggle.textContent = "Войти"; accountToggle.href = "#account"; }
+  } catch { adminOpenButton.hidden = true; accountToggle.textContent = "Войти"; accountToggle.href = "#account"; }
 }
 refreshAccount();
 const accountModal = document.querySelector("#account-modal");
@@ -64,6 +67,89 @@ const settingsMenu = document.querySelector("#settings-menu");
 const themeToggle = document.querySelector("#theme-toggle");
 const audioBooksMode = document.querySelector("#audio-books-mode");
 let audioBooksFilter = audioBooksMode.value;
+
+// Owner-only, read-only administration panel. The Worker independently enforces owner ID 1.
+const adminOverlay = document.querySelector("#admin-overlay");
+const adminCloseButton = document.querySelector("#admin-close");
+const adminSearch = document.querySelector("#admin-search");
+const adminInfo = document.querySelector("#admin-info");
+const adminHead = document.querySelector("#admin-table-head");
+const adminBody = document.querySelector("#admin-table-body");
+const adminPrev = document.querySelector("#admin-prev");
+const adminNext = document.querySelector("#admin-next");
+const adminNote = document.querySelector("#admin-note");
+let adminTab = "users";
+let adminPage = 1;
+let adminTotal = 0;
+let adminItems = [];
+let adminSearchTimer = 0;
+function closeAdminPanel() {
+  adminOverlay.hidden = true;
+  adminOpenButton?.focus();
+}
+function renderAdminTable() {
+  const isGifts = adminTab === "gifts";
+  const columns = isGifts
+    ? [["recipient","Получатель"],["profile_slug","Профиль"],["code","Код"],["status","Статус"],["redeemed_by","Кто получил"],["redeemed_at","Дата"],["greeting","Поздравление"]]
+    : [["id","ID"],["login","Логин"],["author_today_nickname","Author.Today"],["author_today_user_id","ID профиля"],["role","Роль"],["status","Статус"],["created_at","Создан"]];
+  adminHead.replaceChildren();
+  const headerRow = document.createElement("tr");
+  for (const [, label] of columns) { const th=document.createElement("th"); th.textContent=label; headerRow.appendChild(th); }
+  adminHead.appendChild(headerRow);
+  adminBody.replaceChildren();
+  for (const item of adminItems) {
+    const tr=document.createElement("tr");
+    for (const [key] of columns) {
+      const td=document.createElement("td"), value=item[key];
+      td.textContent=value==null||value===""?"—":key==="status"&&value==="redeemed"?"Получен":key==="status"&&value==="issued"?"Выдан":String(value);
+      tr.appendChild(td);
+    }
+    adminBody.appendChild(tr);
+  }
+  if (!adminItems.length) {
+    const tr=document.createElement("tr"), td=document.createElement("td");
+    td.colSpan=columns.length; td.className="admin-empty"; td.textContent="Ничего не найдено.";
+    tr.appendChild(td); adminBody.appendChild(tr);
+  }
+}
+async function loadAdminData() {
+  adminInfo.textContent="Загружаем данные…"; adminPrev.disabled=true; adminNext.disabled=true;
+  try {
+    const params=new URLSearchParams({admin:adminTab,page:String(adminPage),q:adminSearch.value.trim()});
+    const response=await fetch("/greeting?"+params.toString(),{credentials:"same-origin",cache:"no-store"});
+    const data=await response.json();
+    if(!response.ok) throw new Error(data.error||"Не удалось загрузить данные.");
+    adminItems=Array.isArray(data.items)?data.items:[]; adminTotal=Number(data.total||0); renderAdminTable();
+    const pages=adminTab==="users"?Math.max(1,Math.ceil(adminTotal/Number(data.limit||50))):1;
+    adminInfo.textContent=adminTab==="gifts"?"Подарков: "+adminTotal+(Number.isFinite(data.redeemed)?" · Получено: "+data.redeemed:""):"Пользователей: "+adminTotal+" · Страница "+adminPage+" из "+pages;
+    adminPrev.disabled=adminPage<=1; adminNext.disabled=adminPage>=pages;
+    adminNote.textContent=adminTab==="gifts"?"Сохранённые коды не отображаются: сервис хранит только их хеши.":"Пароли и секретные данные аккаунтов не показываются.";
+  } catch(error) {
+    adminItems=[]; renderAdminTable(); adminInfo.textContent=error.message||"Ошибка загрузки.";
+    adminNote.textContent="Доступ разрешён только владельцу сайта.";
+  }
+}
+adminOpenButton?.addEventListener("click",()=>{
+  settingsMenu.hidden=true; menuToggle.setAttribute("aria-expanded","false");
+  adminOverlay.hidden=false; adminTab="users"; adminPage=1; adminSearch.value="";
+  document.querySelectorAll("[data-admin-tab]").forEach(button=>button.classList.toggle("active",button.dataset.adminTab===adminTab));
+  loadAdminData(); adminCloseButton.focus();
+});
+adminCloseButton?.addEventListener("click",closeAdminPanel);
+adminOverlay?.addEventListener("click",event=>{if(event.target===adminOverlay)closeAdminPanel();});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&adminOverlay&&!adminOverlay.hidden)closeAdminPanel();});
+document.querySelectorAll("[data-admin-tab]").forEach(button=>button.addEventListener("click",()=>{
+  adminTab=button.dataset.adminTab; adminPage=1;
+  document.querySelectorAll("[data-admin-tab]").forEach(tab=>tab.classList.toggle("active",tab===button));
+  loadAdminData();
+}));
+adminSearch?.addEventListener("input",()=>{
+  clearTimeout(adminSearchTimer); adminSearchTimer=setTimeout(()=>{adminPage=1;loadAdminData();},250);
+});
+adminPrev?.addEventListener("click",()=>{if(adminPage>1){adminPage--;loadAdminData();}});
+adminNext?.addEventListener("click",()=>{adminPage++;loadAdminData();});
+
+
 
 const randomSpinToggle = document.querySelector("#random-spin-toggle");
 // Быстрая раскрутка всегда выключена при открытии страницы.
