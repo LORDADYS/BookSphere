@@ -283,7 +283,7 @@ camera.position.set(0, 0, 0);
 camera.lookAt(0, 0, -1);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 mount.appendChild(renderer.domElement);
@@ -396,12 +396,10 @@ logoutButton?.addEventListener("click", async () => {
 
 function makeCoverTexture(index) {
   const canvas = document.createElement("canvas");
-  canvas.width = 384;
-  canvas.height = 540;
+  canvas.width = 768;
+  canvas.height = 1080;
   const ctx = canvas.getContext("2d");
-  // Drawing coordinates below remain in the original 768×1080 design space.
-  // Scale the context to fit the optimized 384×540 backing canvas.
-  ctx.scale(0.5, 0.5);
+  // Render the cover at its full 768×1080 design resolution for sharper detail.
   const palettes = [
     ["#173b5c", "#3986ad"], ["#48234f", "#a04f86"], ["#1d4937", "#4b9b69"],
     ["#263442", "#aebdca"], ["#4b2d1d", "#d06b32"], ["#541c32", "#e05268"]
