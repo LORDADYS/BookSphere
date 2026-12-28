@@ -107,11 +107,62 @@ async function readJson(request) {
   }
 }
 
+
+async function verifyAdminBridgeAssertion(assertion, env) {
+  try {
+    if (!env.ADMIN_BRIDGE_SECRET || String(env.ADMIN_BRIDGE_SECRET).length < 32) return null;
+    const parts = String(assertion || "").split(".");
+    if (parts.length !== 3) return null;
+    const unsigned = parts[0] + "." + parts[1];
+    const key = await crypto.subtle.importKey("raw", encoder.encode(env.ADMIN_BRIDGE_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+    if (!await crypto.subtle.verify("HMAC", key, fromBase64url(parts[2]), encoder.encode(unsigned))) return null;
+    const decode = value => JSON.parse(new TextDecoder().decode(fromBase64url(value)));
+    const header = decode(parts[0]), claims = decode(parts[1]), now = Math.floor(Date.now()/1000);
+    if (header.alg !== "HS256" || claims.iss !== "booksphere-main" || claims.aud !== "booksphere-experimental" || claims.sub !== "1" || claims.role !== "admin" || !claims.login || !claims.jti || !Number.isInteger(claims.iat) || !Number.isInteger(claims.exp) || claims.iat > now + 5 || claims.exp < now || claims.exp - claims.iat > 60) return null;
+    return claims;
+  } catch { return null; }
+}
+async function handleSharedAdminLogin(request, env) {
+  const data = await readJson(request);
+  if (!data) return json({ error: "Ожидается JSON." }, 400);
+  const login = String(data.login || "").trim();
+  const password = String(data.password || "");
+  if (!login || !password || login.length > 80 || password.length > 256) return json({ error: "Проверь логин и пароль." }, 400);
+  let upstream;
+  try {
+    upstream = await fetch("https://booksphere-api.booksphere-vitya.workers.dev/api/auth/admin-bridge", {
+      method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ login, password })
+    });
+  } catch { return json({ error: "Не удалось связаться с публичной авторизацией." }, 502); }
+  const result = await upstream.json().catch(() => null);
+  if (!upstream.ok || !result?.assertion) return json({ error: result?.error || "Вход администратора не подтверждён." }, upstream.status || 502);
+  const claims = await verifyAdminBridgeAssertion(result.assertion, env);
+  if (!claims) return json({ error: "Не удалось проверить подтверждение администратора." }, 401);
+  const token = base64url(crypto.getRandomValues(new Uint8Array(32)));
+  const tokenHash = await sha256(token);
+  const expiresAt = new Date(Date.now() + 8 * 60 * 60 * 1000);
+  await env.ACCOUNTS_DB.prepare(
+    "INSERT INTO admin_sessions (token_hash, admin_user_id, login, author_today_nickname, expires_at) VALUES (?, ?, ?, ?, ?)"
+  ).bind(tokenHash, Number(claims.sub), claims.login, claims.nickname || "", expiresAt.toISOString()).run();
+  return json({ ok: true, user: { id: Number(claims.sub), login: claims.login, authorTodayNickname: claims.nickname || "", role: "admin" } }, 200, { "Set-Cookie": sessionCookie(token, expiresAt) });
+}
+
 async function getSession(request, env) {
   const token = getCookie(request, SESSION_COOKIE);
   if (!token || token.length < 30 || token.length > 100) return null;
   const tokenHash = await sha256(token);
   const now = new Date();
+  const shared = await env.ACCOUNTS_DB.prepare("SELECT id AS session_id, admin_user_id AS user_id, login, author_today_nickname, 'admin' AS role, 'active' AS status, expires_at, 1 AS is_shared_admin FROM admin_sessions WHERE token_hash = ? AND expires_at > ? LIMIT 1").bind(tokenHash, now.toISOString()).first();
+  if (shared) {
+    const expiry = new Date(shared.expires_at);
+    if (expiry.getTime() - now.getTime() < RENEW_WINDOW_MS) {
+      const nextExpiry = new Date(now.getTime() + 8 * 60 * 60 * 1000);
+      await env.ACCOUNTS_DB.prepare("UPDATE admin_sessions SET expires_at = ?, last_seen_at = ? WHERE id = ?").bind(nextExpiry.toISOString(), now.toISOString(), shared.session_id).run();
+      shared.expires_at = nextExpiry.toISOString();
+    }
+    return shared;
+  }
   const row = await env.ACCOUNTS_DB.prepare(
     `SELECT s.id AS session_id, s.user_id, s.expires_at,
             u.login, u.author_today_nickname, u.role, u.status
@@ -293,6 +344,7 @@ async function handleLogout(request, env) {
   if (token) {
     const tokenHash = await sha256(token);
     await env.ACCOUNTS_DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(tokenHash).run();
+    await env.ACCOUNTS_DB.prepare("DELETE FROM admin_sessions WHERE token_hash = ?").bind(tokenHash).run();
   }
   return json({ ok: true }, 200, { "Set-Cookie": clearSessionCookie() });
 }
@@ -382,7 +434,7 @@ async function proxyWorkDetails(id) {
 
 async function handleAdminData(request, env) {
   const session = await getSession(request, env);
-  if (!session || Number(session.user_id) !== 1 || session.role !== "admin") {
+  if (!session || Number(session.user_id) !== 1 || session.role !== "admin" || (!session.is_shared_admin && !session.status)) {
     return json({ error: "Доступ к админ-панели запрещён." }, 403);
   }
   const url = new URL(request.url);
@@ -431,7 +483,9 @@ export default {
         return json({ error: "Origin not allowed." }, 403);
       }
       if (path === "/api/auth/register" && method === "POST") return handleRegister(request, env);
-      if (path === "/api/auth/login" && method === "POST") return handleLogin(request, env);
+      if (path === "/api/auth/login" && method === "POST") return handleSharedAdminLogin(request, env);
+      if (path === "/api/auth/register" && method === "POST") return json({ error: "Регистрация пользователей отключена в экспериментальной версии." }, 403);
+      if (path === "/api/auth/recover" && method === "POST") return json({ error: "Восстановление выполняется через публичную версию." }, 403);
       if (path === "/api/auth/recover" && method === "POST") return handleRecovery(request, env);
       if (path === "/api/auth/logout" && method === "POST") return handleLogout(request, env);
       if (path === "/api/auth/session" && method === "GET") return handleSession(request, env);
