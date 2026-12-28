@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { CSS3DObject, CSS3DRenderer } from "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/renderers/CSS3DRenderer.js";
+import { CSS3DObject, CSS3DRenderer } from "/vendor/CSS3DRenderer.js";
 
 const mount = document.querySelector("#scene");
 const intro = document.querySelector("#intro");
@@ -8,7 +8,34 @@ const toast = document.querySelector("#toast");
 const countNode = document.querySelector("#book-count strong");
 const help = document.querySelector("#help");
 
+const accountToggle = document.querySelector("#account-toggle");
 const menuToggle = document.querySelector("#menu-toggle");
+async function refreshAccount(){
+  try {
+    const response = await fetch("/api/auth/session", { credentials: "same-origin", cache: "no-store" });
+    const data = await response.json();
+    if (data.authenticated && data.user) {
+      accountToggle.textContent = data.user.login;
+      accountToggle.href = "#";
+      accountToggle.setAttribute("aria-label", "Выйти из аккаунта " + data.user.login);
+      if (data.user.role === "admin" && !document.querySelector("#admin-test-link")) {
+        const link = document.createElement("a");
+        link.id = "admin-test-link"; link.className = "setting-row";
+        link.href = "/test"; link.innerHTML = "<span><strong>Тест версия</strong><small>Открыть экспериментальную версию</small></span><span aria-hidden='true'>↗</span>";
+        settingsMenu.appendChild(link);
+      }
+      accountToggle.addEventListener("click", async event => {
+        event.preventDefault();
+        await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+        location.reload();
+      }, { once: true });
+    } else {
+      accountToggle.textContent = "Войти";
+      accountToggle.href = "./login";
+    }
+  } catch { accountToggle.textContent = "Войти"; accountToggle.href = "./login"; }
+}
+refreshAccount();
 const settingsMenu = document.querySelector("#settings-menu");
 const themeToggle = document.querySelector("#theme-toggle");
 const audioBooksMode = document.querySelector("#audio-books-mode");
