@@ -265,6 +265,31 @@ async function handleLogin(request, env) {
   }, 200, { "Set-Cookie": sessionCookie(session.token, session.expiresAt) });
 }
 
+
+async function handleAdminBridgeLogin(request, env) {
+  const data = await readJson(request);
+  if (!data) return json({ error: "Ожидается JSON." }, 400);
+  const loginNormalized = normalize(data.login);
+  const password = String(data.password || "");
+  if (!loginNormalized || !password || loginNormalized.length > 80 || password.length > 256) return json({ error: "Проверь логин и пароль." }, 400);
+  if (await isRateLimited(env, loginNormalized, request)) return json({ error: "Слишком много попыток. Подожди 15 минут и попробуй снова." }, 429);
+  const user = await env.ACCOUNTS_DB.prepare(
+    "SELECT id, login, author_today_nickname, password_hash, role, status FROM users WHERE login_normalized = ? LIMIT 1"
+  ).bind(loginNormalized).first();
+  const valid = !!user && Number(user.id) === 1 && user.role === "admin" && user.status === "active" && await verifySecret(password, user.password_hash);
+  await recordLoginAttempt(env, loginNormalized, request, valid);
+  if (!valid) return json({ error: "Неверный логин или пароль администратора." }, 401);
+  if (!env.ADMIN_BRIDGE_SECRET || String(env.ADMIN_BRIDGE_SECRET).length < 32) return json({ error: "Защищённый вход администратора временно недоступен." }, 503);
+  const now = Math.floor(Date.now() / 1000);
+  const enc = value => base64url(encoder.encode(value));
+  const header = enc(JSON.stringify({ alg: "HS256", typ: "JWT" }));
+  const payload = enc(JSON.stringify({ iss: "booksphere-main", aud: "booksphere-experimental", sub: String(user.id), login: user.login, nickname: user.author_today_nickname, role: "admin", iat: now, exp: now + 45, jti: base64url(crypto.getRandomValues(new Uint8Array(16))) }));
+  const unsigned = header + "." + payload;
+  const key = await crypto.subtle.importKey("raw", encoder.encode(env.ADMIN_BRIDGE_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = base64url(new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(unsigned))));
+  return json({ ok: true, assertion: unsigned + "." + signature });
+}
+
 async function handleRecovery(request, env) {
   const data = await readJson(request);
   if (!data) return json({ error: "Ожидается JSON." }, 400);
@@ -340,6 +365,7 @@ export default {async fetch(request,env){
   if(m==="POST"&&request.headers.get("Origin")&&request.headers.get("Origin")!==u.origin)return json({error:"Origin not allowed."},403);
   if(p==="/api/auth/register"&&m==="POST")return handleRegister(request,env);
   if(p==="/api/auth/login"&&m==="POST")return handleLogin(request,env);
+  if(p==="/api/auth/admin-bridge"&&m==="POST")return handleAdminBridgeLogin(request,env);
   if(p==="/api/auth/recover"&&m==="POST")return handleRecovery(request,env);
   if(p==="/api/auth/logout"&&m==="POST")return handleLogout(request,env);
   if(p==="/api/auth/session"&&m==="GET")return handleSession(request,env);
