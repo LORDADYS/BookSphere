@@ -130,7 +130,7 @@ async function handleSharedAdminLogin(request, env) {
   if (!login || !password || login.length > 80 || password.length > 256) return json({ error: "Проверь логин и пароль." }, 400);
   let upstream;
   try {
-    upstream = await fetch("https://booksphere-api.booksphere-vitya.workers.dev/api/auth/admin-bridge", {
+    upstream = await fetch("https://booksphere-main.pages.dev/api/auth/admin-bridge", {
       method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
       body: JSON.stringify({ login, password })
     });
@@ -139,6 +139,13 @@ async function handleSharedAdminLogin(request, env) {
   if (!upstream.ok || !result?.assertion) return json({ error: result?.error || "Вход администратора не подтверждён." }, upstream.status || 502);
   const claims = await verifyAdminBridgeAssertion(result.assertion, env);
   if (!claims) return json({ error: "Не удалось проверить подтверждение администратора." }, 401);
+  try {
+    const nowIso = new Date().toISOString();
+    await env.ACCOUNTS_DB.prepare("DELETE FROM admin_bridge_assertions WHERE expires_at <= ?").bind(nowIso).run();
+    await env.ACCOUNTS_DB.prepare("INSERT INTO admin_bridge_assertions (jti, expires_at) VALUES (?, ?)").bind(claims.jti, new Date(claims.exp * 1000).toISOString()).run();
+  } catch {
+    return json({ error: "Подтверждение уже использовано или не прошло проверку." }, 401);
+  }
   const token = base64url(crypto.getRandomValues(new Uint8Array(32)));
   const tokenHash = await sha256(token);
   const expiresAt = new Date(Date.now() + 8 * 60 * 60 * 1000);
