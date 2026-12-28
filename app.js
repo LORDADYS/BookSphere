@@ -1492,13 +1492,32 @@ function chooseSelectedBook() {
     }
   }).catch(error => {
     console.error("BookSphere randomizer error:", error);
-    selectedWork = null;
-    workLoadError = true;
-    actionStatus.textContent = error.message || "Не удалось подготовить оборот карточки.";
-    if (flightArrived) {
-      primaryButton.disabled = true;
-      interactionBusy = false;
+    // Keep the card usable even if the work lookup or rich texture preparation fails.
+    try {
+      const fallbackPixels = new Uint8Array([
+        28, 42, 61, 255, 38, 55, 77, 255,
+        38, 55, 77, 255, 28, 42, 61, 255
+      ]);
+      const fallbackTexture = new THREE.DataTexture(fallbackPixels, 2, 2, THREE.RGBAFormat);
+      fallbackTexture.colorSpace = THREE.SRGBColorSpace;
+      fallbackTexture.needsUpdate = true;
+      const fallbackMaterial = new THREE.MeshBasicMaterial({ map: fallbackTexture, side: THREE.FrontSide });
+      book.userData.preloadedBackTexture?.dispose();
+      book.userData.preloadedBackMaterial?.dispose();
+      book.userData.preloadedBackTexture = fallbackTexture;
+      book.userData.preloadedBackMaterial = fallbackMaterial;
+      selectedWork = { id: null, title: "Произведение", authors: [], url: null };
+      workLoadError = false;
+      actionStatus.textContent = "Данные произведения недоступны, но карточку можно перевернуть.";
+      if (flightArrived) primaryButton.disabled = false;
+    } catch (fallbackError) {
+      console.error("BookSphere fallback texture error:", fallbackError);
+      selectedWork = null;
+      workLoadError = true;
+      actionStatus.textContent = "Не удалось подготовить карточку. Попробуйте обновить страницу.";
+      if (flightArrived) primaryButton.disabled = true;
     }
+    if (flightArrived) interactionBusy = false;
   });
   selectedBook = book;
   selectedRing = null;
