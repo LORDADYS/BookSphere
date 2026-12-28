@@ -194,19 +194,21 @@ async function handleRegister(request, env) {
     const passwordHash = await hashSecret(password, stage => { registrationStage = "password-" + stage; });
     const recoveryHash = await hashSecret(recoveryPassword, stage => { registrationStage = "recovery-" + stage; });
     registrationStage = "database-insert";
+    const existingUsers = await env.ACCOUNTS_DB.prepare("SELECT COUNT(*) AS total FROM users").first();
+    const initialRole = Number(existingUsers?.total || 0) === 0 ? "admin" : "user";
     const inserted = await env.ACCOUNTS_DB.prepare(
       `INSERT INTO users
         (login, login_normalized, author_today_nickname, author_today_user_id,
-         author_today_user_id_normalized, password_hash, recovery_secret_hash)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
-    ).bind(login, loginNormalized, nickname, authorId, authorIdNormalized, passwordHash, recoveryHash).run();
+         author_today_user_id_normalized, password_hash, recovery_secret_hash, role)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(login, loginNormalized, nickname, authorId, authorIdNormalized, passwordHash, recoveryHash, initialRole).run();
     userId = inserted.meta?.last_row_id;
     if (!userId) return json({ error: "Не удалось создать аккаунт. Попробуй ещё раз." }, 500);
     registrationStage = "session-create";
     const session = await createSession(userId, env);
     return json({
       ok: true,
-      user: { id: userId, login, authorTodayNickname: nickname, role: "user" }
+      user: { id: userId, login, authorTodayNickname: nickname, role: initialRole }
     }, 201, { "Set-Cookie": sessionCookie(session.token, session.expiresAt) });
   } catch (error) {
     if (userId) {
@@ -374,6 +376,27 @@ async function proxyWorkDetails(id) {
   }
 }
 
+async function handleAdminData(request, env) {
+  const session = await getSession(request, env);
+  if (!session || Number(session.user_id) !== 1 || session.role !== "admin") {
+    return json({ error: "Доступ к админ-панели запрещён." }, 403);
+  }
+  const url = new URL(request.url);
+  const tab = url.searchParams.get("admin") === "gifts" ? "gifts" : "users";
+  const page = Math.max(1, Math.min(10000, Number(url.searchParams.get("page") || 1) || 1));
+  const limit = 50;
+  const q = String(url.searchParams.get("q") || "").trim().slice(0, 100);
+  const like = "%" + q.replace(/[\\%_]/g, "\\async function serveAsset(request, env) {") + "%";
+  if (tab === "gifts") {
+    const totalRow = await env.ACCOUNTS_DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='redeemed' THEN 1 ELSE 0 END) AS redeemed FROM gifts WHERE (? = '' OR recipient LIKE ? ESCAPE '\\\\' OR profile_slug LIKE ? ESCAPE '\\\\' OR status LIKE ? ESCAPE '\\\\')").bind(q, like, like, like).first();
+    const items = await env.ACCOUNTS_DB.prepare("SELECT recipient, profile_slug, NULL AS code, status, redeemed_by, redeemed_at, greeting FROM gifts WHERE (? = '' OR recipient LIKE ? ESCAPE '\\\\' OR profile_slug LIKE ? ESCAPE '\\\\' OR status LIKE ? ESCAPE '\\\\') ORDER BY id DESC LIMIT ? OFFSET ?").bind(q, like, like, like, limit, (page - 1) * limit).all();
+    return json({ items: items.results || [], total: Number(totalRow?.total || 0), redeemed: Number(totalRow?.redeemed || 0), limit });
+  }
+  const totalRow = await env.ACCOUNTS_DB.prepare("SELECT COUNT(*) AS total FROM users WHERE (? = '' OR login LIKE ? ESCAPE '\\\\' OR author_today_nickname LIKE ? ESCAPE '\\\\' OR author_today_user_id LIKE ? ESCAPE '\\\\')").bind(q, like, like, like).first();
+  const items = await env.ACCOUNTS_DB.prepare("SELECT id, login, author_today_nickname, author_today_user_id, role, status, created_at FROM users WHERE (? = '' OR login LIKE ? ESCAPE '\\\\' OR author_today_nickname LIKE ? ESCAPE '\\\\' OR author_today_user_id LIKE ? ESCAPE '\\\\') ORDER BY id DESC LIMIT ? OFFSET ?").bind(q, like, like, like, limit, (page - 1) * limit).all();
+  return json({ items: items.results || [], total: Number(totalRow?.total || 0), limit });
+}
+
 async function serveAsset(request, env) {
   return env.ASSETS.fetch(request);
 }
@@ -431,30 +454,7 @@ export default {
       }
     }
 
-    if (path === "/greeting" && method === "GET") {
-      // Only the owner account may reach the admin data API; UI hiding is not authorization.
-      const adminSession = await getSession(request, env);
-      if (!adminSession || Number(adminSession.user_id) !== 1) {
-        return json({ error: "Доступ к админ-панели запрещён." }, 403);
-      }
-      const upstreamUrl = new URL(request.url);
-      upstreamUrl.hostname = "booksphere-api.booksphere.workers.dev";
-      upstreamUrl.protocol = "https:";
-      const proxyHeaders = new Headers();
-      const cookie = request.headers.get("Cookie");
-      if (cookie) proxyHeaders.set("Cookie", cookie);
-      proxyHeaders.set("Accept", request.headers.get("Accept") || "application/json");
-      try {
-        const upstream = await fetch(new Request(upstreamUrl.toString(), { method: "GET", headers: proxyHeaders, redirect: "manual" }));
-        const responseHeaders = new Headers(upstream.headers);
-        responseHeaders.set("Cache-Control", "private, no-store");
-        responseHeaders.set("X-Content-Type-Options", "nosniff");
-        return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers: responseHeaders });
-      } catch (error) {
-        console.error("Greeting admin proxy failed", error);
-        return json({ error: "Admin service is temporarily unavailable." }, 502);
-      }
-    }
+    if (path === "/greeting" && method === "GET") return handleAdminData(request, env);
 
     const session = await getSession(request, env);
     if (!session) {
