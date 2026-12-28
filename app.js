@@ -410,6 +410,7 @@ function makeCoverTexture(index) {
   ctx.fillText("BOOKSPHERE", 384, 930);
   drawFiligree(ctx, 384, 790, 0.72, "rgba(5,8,14,1)");
   const texture = new THREE.CanvasTexture(canvas);
+  texture.needsUpdate = true;
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
   texture.generateMipmaps = true;
@@ -432,7 +433,7 @@ function makeNewYearCoverTexture() {
   ctx.font = "76px Georgia"; ctx.fillText("✦", 192, 235);
   ctx.font = "54px Georgia"; ctx.fillText("❄  ✨  ❄", 192, 330);
   ctx.font = "700 15px Arial"; ctx.fillText("BOOKSPHERE · 2027", 192, 455);
-  const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
+  const texture = new THREE.CanvasTexture(canvas); texture.needsUpdate = true; texture.colorSpace = THREE.SRGBColorSpace;
   texture.generateMipmaps = true; texture.minFilter = THREE.LinearMipmapLinearFilter; texture.magFilter = THREE.LinearFilter;
   texture.anisotropy = renderer.capabilities.getMaxAnisotropy(); return texture;
 }
@@ -731,6 +732,7 @@ function makeBackTexture(work) {
   canvas.width = 384 * textureScale;
   canvas.height = 540 * textureScale;
   const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Не удалось создать 2D-контекст текстуры оборотной стороны.");
   ctx.scale(textureScale, textureScale);
   const gradient = ctx.createLinearGradient(0, 0, 384, 540);
   gradient.addColorStop(0, "#26374b");
@@ -740,7 +742,15 @@ function makeBackTexture(work) {
   ctx.strokeStyle = "rgba(225,205,170,.62)";
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.roundRect(7, 7, 370, 526, 24);
+  ctx.moveTo(31, 7);
+  ctx.lineTo(353, 7);
+  ctx.quadraticCurveTo(377, 7, 377, 31);
+  ctx.lineTo(377, 509);
+  ctx.quadraticCurveTo(377, 533, 353, 533);
+  ctx.lineTo(31, 533);
+  ctx.quadraticCurveTo(7, 533, 7, 509);
+  ctx.lineTo(7, 31);
+  ctx.quadraticCurveTo(7, 7, 31, 7);
   ctx.stroke();
   ctx.textAlign = "center";
   ctx.fillStyle = "#e2c99f";
@@ -785,7 +795,9 @@ function makeFriendGreetingTexture(friend) {
   const canvas = document.createElement("canvas");
   const scale = Math.max(1, Math.min(4, Math.floor(renderer.capabilities.maxTextureSize / 540)));
   canvas.width = 384 * scale; canvas.height = 540 * scale;
-  const ctx = canvas.getContext("2d"); ctx.scale(scale, scale);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Не удалось создать 2D-контекст праздничной текстуры.");
+  ctx.scale(scale, scale);
   const gradient = ctx.createLinearGradient(0, 0, 384, 540);
   gradient.addColorStop(0, "#0b463b"); gradient.addColorStop(.52, "#124b42"); gradient.addColorStop(1, "#641d32");
   ctx.fillStyle = gradient; ctx.fillRect(0, 0, 384, 540);
@@ -1453,37 +1465,36 @@ function chooseSelectedBook() {
     else {
       book.position.copy(targetPosition);
       flightArrived = true;
-      setActionStage("arrived", selectedWork
-        ? (selectedWork.friendCard ? "Новогоднее поздравление готово — переверните карточку" : "Произведение готово — переверните карточку")
-        : (book.userData.friendCard ? "Карточка перед вами — готовим поздравление" : "Карточка перед вами — загружаем данные произведения"));
-      primaryButton.disabled = !selectedWork;
+      setActionStage("arrived", workLoadError
+        ? "Не удалось подготовить оборот карточки. Закройте её и попробуйте снова."
+        : (selectedWork
+          ? (selectedWork.friendCard ? "Новогоднее поздравление готово — переверните карточку" : "Произведение готово — переверните карточку")
+          : (book.userData.friendCard ? "Карточка перед вами — готовим поздравление" : "Карточка перед вами — загружаем данные произведения")));
+      primaryButton.disabled = !selectedWork || workLoadError;
       interactionBusy = false;
     }
   }
   requestAnimationFrame(fly);
 
   workPromise.then(work => {
-    selectedWork = work;
-    // Build and upload the reverse-side canvas texture while the selected card is flying.
+    // Prepare the complete reverse side before marking the work as ready.
     const backTexture = friendCard ? makeFriendGreetingTexture(friendCard) : makeBackTexture(work);
-    renderer.initTexture(backTexture);
+    const backMaterial = new THREE.MeshBasicMaterial({ map: backTexture, side: THREE.FrontSide });
     book.userData.preloadedBackTexture?.dispose();
     book.userData.preloadedBackMaterial?.dispose();
     book.userData.preloadedBackTexture = backTexture;
-    book.userData.preloadedBackMaterial = new THREE.MeshBasicMaterial({ map: backTexture });
+    book.userData.preloadedBackMaterial = backMaterial;
+    workLoadError = false;
+    selectedWork = work;
     if (flightArrived) {
       actionStatus.textContent = friendCard ? "Новогоднее поздравление готово — переверните карточку" : "Произведение готово — переверните карточку";
       primaryButton.disabled = false;
     }
   }).catch(error => {
     console.error("BookSphere randomizer error:", error);
-    selectedWork = {
-      title: "Не удалось загрузить книгу",
-      authors: [error.message || "Неизвестная ошибка"],
-      url: null
-    };
+    selectedWork = null;
     workLoadError = true;
-    actionStatus.textContent = error.message || "Не удалось загрузить данные книги.";
+    actionStatus.textContent = error.message || "Не удалось подготовить оборот карточки.";
     if (flightArrived) {
       primaryButton.disabled = true;
       interactionBusy = false;
