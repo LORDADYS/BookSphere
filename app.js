@@ -45,10 +45,12 @@ function closeSpinWarning() {
   spinWarning.hidden = true;
   randomSpinToggle.checked = false;
   randomSpinEnabled = false;
+  syncMenuInteractionState();
 }
 spinWarningCancel.addEventListener("click", closeSpinWarning);
 spinWarningConfirm.addEventListener("click", () => {
   spinWarning.hidden = true;
+  syncMenuInteractionState();
   randomSpinEnabled = true;
   randomSpinToggle.checked = true;
   showToast("Быстрая раскрутка включена");
@@ -58,6 +60,7 @@ randomSpinToggle.addEventListener("change", () => {
     randomSpinToggle.checked = false;
     randomSpinEnabled = false;
     spinWarning.hidden = false;
+    syncMenuInteractionState();
     spinWarningConfirm.focus();
     return;
   }
@@ -69,6 +72,7 @@ menuToggle.addEventListener("click", () => {
   const isOpening = settingsMenu.hidden;
   settingsMenu.hidden = !isOpening;
   menuToggle.setAttribute("aria-expanded", String(isOpening));
+  syncMenuInteractionState();
 });
 const adminOpenButton = document.querySelector("#admin-panel-open");
 // The admin UI is shown only for the single owner account (user ID 1).
@@ -77,6 +81,14 @@ fetch("/api/auth/session", {credentials: "same-origin", cache: "no-store"})
   .then(data => { if (adminOpenButton) adminOpenButton.hidden = Number(data?.user?.id) !== 1; })
   .catch(() => { if (adminOpenButton) adminOpenButton.hidden = true; });
 const adminOverlay = document.querySelector("#admin-overlay");
+function menusAreOpen() {
+  return !settingsMenu.hidden || !adminOverlay.hidden || !spinWarning.hidden;
+}
+function syncMenuInteractionState() {
+  const paused = menusAreOpen();
+  document.querySelector("#app").classList.toggle("menu-interaction-paused", paused);
+  if (paused) dragging = false;
+}
 const adminCloseButton = document.querySelector("#admin-close");
 const adminSearch = document.querySelector("#admin-search");
 const adminInfo = document.querySelector("#admin-info");
@@ -93,6 +105,7 @@ let adminSearchTimer = 0;
 
 function closeAdminPanel() {
   adminOverlay.hidden = true;
+  syncMenuInteractionState();
   adminOpenButton?.focus();
 }
 function renderAdminTable() {
@@ -164,6 +177,7 @@ adminOpenButton?.addEventListener("click", () => {
   settingsMenu.hidden = true;
   menuToggle.setAttribute("aria-expanded", "false");
   adminOverlay.hidden = false;
+  syncMenuInteractionState();
   adminTab = "users";
   adminPage = 1;
   adminSearch.value = "";
@@ -760,6 +774,7 @@ function removeBookSelectionHighlight(book) {
 }
 
 function pickBook(event) {
+  if (menusAreOpen()) return;
   // Пока карточка только выделена, разрешаем заменить выбор другим нажатием.
   // После запуска подбора или переворота блокируем переключение до завершения действия.
   if (interactionBusy || (selectedBook && actionStage !== "selected")) return;
@@ -1228,7 +1243,7 @@ function animateCardMist(book) {
 }
 
 function chooseSelectedBook() {
-  if (!selectedBook || interactionBusy) return;
+  if (menusAreOpen() || !selectedBook || interactionBusy) return;
   interactionBusy = true;
   primaryButton.disabled = true;
   selectedWork = null;
@@ -1351,7 +1366,7 @@ function chooseSelectedBook() {
 }
 
 function flipSelectedBook() {
-  if (!selectedBook || !selectedWork || interactionBusy) return;
+  if (menusAreOpen() || !selectedBook || !selectedWork || interactionBusy) return;
   removeBookSelectionHighlight(selectedBook);
   interactionBusy = true;
   primaryButton.disabled = true;
@@ -1412,7 +1427,7 @@ function flipSelectedBook() {
 }
 
 async function chooseRandomCard() {
-  if (interactionBusy || selectedBook || actionStage !== "idle" || !clickable.length) return;
+  if (menusAreOpen() || interactionBusy || selectedBook || actionStage !== "idle" || !clickable.length) return;
   randomCardButton.disabled = true;
   interactionBusy = true;
 
@@ -1443,15 +1458,17 @@ async function chooseRandomCard() {
 randomCardButton.addEventListener("click", chooseRandomCard);
 
 primaryButton.addEventListener("click", () => {
+  if (menusAreOpen()) return;
   if (actionStage === "selected") chooseSelectedBook();
   else if (actionStage === "arrived") flipSelectedBook();
 });
 openButton.addEventListener("click", () => {
+  if (menusAreOpen()) return;
   if (selectedWork?.url) window.open(selectedWork.url, "_blank", "noopener,noreferrer");
 });
 
 closeButton.addEventListener("click", () => {
-  if (interactionBusy) return;
+  if (menusAreOpen() || interactionBusy) return;
   if (selectedBook) {
     scene.remove(selectedBook);
     const reverseSide = selectedBook.userData.reverseSide;
@@ -1479,13 +1496,13 @@ function updateCamera() {
 }
 
 function onPointerDown(event) {
-  if (interactionBusy) return;
+  if (menusAreOpen() || interactionBusy) return;
   dragging = true;
   lastX = downX = event.clientX;lastY = downY = event.clientY;
   renderer.domElement.setPointerCapture?.(event.pointerId);
 }
 function onPointerMove(event) {
-  if (!dragging) return;
+  if (menusAreOpen() || !dragging) return;
   const deltaX = event.clientX - lastX;
   const deltaY = event.clientY - lastY;
   yaw -= deltaX * 0.005;
@@ -1498,7 +1515,7 @@ function onPointerUp(event) {
   if (!dragging) return;
   const wasClick = Math.hypot(event.clientX - downX, event.clientY - downY) < 7;
   dragging = false;
-  if (interactionBusy) return;
+  if (menusAreOpen() || interactionBusy) return;
   if (wasClick) handlePick(event);
 }
 renderer.domElement.addEventListener("pointerdown", onPointerDown);
