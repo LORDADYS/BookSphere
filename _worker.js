@@ -305,7 +305,25 @@ async function handleSession(request, env) {
   });
 }
 
-async function handleGreeting(request){const u=new URL(request.url);const r=await fetch("https://booksphere-api.booksphere-vitya.workers.dev"+u.pathname+u.search);const h=new Headers(r.headers);h.set("Cache-Control","no-store");return new Response(r.body,{status:r.status,headers:h});}
+async function handleGreeting(request,env){
+ const u=new URL(request.url),admin=u.searchParams.get("admin");
+ if(admin){
+  if(!["users","gifts"].includes(admin))return json({error:"Unsupported admin section."},400);
+  const session=await getSession(request,env);
+  if(!session||Number(session.user_id)!==1||session.role!=="admin")return json({error:"Доступ к админ-панели запрещён."},403);
+  const target=new URL(request.url);target.hostname="booksphere-api.booksphere.workers.dev";target.protocol="https:";
+  const headers=new Headers({Accept:"application/json"});
+  const cookie=request.headers.get("Cookie");if(cookie)headers.set("Cookie",cookie);
+  try{
+   const upstream=await fetch(new Request(target.toString(),{method:"GET",headers,redirect:"manual"}));
+   const responseHeaders=new Headers(upstream.headers);responseHeaders.set("Cache-Control","private, no-store");responseHeaders.set("X-Content-Type-Options","nosniff");
+   return new Response(upstream.body,{status:upstream.status,statusText:upstream.statusText,headers:responseHeaders});
+  }catch(error){return json({error:"Не удалось связаться с сервисом администрирования."},502);}
+ }
+ const r=await fetch("https://booksphere-api.booksphere-vitya.workers.dev"+u.pathname+u.search);
+ const h=new Headers(r.headers);h.set("Cache-Control","no-store");
+ return new Response(r.body,{status:r.status,headers:h});
+}
 export default {async fetch(request,env){
  const u=new URL(request.url),p=u.pathname,m=request.method;
  if(p.startsWith("/api/auth/")&&m!=="OPTIONS"){
@@ -318,13 +336,13 @@ export default {async fetch(request,env){
   return json({error:"Not found."},404);
  }
  if(p==="/health")return json({ok:true,service:"booksphere-main"});
- if(p==="/greeting"&&m==="GET")return handleGreeting(request);
+ if(p==="/greeting"&&m==="GET")return handleGreeting(request,env);
  if(p==="/vendor/three.module.js"||p==="/vendor/CSS3DRenderer.js"){
   const target=p.endsWith("three.module.js")?"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/renderers/CSS3DRenderer.js";
   const r=await fetch(target,{cf:{cacheTtl:86400,cacheEverything:true}});if(!r.ok)return new Response("Dependency unavailable",{status:502});
   const h=new Headers(r.headers);h.set("Content-Type","application/javascript; charset=utf-8");h.set("Cache-Control","public,max-age=86400");return new Response(r.body,{headers:h});
  }
  if(p==="/secret"||p==="/secret/"){const session=await getSession(request,env);if(!session)return new Response("Для доступа к секретной комнате необходимо войти в зарегистрированный аккаунт.",{status:401,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});return env.ASSETS.fetch(new Request(new URL("/",u),request));}
- if(p==="/test"||p==="/test/"){const s=await getSession(request,env);if(!s)return json({error:"Authentication required."},401);if(s.role!=="admin")return new Response("Forbidden",{status:403});return Response.redirect("https://booksphere-experimental.pages.dev/",302);}
+ if(p==="/test"||p==="/test/"){const s=await getSession(request,env);if(!s)return json({error:"Authentication required."},401);if(Number(s.user_id)!==1||s.role!=="admin")return new Response("Forbidden",{status:403});return Response.redirect("https://booksphere-experimental.pages.dev/",302);}
  return env.ASSETS.fetch(request);
 }};
