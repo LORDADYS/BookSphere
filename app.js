@@ -167,8 +167,12 @@ adminOpenButton?.addEventListener("click", () => {
   adminTab = "users";
   adminPage = 1;
   adminSearch.value = "";
-  document.querySelectorAll("[data-admin-tab]").forEach(button => button.classList.toggle("active", button.dataset.adminTab === adminTab));
-  loadAdminData();
+  adminSectionPicker.hidden = false;
+  adminSectionContent.hidden = true;
+  adminSectionPlaceholder.hidden = true;
+  adminBack.hidden = true;
+  document.querySelectorAll("[data-admin-tab]").forEach(button => button.classList.remove("active"));
+  document.querySelector("#admin-title").textContent = "Администрирование";
   adminCloseButton.focus();
 });
 adminCloseButton?.addEventListener("click", closeAdminPanel);
@@ -180,6 +184,11 @@ document.querySelectorAll("[data-admin-tab]").forEach(button => button.addEventL
   adminTab = button.dataset.adminTab;
   adminPage = 1;
   document.querySelectorAll("[data-admin-tab]").forEach(tab => tab.classList.toggle("active", tab === button));
+  adminSectionPicker.hidden = true;
+  adminSectionPlaceholder.hidden = true;
+  adminSectionContent.hidden = false;
+  adminBack.hidden = false;
+  document.querySelector("#admin-title").textContent = adminTab === "gifts" ? "Подарки и промокоды" : "Пользователи";
   loadAdminData();
 }));
 adminSearch?.addEventListener("input", () => {
@@ -188,6 +197,56 @@ adminSearch?.addEventListener("input", () => {
 });
 adminPrev?.addEventListener("click", () => { if (adminPage > 1) { adminPage--; loadAdminData(); } });
 adminNext?.addEventListener("click", () => { adminPage++; loadAdminData(); });
+
+const adminSectionPicker = document.querySelector("#admin-section-picker");
+const adminSectionContent = document.querySelector("#admin-section-content");
+const adminSectionPlaceholder = document.querySelector("#admin-section-placeholder");
+const adminBack = document.querySelector("#admin-back");
+const adminPlaceholderTitle = document.querySelector("#admin-placeholder-title");
+const adminPlaceholderCopy = document.querySelector("#admin-placeholder-copy");
+const adminSectionDescriptions = {
+  overview: ["Обзор", "Здесь позже появится сводка платформы BookSphere."],
+  library: ["Библиотека", "Здесь позже появятся инструменты управления каталогом и произведениями."],
+  activity: ["Активность", "Здесь позже появится журнал последних событий."],
+  analytics: ["Аналитика", "Здесь позже появится статистика и динамика платформы."],
+  system: ["Система", "Здесь позже появятся сведения о сервисах и состоянии сайта."],
+  security: ["Безопасность", "Здесь позже появятся инструменты контроля доступа и журнал защиты."],
+  settings: ["Настройки", "Здесь позже появятся параметры платформы."],
+  "create-edit": ["Создание и редактирование", "Здесь позже появятся инструменты создания и редактирования материалов BookSphere."]
+};
+document.querySelectorAll("[data-admin-section]").forEach(button => button.addEventListener("click", () => {
+  const section = button.dataset.adminSection;
+  if (section === "users" || section === "gifts") {
+    adminTab = section;
+    adminPage = 1;
+    adminSearch.value = "";
+    adminSectionPicker.hidden = true;
+    adminSectionPlaceholder.hidden = true;
+    adminSectionContent.hidden = false;
+    adminBack.hidden = false;
+    document.querySelectorAll("[data-admin-tab]").forEach(tab => tab.classList.toggle("active", tab.dataset.adminTab === section));
+    document.querySelector("#admin-title").textContent = section === "gifts" ? "Подарки и промокоды" : "Пользователи";
+    loadAdminData();
+    return;
+  }
+  const copy = adminSectionDescriptions[section];
+  if (!copy) return;
+  adminSectionPicker.hidden = true;
+  adminSectionContent.hidden = true;
+  adminSectionPlaceholder.hidden = false;
+  adminBack.hidden = false;
+  adminPlaceholderTitle.textContent = copy[0];
+  adminPlaceholderCopy.textContent = copy[1];
+  document.querySelector("#admin-title").textContent = copy[0];
+}));
+adminBack.addEventListener("click", () => {
+  adminSectionPlaceholder.hidden = true;
+  adminSectionContent.hidden = true;
+  adminBack.hidden = true;
+  adminSectionPicker.hidden = false;
+  document.querySelector("#admin-title").textContent = "Администрирование";
+});
+
 
 
 themeToggle.addEventListener("change", () => {
