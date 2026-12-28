@@ -324,7 +324,7 @@ export default {async fetch(request,env){
   const r=await fetch(target,{cf:{cacheTtl:86400,cacheEverything:true}});if(!r.ok)return new Response("Dependency unavailable",{status:502});
   const h=new Headers(r.headers);h.set("Content-Type","application/javascript; charset=utf-8");h.set("Cache-Control","public,max-age=86400");return new Response(r.body,{headers:h});
  }
- if(p==="/secret"||p==="/secret/")return env.ASSETS.fetch(new Request(new URL("/",u),request));
+ if(p==="/secret"||p==="/secret/"){const session=await getSession(request,env);if(!session)return new Response("Для доступа к секретной комнате необходимо войти в зарегистрированный аккаунт.",{status:401,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});return env.ASSETS.fetch(new Request(new URL("/",u),request));}
  if(p==="/test"||p==="/test/"){const s=await getSession(request,env);if(!s)return json({error:"Authentication required."},401);if(s.role!=="admin")return new Response("Forbidden",{status:403});return Response.redirect("https://booksphere-experimental.pages.dev/",302);}
  return env.ASSETS.fetch(request);
 }};
