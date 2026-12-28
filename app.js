@@ -265,15 +265,29 @@ themeToggle.addEventListener("change", () => {
   document.body.classList.toggle("light-theme", themeToggle.checked);
 });
 
+const audioModeOptions = [...document.querySelectorAll("[data-audio-mode]")];
+function syncAudioModeOptions() {
+  audioModeOptions.forEach(button => {
+    const active = button.dataset.audioMode === audioBooksFilter;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+}
+audioModeOptions.forEach(button => button.addEventListener("click", () => {
+  audioBooksMode.value = button.dataset.audioMode;
+  audioBooksMode.dispatchEvent(new Event("change", { bubbles: true }));
+}));
 audioBooksMode.addEventListener("change", () => {
   audioBooksFilter = audioBooksMode.value;
+  syncAudioModeOptions();
   const messages = {
-    exclude: "Аудиокниги не будут попадаться",
-    all: "Аудиокниги могут попадаться",
+    exclude: "Будут попадаться только текстовые произведения",
+    all: "Книги и аудиокниги могут попадаться",
     only: "Будут попадаться только аудиокниги"
   };
   showToast(messages[audioBooksFilter]);
 });
+syncAudioModeOptions();
 
 
 const scene = new THREE.Scene();
