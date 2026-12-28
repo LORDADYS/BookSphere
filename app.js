@@ -565,6 +565,7 @@ function makeBackTexture(work) {
   canvas.width = 384 * textureScale;
   canvas.height = 540 * textureScale;
   const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Не удалось создать 2D-контекст обратной стороны карточки.");
   ctx.scale(textureScale, textureScale);
   const gradient = ctx.createLinearGradient(0, 0, 384, 540);
   gradient.addColorStop(0, "#26374b");
@@ -574,7 +575,15 @@ function makeBackTexture(work) {
   ctx.strokeStyle = "rgba(225,205,170,.62)";
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.roundRect(7, 7, 370, 526, 24);
+  ctx.moveTo(31, 7);
+  ctx.lineTo(353, 7);
+  ctx.quadraticCurveTo(377, 7, 377, 31);
+  ctx.lineTo(377, 509);
+  ctx.quadraticCurveTo(377, 533, 353, 533);
+  ctx.lineTo(31, 533);
+  ctx.quadraticCurveTo(7, 533, 7, 509);
+  ctx.lineTo(7, 31);
+  ctx.quadraticCurveTo(7, 7, 31, 7);
   ctx.stroke();
   ctx.textAlign = "center";
   ctx.fillStyle = "#e2c99f";
@@ -1231,7 +1240,6 @@ function chooseSelectedBook() {
     selectedWork = work;
     // Build and upload the reverse-side canvas texture while the selected card is flying.
     const backTexture = makeBackTexture(work);
-    renderer.initTexture(backTexture);
     book.userData.preloadedBackTexture?.dispose();
     book.userData.preloadedBackMaterial?.dispose();
     book.userData.preloadedBackTexture = backTexture;
@@ -1246,13 +1254,40 @@ function chooseSelectedBook() {
     console.error("BookSphere randomizer error:", error);
     selectedWork = {
       title: "Не удалось загрузить книгу",
-      authors: [error.message || "Неизвестная ошибка"],
+      authors: ["Данные произведения временно недоступны"],
       url: null
     };
     workLoadError = true;
-    actionStatus.textContent = error.message || "Не удалось загрузить данные книги.";
-    primaryButton.disabled = true;
-    if (flightArrived) interactionBusy = false;
+    try {
+      // Keep the card usable even if Author.Today or canvas texture creation fails.
+      const fallbackTexture = new THREE.DataTexture(
+        new Uint8Array([
+          25, 37, 55, 255, 36, 52, 73, 255,
+          36, 52, 73, 255, 25, 37, 55, 255
+        ]),
+        2,
+        2,
+        THREE.RGBAFormat,
+        THREE.UnsignedByteType
+      );
+      fallbackTexture.colorSpace = THREE.SRGBColorSpace;
+      fallbackTexture.needsUpdate = true;
+      book.userData.preloadedBackTexture?.dispose();
+      book.userData.preloadedBackMaterial?.dispose();
+      book.userData.preloadedBackTexture = fallbackTexture;
+      book.userData.preloadedBackMaterial = new THREE.MeshBasicMaterial({ map: fallbackTexture });
+      backTextureReady = true;
+      actionStatus.textContent = "Данные произведения недоступны, но карточку можно перевернуть.";
+      if (flightArrived) {
+        primaryButton.disabled = false;
+        interactionBusy = false;
+      }
+    } catch (fallbackError) {
+      console.error("BookSphere fallback texture error:", fallbackError);
+      actionStatus.textContent = "Не удалось подготовить обратную сторону карточки.";
+      primaryButton.disabled = true;
+      if (flightArrived) interactionBusy = false;
+    }
   });
   selectedBook = book;
   selectedRing = null;
