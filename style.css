@@ -366,3 +366,14 @@ body.light-theme .admin-table td { color:#263047; }
  .admin-footer { align-items:flex-start; flex-direction:column; }
  .admin-table th,.admin-table td { padding:8px; }
 }
+
+/* Keep the admin panel usable on short screens and make its table area scroll. */
+.admin-dialog { height:min(88vh,900px); height:min(88dvh,900px); }
+.admin-header,.admin-tabs,.admin-toolbar,.admin-footer { flex:0 0 auto; }
+.admin-table-wrap { flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
+.admin-table { min-width:760px; }
+@media(max-width:650px) {
+  .admin-dialog { height:94vh; height:94dvh; max-height:94vh; max-height:94dvh; }
+  .admin-table { min-width:720px; }
+  .admin-footer { flex-direction:row; align-items:center; }
+}
