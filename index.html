@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#080b14">
   <meta name="description" content="BookSphere — исследуй книги Author.Today в трёхмерном пространстве.">
   <title>BookSphere — книжная вселенная</title>
-  <link rel="stylesheet" href="./style.css?v=6.2.6">
+  <link rel="stylesheet" href="./style.css?v=6.2.7">
   <script type="importmap">
     {
       "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+        "three": "/vendor/three.module.js"
       }
     }
   </script>
@@ -25,6 +25,7 @@
       </a>
       <div class="topbar-actions">
         <div class="status"><span class="status-dot"></span> ПРОТОТИП</div>
+        <a class="account-toggle" id="account-toggle" href="./login" aria-label="Войти или зарегистрироваться">Войти</a>
         <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="settings-menu">Меню <span aria-hidden="true">☰</span></button>
       </div>
     </header>
@@ -65,6 +66,6 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div><div id="room-loading" class="room-loading" hidden><div class="room-loading-panel"><div class="room-loading-star">✦</div><strong>Готовим новогоднюю комнату</strong><span>Загружаем ёлку и подарки…</span></div></div><div id="room-controls" class="room-controls" hidden><div class="room-controls-top"><span>СЕКРЕТНАЯ НОВОГОДНЯЯ КОМНАТА</span><button id="room-exit" type="button">Выйти</button></div><p id="room-hint">Выбери подарок под ёлкой.</p></div>
     <footer>BOOKSPHERE v.6.2.6 <span>·</span> ПРОСТРАНСТВО ИСТОРИЙ</footer>
   </main>
-  <script type="module" src="./app.js?v=6.2.6"></script>
+  <script type="module" src="./app.js?v=6.2.7"></script>
 </body>
 </html>
