@@ -299,14 +299,8 @@ const camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.1, 18
 camera.position.set(0, 0, 0);
 camera.lookAt(0, 0, -1);
 
-// Keep the 3D scene lightweight on high-DPI and mobile screens.
-const isSmallScreen = matchMedia("(max-width: 700px)").matches;
-const renderer = new THREE.WebGLRenderer({
-  antialias: false,
-  alpha: true,
-  powerPreference: "high-performance"
-});
-renderer.setPixelRatio(Math.min(devicePixelRatio, isSmallScreen ? 1 : 1.25));
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 mount.appendChild(renderer.domElement);
@@ -329,7 +323,7 @@ scene.add(world);
 
 const starGeometry = new THREE.BufferGeometry();
 const starPositions = [];
-for (let i = 0; i < 450; i++) {
+for (let i = 0; i < 900; i++) {
   const v = new THREE.Vector3(
     (Math.random() - 0.5) * 110,
     (Math.random() - 0.5) * 85,
@@ -377,13 +371,8 @@ function createRoundedCardGeometry(width = 1.05, height = 1.48, radius = 0.075) 
   return geometry;
 }
 const sharedBookGeometry = createRoundedCardGeometry();
-const coverEmissiveColors = [0x3986ad, 0xa04f86, 0x4b9b69, 0xaebdca, 0xd06b32, 0xe05268];
 const sharedBookMaterials = Array.from({ length: 6 }, (_, i) => new THREE.MeshStandardMaterial({
-  map: makeCoverTexture(i),
-  roughness: 0.82,
-  metalness: 0.02,
-  emissive: coverEmissiveColors[i],
-  emissiveIntensity: 0.075
+  map: makeCoverTexture(i), roughness: 0.82, metalness: 0.02
 }));
 const viewedIds = new Set();
 let replacementSerial = 1;
@@ -504,7 +493,22 @@ const mistColors = [0x3986ad, 0xa04f86, 0x4b9b69, 0xaebdca, 0xd06b32, 0xe05268];
 function createBook(id, ringIndex, angle, slotIndex) {
   const materialIndex = Math.floor(Math.random() * sharedBookMaterials.length);
   const mesh = new THREE.Mesh(sharedBookGeometry, sharedBookMaterials[materialIndex]);
-  // Subtle emissive tint replaces a second mesh and avoids doubling card draw calls.
+  // A restrained additive rim follows each card's own cover palette.
+  const edgeGlow = new THREE.Mesh(
+    sharedBookGeometry,
+    new THREE.MeshBasicMaterial({
+      color: mistColors[materialIndex],
+      transparent: true,
+      opacity: 0.68,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false
+    })
+  );
+  edgeGlow.name = "standard-card-edge-glow";
+  edgeGlow.scale.setScalar(1.035);
+  edgeGlow.position.z = -0.006;
+  mesh.add(edgeGlow);
   mesh.userData = { bookId: id, ringIndex, angle, slotIndex, mistColor: mistColors[materialIndex] };
   mesh.position.set(
     Math.cos(angle) * rings[ringIndex].radius,
@@ -562,8 +566,6 @@ function getRingSpeed(sphereIndex, bandIndex) {
   return direction * (Math.abs(pattern[(bandIndex + sphereIndex * 3) % pattern.length]) + sphereOffset) * polarBoost;
 }
 
-// Fewer meshes reduce startup work and draw calls while keeping all four orbits.
-const cardDensity = isSmallScreen ? 0.58 : 0.78;
 sphereConfigs.forEach((config, sphereIndex) => {
   const group = new THREE.Group();
   group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), config.axis);
@@ -575,7 +577,7 @@ sphereConfigs.forEach((config, sphereIndex) => {
       sphere,
       sphereRadius: config.radius,
       latitude,
-      count: Math.max(3, Math.round(countsBySphereAndBand[sphereIndex][bandIndex] * cardDensity)),
+      count: countsBySphereAndBand[sphereIndex][bandIndex],
       speed: getRingSpeed(sphereIndex, bandIndex),
       phase: Math.random() * Math.PI * 2
     });
@@ -1541,14 +1543,19 @@ startButton.addEventListener("click", () => {
   help.style.opacity = "1";
   setTimeout(() => { intro.hidden = true; }, 650);
 });
-// The welcome screen is dismissed only by its explicit button, never by a scene tap.
-const frameInterval = isSmallScreen ? 1000 / 30 : 1000 / 50;
-let lastFrameAt = 0;
-function animate(now = 0) {
+let introDismissed = false;
+renderer.domElement.addEventListener("pointerdown", () => {
+  if (!introDismissed) {
+    introDismissed = true;
+    intro.classList.add("hidden");
+    setTimeout(() => { intro.hidden = true; }, 650);
+  }
+}, { once: true });
+
+const clock = new THREE.Clock();
+function animate() {
   requestAnimationFrame(animate);
-  if (now - lastFrameAt < frameInterval) return;
-  const dt = lastFrameAt ? Math.min((now - lastFrameAt) / 1000, 0.05) : 0;
-  lastFrameAt = now;
+  const dt = Math.min(clock.getDelta(), 0.05);
   for (const ring of rings) ring.group.rotation.y += ring.speed * dt * orbitSpeedMultiplier;
   stars.rotation.y += dt * 0.002;
   renderer.render(scene, camera);
