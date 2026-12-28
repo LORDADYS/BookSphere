@@ -434,7 +434,7 @@ async function proxyWorkDetails(id) {
 
 async function handleAdminData(request, env) {
   const session = await getSession(request, env);
-  if (!session || Number(session.user_id) !== 1 || session.role !== "admin" || (!session.is_shared_admin && !session.status)) {
+  if (!session || Number(session.user_id) !== 1 || session.role !== "admin" || !session.is_shared_admin) {
     return json({ error: "Доступ к админ-панели запрещён." }, 403);
   }
   const url = new URL(request.url);
@@ -482,11 +482,11 @@ export default {
       if (["POST"].includes(method) && request.headers.get("Origin") && request.headers.get("Origin") !== url.origin) {
         return json({ error: "Origin not allowed." }, 403);
       }
-      if (path === "/api/auth/register" && method === "POST") return handleRegister(request, env);
+      if (path === "/api/auth/register" && method === "POST") return json({ error: "Регистрация пользователей отключена в экспериментальной версии." }, 403);
       if (path === "/api/auth/login" && method === "POST") return handleSharedAdminLogin(request, env);
       if (path === "/api/auth/register" && method === "POST") return json({ error: "Регистрация пользователей отключена в экспериментальной версии." }, 403);
       if (path === "/api/auth/recover" && method === "POST") return json({ error: "Восстановление выполняется через публичную версию." }, 403);
-      if (path === "/api/auth/recover" && method === "POST") return handleRecovery(request, env);
+      if (path === "/api/auth/recover" && method === "POST") return json({ error: "Восстановление выполняется через публичную версию." }, 403);
       if (path === "/api/auth/logout" && method === "POST") return handleLogout(request, env);
       if (path === "/api/auth/session" && method === "GET") return handleSession(request, env);
       return json({ error: "Not found." }, 404);
