@@ -609,7 +609,7 @@ function setActionStage(stage, message) {
   primaryButton.textContent = stage === "arrived" ? "Перевернуть" : "Выбрать";
   primaryButton.disabled = stage === "flying" || (stage === "arrived" && !selectedWork);
   openButton.hidden = stage !== "revealed";
-  closeButton.hidden = stage !== "arrived" && stage !== "revealed";
+  closeButton.hidden = stage !== "selected" && stage !== "arrived" && stage !== "revealed";
   randomCardButton.hidden = true;
 }
 
@@ -1465,6 +1465,11 @@ openButton.addEventListener("click", () => {
 
 closeButton.addEventListener("click", () => {
   if (menusAreOpen() || interactionBusy) return;
+  if (actionStage === "selected") {
+    removeBookSelectionHighlight(selectedBook);
+    hideActionPanel();
+    return;
+  }
   if (selectedBook) {
     scene.remove(selectedBook);
     const reverseSide = selectedBook.userData.reverseSide;
