@@ -132,8 +132,12 @@ async function loadAdminData() {
 adminOpenButton?.addEventListener("click",()=>{
   settingsMenu.hidden=true; menuToggle.setAttribute("aria-expanded","false");
   adminOverlay.hidden=false; adminTab="users"; adminPage=1; adminSearch.value="";
-  document.querySelectorAll("[data-admin-tab]").forEach(button=>button.classList.toggle("active",button.dataset.adminTab===adminTab));
-  loadAdminData(); adminCloseButton.focus();
+  if(adminSectionPicker) adminSectionPicker.hidden=false;
+  if(adminSectionContent) adminSectionContent.hidden=true;
+  if(adminSectionPlaceholder) adminSectionPlaceholder.hidden=true;
+  if(adminBack) adminBack.hidden=true;
+  document.querySelectorAll("[data-admin-tab]").forEach(button=>button.classList.remove("active"));
+  adminCloseButton.focus();
 });
 adminCloseButton?.addEventListener("click",closeAdminPanel);
 adminOverlay?.addEventListener("click",event=>{if(event.target===adminOverlay)closeAdminPanel();});
@@ -141,6 +145,12 @@ document.addEventListener("keydown",event=>{if(event.key==="Escape"&&adminOverla
 document.querySelectorAll("[data-admin-tab]").forEach(button=>button.addEventListener("click",()=>{
   adminTab=button.dataset.adminTab; adminPage=1;
   document.querySelectorAll("[data-admin-tab]").forEach(tab=>tab.classList.toggle("active",tab===button));
+  if(adminSectionPicker) adminSectionPicker.hidden=true;
+  if(adminSectionPlaceholder) adminSectionPlaceholder.hidden=true;
+  if(adminSectionContent) adminSectionContent.hidden=false;
+  if(adminBack) adminBack.hidden=false;
+  const adminTitle=document.querySelector("#admin-title");
+  if(adminTitle) adminTitle.textContent=adminTab==="gifts"?"Подарки и коды":"Пользователи";
   loadAdminData();
 }));
 adminSearch?.addEventListener("input",()=>{
@@ -150,6 +160,7 @@ adminPrev?.addEventListener("click",()=>{if(adminPage>1){adminPage--;loadAdminDa
 adminNext?.addEventListener("click",()=>{adminPage++;loadAdminData();});
 
 const adminSectionPicker=document.querySelector("#admin-section-picker");
+const adminSectionContent=document.querySelector("#admin-section-content");
 const adminSectionPlaceholder=document.querySelector("#admin-section-placeholder");
 const adminBack=document.querySelector("#admin-back");
 const adminPlaceholderTitle=document.querySelector("#admin-placeholder-title");
@@ -174,9 +185,12 @@ document.querySelectorAll("[data-admin-section]").forEach(button=>button.addEven
   adminPlaceholderCopy.textContent=section[1];
 }));
 adminBack?.addEventListener("click",()=>{
-  adminSectionPlaceholder.hidden=true;
-  adminBack.hidden=true;
-  adminSectionPicker.hidden=false;
+  if(adminSectionPlaceholder) adminSectionPlaceholder.hidden=true;
+  if(adminSectionContent) adminSectionContent.hidden=true;
+  if(adminBack) adminBack.hidden=true;
+  if(adminSectionPicker) adminSectionPicker.hidden=false;
+  const adminTitle=document.querySelector("#admin-title");
+  if(adminTitle) adminTitle.textContent="Администрирование";
 });
 
 
