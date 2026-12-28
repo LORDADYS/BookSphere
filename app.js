@@ -31,11 +31,35 @@ async function refreshAccount(){
       }, { once: true });
     } else {
       accountToggle.textContent = "Войти";
-      accountToggle.href = "./login";
+      accountToggle.href = "#account";
     }
-  } catch { accountToggle.textContent = "Войти"; accountToggle.href = "./login"; }
+  } catch { accountToggle.textContent = "Войти"; accountToggle.href = "#account"; }
 }
 refreshAccount();
+const accountModal = document.querySelector("#account-modal");
+const accountFrame = document.querySelector("#account-frame");
+const accountModalClose = document.querySelector("#account-modal-close");
+function openAccountModal(event){
+  if(event) event.preventDefault();
+  accountFrame.src = "/login?embed=1";
+  accountModal.hidden = false;
+  accountModalClose.focus();
+}
+function closeAccountModal(){
+  accountModal.hidden = true;
+  accountFrame.src = "about:blank";
+}
+accountToggle.addEventListener("click", event => {
+  if(accountToggle.textContent === "Войти") openAccountModal(event);
+});
+accountModalClose.addEventListener("click", closeAccountModal);
+accountModal.addEventListener("click", event => { if(event.target === accountModal) closeAccountModal(); });
+document.addEventListener("keydown", event => { if(event.key === "Escape" && !accountModal.hidden) closeAccountModal(); });
+window.addEventListener("message", event => {
+  if(event.origin !== location.origin || event.data?.type !== "booksphere-auth") return;
+  closeAccountModal();
+  refreshAccount();
+});
 const settingsMenu = document.querySelector("#settings-menu");
 const themeToggle = document.querySelector("#theme-toggle");
 const audioBooksMode = document.querySelector("#audio-books-mode");
