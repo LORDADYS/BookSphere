@@ -149,6 +149,37 @@ adminSearch?.addEventListener("input",()=>{
 adminPrev?.addEventListener("click",()=>{if(adminPage>1){adminPage--;loadAdminData();}});
 adminNext?.addEventListener("click",()=>{adminPage++;loadAdminData();});
 
+const adminSectionPicker=document.querySelector("#admin-section-picker");
+const adminSectionPlaceholder=document.querySelector("#admin-section-placeholder");
+const adminBack=document.querySelector("#admin-back");
+const adminPlaceholderTitle=document.querySelector("#admin-placeholder-title");
+const adminPlaceholderCopy=document.querySelector("#admin-placeholder-copy");
+const adminSectionDescriptions={
+  overview:["Обзор","Здесь позже появится сводка платформы BookSphere."],
+  library:["Библиотека","Здесь позже появятся инструменты управления каталогом и произведениями."],
+  activity:["Активность","Здесь позже появится журнал последних событий."],
+  analytics:["Аналитика","Здесь позже появится статистика и динамика платформы."],
+  system:["Система","Здесь позже появятся сведения о сервисах и состоянии сайта."],
+  security:["Безопасность","Здесь позже появятся инструменты контроля доступа и журнал защиты."],
+  settings:["Настройки","Здесь позже появятся параметры платформы."],
+  "create-edit":["Создание и редактирование","Здесь позже появятся инструменты создания и редактирования материалов BookSphere."]
+};
+document.querySelectorAll("[data-admin-section]").forEach(button=>button.addEventListener("click",()=>{
+  const section=adminSectionDescriptions[button.dataset.adminSection];
+  if(!section)return;
+  adminSectionPicker.hidden=true;
+  adminSectionPlaceholder.hidden=false;
+  adminBack.hidden=false;
+  adminPlaceholderTitle.textContent=section[0];
+  adminPlaceholderCopy.textContent=section[1];
+}));
+adminBack?.addEventListener("click",()=>{
+  adminSectionPlaceholder.hidden=true;
+  adminBack.hidden=true;
+  adminSectionPicker.hidden=false;
+});
+
+
 
 
 const randomSpinToggle = document.querySelector("#random-spin-toggle");
