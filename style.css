@@ -405,13 +405,13 @@ body.light-theme .admin-section-placeholder h3 { color:#72552f; }
 }
 
 
-/* Синеватая заставка закрывает только 3D-сферу до явного старта. */
+/* Непрозрачная синяя заставка блокирует взаимодействие со сферой до старта. */
 .sphere-veil {
   position: absolute;
   z-index: 1;
   inset: 0;
-  pointer-events: none;
-  background: linear-gradient(135deg, rgba(22, 55, 112, .78), rgba(30, 74, 139, .68) 52%, rgba(13, 37, 82, .8));
+  pointer-events: auto;
+  background: linear-gradient(135deg, #16376f, #1e4a8b 52%, #0d2552);
   opacity: 1;
   transition: opacity .65s ease;
 }
