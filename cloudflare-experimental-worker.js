@@ -431,6 +431,26 @@ export default {
       }
     }
 
+    if (path === "/greeting" && method === "GET") {
+      const upstreamUrl = new URL(request.url);
+      upstreamUrl.hostname = "booksphere-api.booksphere.workers.dev";
+      upstreamUrl.protocol = "https:";
+      const proxyHeaders = new Headers();
+      const cookie = request.headers.get("Cookie");
+      if (cookie) proxyHeaders.set("Cookie", cookie);
+      proxyHeaders.set("Accept", request.headers.get("Accept") || "application/json");
+      try {
+        const upstream = await fetch(new Request(upstreamUrl.toString(), { method: "GET", headers: proxyHeaders, redirect: "manual" }));
+        const responseHeaders = new Headers(upstream.headers);
+        responseHeaders.set("Cache-Control", "private, no-store");
+        responseHeaders.set("X-Content-Type-Options", "nosniff");
+        return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers: responseHeaders });
+      } catch (error) {
+        console.error("Greeting admin proxy failed", error);
+        return json({ error: "Admin service is temporarily unavailable." }, 502);
+      }
+    }
+
     const session = await getSession(request, env);
     if (!session) {
       if (method === "GET" && !path.startsWith("/api/")) {
