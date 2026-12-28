@@ -3,6 +3,7 @@ import { CSS3DObject, CSS3DRenderer } from "/vendor/CSS3DRenderer.js";
 
 const mount = document.querySelector("#scene");
 const intro = document.querySelector("#intro");
+const sphereVeil = document.querySelector("#sphere-veil");
 const startButton = document.querySelector("#start-button");
 const toast = document.querySelector("#toast");
 const countNode = document.querySelector("#book-count strong");
@@ -1539,6 +1540,7 @@ renderer.domElement.addEventListener("pointerup", onPointerUp);
 renderer.domElement.addEventListener("pointercancel", () => { dragging = false; });
 
 startButton.addEventListener("click", () => {
+  sphereVeil?.classList.add("hidden");
   intro.classList.add("hidden");
   help.style.opacity = "1";
   setTimeout(() => { intro.hidden = true; }, 650);
