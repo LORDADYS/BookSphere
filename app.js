@@ -74,6 +74,21 @@ menuToggle.addEventListener("click", () => {
   menuToggle.setAttribute("aria-expanded", String(isOpening));
   syncMenuInteractionState();
 });
+
+// Close the settings menu when the user clicks outside it or presses Escape.
+document.addEventListener("pointerdown", event => {
+  if (settingsMenu.hidden) return;
+  if (settingsMenu.contains(event.target) || menuToggle.contains(event.target)) return;
+  settingsMenu.hidden = true;
+  menuToggle.setAttribute("aria-expanded", "false");
+  syncMenuInteractionState();
+});
+document.addEventListener("keydown", event => {
+  if (event.key !== "Escape" || settingsMenu.hidden) return;
+  settingsMenu.hidden = true;
+  menuToggle.setAttribute("aria-expanded", "false");
+  syncMenuInteractionState();
+});
 const adminOpenButton = document.querySelector("#admin-panel-open");
 // The admin UI is shown only for the single owner account (user ID 1).
 fetch("/api/auth/session", {credentials: "same-origin", cache: "no-store"})
