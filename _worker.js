@@ -320,9 +320,7 @@ async function handleGreeting(request,env){
    return new Response(upstream.body,{status:upstream.status,statusText:upstream.statusText,headers:responseHeaders});
   }catch(error){return json({error:"Не удалось связаться с сервисом администрирования."},502);}
  }
- const headers=new Headers({Accept:"application/json"});const cookie=request.headers.get("Cookie");if(cookie)headers.set("Cookie",cookie);const r=await fetch(new Request("https://booksphere-api.booksphere-vitya.workers.dev"+u.pathname+u.search,{method:"GET",headers,redirect:"manual"}));
- const h=new Headers(r.headers);h.set("Cache-Control","no-store");
- return new Response(r.body,{status:r.status,headers:h});
+ const headers=new Headers({Accept:"application/json"});const cookie=request.headers.get("Cookie");if(cookie)headers.set("Cookie",cookie);try{const r=await fetch(new Request("https://booksphere-api.booksphere-vitya.workers.dev"+u.pathname+u.search,{method:"GET",headers,redirect:"manual"}));const h=new Headers(r.headers);h.set("Cache-Control","no-store");h.set("X-Content-Type-Options","nosniff");return new Response(r.body,{status:r.status,headers:h});}catch(error){return json({error:"Greeting API request failed",detail:String(error?.message||error)},502);}
 }
 export default {async fetch(request,env){
  const u=new URL(request.url),p=u.pathname,m=request.method;
