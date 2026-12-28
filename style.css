@@ -393,3 +393,21 @@ body.light-theme .admin-table td { color:#263047; }
  .admin-table { min-width:720px; }
  .admin-table th,.admin-table td { padding:8px; }
 }
+
+
+/* Experimental admin dashboard presentation, ported without its data logic. */
+.admin-back { align-self:flex-start; margin:12px 22px 0; padding:8px 11px; border:1px solid rgba(197,167,122,.35); border-radius:5px; background:rgba(197,167,122,.08); color:#e8d8bd; font:inherit; font-size:11px; cursor:pointer; }
+.admin-section-picker { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:18px 22px 22px; overflow:auto; }
+.admin-section-card { display:flex; flex-direction:column; align-items:flex-start; gap:7px; min-height:105px; padding:15px; border:1px solid rgba(197,167,122,.25); border-radius:8px; background:linear-gradient(145deg,rgba(197,167,122,.11),rgba(255,255,255,.025)); color:#f1f3f8; text-align:left; font:inherit; cursor:pointer; transition:border-color .18s,background .18s,transform .18s; }
+.admin-section-card:hover,.admin-section-card:focus-visible { border-color:rgba(217,189,145,.8); background:rgba(197,167,122,.18); transform:translateY(-1px); outline:none; }
+.admin-section-card strong { font-size:13px; font-weight:650; }
+.admin-section-card small { color:#9da7bb; font-size:10px; line-height:1.4; }
+.admin-section-icon { color:#d9bd91; font-size:20px; line-height:1; }
+.admin-section-placeholder { margin:18px 22px; padding:25px; border:1px solid rgba(157,167,187,.18); border-radius:8px; background:rgba(255,255,255,.025); }
+.admin-section-placeholder h3 { margin:0 0 10px; color:#e8d8bd; font:600 20px Georgia,serif; }
+.admin-section-placeholder p { margin:0; color:#aeb8c9; font-size:12px; line-height:1.6; }
+.admin-section-content[hidden],.admin-section-placeholder[hidden],.admin-section-picker[hidden],.admin-back[hidden] { display:none!important; }
+@media(max-width:650px) { .admin-section-picker { gap:8px; padding:14px 13px 18px; } .admin-section-card { min-height:100px; padding:12px; } .admin-back { margin-left:13px; } .admin-section-placeholder { margin:14px 13px; padding:19px; } }
+body.light-theme .admin-section-card { color:#263047; background:linear-gradient(145deg,rgba(197,167,122,.16),rgba(80,95,120,.025)); }
+body.light-theme .admin-section-card small,body.light-theme .admin-section-placeholder p { color:#66728a; }
+body.light-theme .admin-section-placeholder h3 { color:#72552f; }
