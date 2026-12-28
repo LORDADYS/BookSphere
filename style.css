@@ -29,7 +29,7 @@ body { background: radial-gradient(ellipse at 50% 52%, #172039 0%, #0b1020 42%, 
 }
 .intro.hidden { opacity: 0; transform: translateY(-48%); }
 .eyebrow { color: #c5a77a; font-size: 10px; letter-spacing: .23em; font-weight: 650; margin: 0 0 22px; }
-h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: clamp(38px, 5.1vw, 72px); line-height: .99; letter-spacing: -.045em; margin: 0; text-wrap: balance; }
+h1 { position: relative; top: -6px; font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: clamp(38px, 5.1vw, 72px); line-height: .99; letter-spacing: -.045em; margin: 0; text-wrap: balance; }
 h1 span { color: inherit; font-style: normal; }
 .hint { color: #a8b0c1; font-size: 13px; line-height: 1.65; max-width: 300px; margin: 22px 0 25px; }
 #start-button {
