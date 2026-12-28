@@ -299,8 +299,14 @@ const camera = new THREE.PerspectiveCamera(66, innerWidth / innerHeight, 0.1, 18
 camera.position.set(0, 0, 0);
 camera.lookAt(0, 0, -1);
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+// Keep the 3D scene lightweight on high-DPI and mobile screens.
+const isSmallScreen = matchMedia("(max-width: 700px)").matches;
+const renderer = new THREE.WebGLRenderer({
+  antialias: false,
+  alpha: true,
+  powerPreference: "high-performance"
+});
+renderer.setPixelRatio(Math.min(devicePixelRatio, isSmallScreen ? 1 : 1.25));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 mount.appendChild(renderer.domElement);
@@ -566,6 +572,8 @@ function getRingSpeed(sphereIndex, bandIndex) {
   return direction * (Math.abs(pattern[(bandIndex + sphereIndex * 3) % pattern.length]) + sphereOffset) * polarBoost;
 }
 
+// Fewer meshes reduce startup work and draw calls while keeping all four orbits.
+const cardDensity = isSmallScreen ? 0.58 : 0.78;
 sphereConfigs.forEach((config, sphereIndex) => {
   const group = new THREE.Group();
   group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), config.axis);
@@ -577,7 +585,7 @@ sphereConfigs.forEach((config, sphereIndex) => {
       sphere,
       sphereRadius: config.radius,
       latitude,
-      count: countsBySphereAndBand[sphereIndex][bandIndex],
+      count: Math.max(3, Math.round(countsBySphereAndBand[sphereIndex][bandIndex] * cardDensity)),
       speed: getRingSpeed(sphereIndex, bandIndex),
       phase: Math.random() * Math.PI * 2
     });
@@ -1543,19 +1551,14 @@ startButton.addEventListener("click", () => {
   help.style.opacity = "1";
   setTimeout(() => { intro.hidden = true; }, 650);
 });
-let introDismissed = false;
-renderer.domElement.addEventListener("pointerdown", () => {
-  if (!introDismissed) {
-    introDismissed = true;
-    intro.classList.add("hidden");
-    setTimeout(() => { intro.hidden = true; }, 650);
-  }
-}, { once: true });
-
-const clock = new THREE.Clock();
-function animate() {
+// The welcome screen is dismissed only by its explicit button, never by a scene tap.
+const frameInterval = isSmallScreen ? 1000 / 30 : 1000 / 50;
+let lastFrameAt = 0;
+function animate(now = 0) {
   requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.05);
+  if (now - lastFrameAt < frameInterval) return;
+  const dt = lastFrameAt ? Math.min((now - lastFrameAt) / 1000, 0.05) : 0;
+  lastFrameAt = now;
   for (const ring of rings) ring.group.rotation.y += ring.speed * dt * orbitSpeedMultiplier;
   stars.rotation.y += dt * 0.002;
   renderer.render(scene, camera);
