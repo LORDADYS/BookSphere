@@ -327,23 +327,6 @@ scene.add(glow);
 const world = new THREE.Group();
 scene.add(world);
 
-const starGeometry = new THREE.BufferGeometry();
-const starPositions = [];
-for (let i = 0; i < 450; i++) {
-  const v = new THREE.Vector3(
-    (Math.random() - 0.5) * 110,
-    (Math.random() - 0.5) * 85,
-    (Math.random() - 0.5) * 110
-  );
-  if (v.length() < 23) v.setLength(23 + Math.random() * 35);
-  starPositions.push(v.x, v.y, v.z);
-}
-starGeometry.setAttribute("position", new THREE.Float32BufferAttribute(starPositions, 3));
-const stars = new THREE.Points(starGeometry, new THREE.PointsMaterial({
-  color: 0x9eacc8, size: 0.075, transparent: true, opacity: 0.62, sizeAttenuation: true
-}));
-scene.add(stars);
-
 const rings = [];
 const clickable = [];
 let orbitSpeedMultiplier = 1;
@@ -1550,7 +1533,6 @@ function animate(now = 0) {
   const dt = lastFrameAt ? Math.min((now - lastFrameAt) / 1000, 0.05) : 0;
   lastFrameAt = now;
   for (const ring of rings) ring.group.rotation.y += ring.speed * dt * orbitSpeedMultiplier;
-  stars.rotation.y += dt * 0.002;
   renderer.render(scene, camera);
   cssRenderer.render(scene, camera);
 }
