@@ -176,13 +176,29 @@ const adminSectionDescriptions={
   "create-edit":["Создание и редактирование","Здесь позже появятся инструменты создания и редактирования материалов BookSphere."]
 };
 document.querySelectorAll("[data-admin-section]").forEach(button=>button.addEventListener("click",()=>{
-  const section=adminSectionDescriptions[button.dataset.adminSection];
-  if(!section)return;
+  const section=button.dataset.adminSection;
+  if(section==="users"||section==="gifts"){
+    adminTab=section;
+    adminPage=1;
+    adminSearch.value="";
+    adminSectionPicker.hidden=true;
+    adminSectionPlaceholder.hidden=true;
+    adminSectionContent.hidden=false;
+    adminBack.hidden=false;
+    document.querySelectorAll("[data-admin-tab]").forEach(tab=>tab.classList.toggle("active",tab.dataset.adminTab===section));
+    document.querySelector("#admin-title").textContent=section==="gifts"?"Подарки и промокоды":"Пользователи";
+    loadAdminData();
+    return;
+  }
+  const copy=adminSectionDescriptions[section];
+  if(!copy)return;
   adminSectionPicker.hidden=true;
+  adminSectionContent.hidden=true;
   adminSectionPlaceholder.hidden=false;
   adminBack.hidden=false;
-  adminPlaceholderTitle.textContent=section[0];
-  adminPlaceholderCopy.textContent=section[1];
+  adminPlaceholderTitle.textContent=copy[0];
+  adminPlaceholderCopy.textContent=copy[1];
+  document.querySelector("#admin-title").textContent=copy[0];
 }));
 adminBack?.addEventListener("click",()=>{
   if(adminSectionPlaceholder) adminSectionPlaceholder.hidden=true;
