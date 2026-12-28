@@ -70,6 +70,120 @@ menuToggle.addEventListener("click", () => {
   settingsMenu.hidden = !isOpening;
   menuToggle.setAttribute("aria-expanded", String(isOpening));
 });
+const adminOpenButton = document.querySelector("#admin-panel-open");
+const adminOverlay = document.querySelector("#admin-overlay");
+const adminCloseButton = document.querySelector("#admin-close");
+const adminSearch = document.querySelector("#admin-search");
+const adminInfo = document.querySelector("#admin-info");
+const adminHead = document.querySelector("#admin-table-head");
+const adminBody = document.querySelector("#admin-table-body");
+const adminPrev = document.querySelector("#admin-prev");
+const adminNext = document.querySelector("#admin-next");
+const adminNote = document.querySelector("#admin-note");
+let adminTab = "users";
+let adminPage = 1;
+let adminTotal = 0;
+let adminItems = [];
+let adminSearchTimer = 0;
+
+function closeAdminPanel() {
+  adminOverlay.hidden = true;
+  adminOpenButton?.focus();
+}
+function renderAdminTable() {
+  const isGifts = adminTab === "gifts";
+  const columns = isGifts
+    ? [["recipient","Получатель"],["profile_slug","Профиль"],["code","Код"],["status","Статус"],["redeemed_by","Кто получил"],["redeemed_at","Дата"],["greeting","Поздравление"]]
+    : [["id","ID"],["login","Логин"],["author_today_nickname","Author.Today"],["author_today_user_id","ID профиля"],["role","Роль"],["status","Статус"],["created_at","Создан"]];
+  adminHead.replaceChildren();
+  const headerRow = document.createElement("tr");
+  for (const [, label] of columns) {
+    const th = document.createElement("th");
+    th.textContent = label;
+    headerRow.appendChild(th);
+  }
+  adminHead.appendChild(headerRow);
+  adminBody.replaceChildren();
+  for (const item of adminItems) {
+    const tr = document.createElement("tr");
+    for (const [key] of columns) {
+      const td = document.createElement("td");
+      const value = item[key];
+      td.textContent = value == null || value === "" ? "—"
+        : key === "status" && value === "redeemed" ? "Получен"
+        : key === "status" && value === "issued" ? "Выдан"
+        : String(value);
+      tr.appendChild(td);
+    }
+    adminBody.appendChild(tr);
+  }
+  if (!adminItems.length) {
+    const tr = document.createElement("tr");
+    const td = document.createElement("td");
+    td.colSpan = columns.length;
+    td.className = "admin-empty";
+    td.textContent = "Ничего не найдено.";
+    tr.appendChild(td);
+    adminBody.appendChild(tr);
+  }
+}
+async function loadAdminData() {
+  adminInfo.textContent = "Загружаем данные…";
+  adminPrev.disabled = true;
+  adminNext.disabled = true;
+  try {
+    const params = new URLSearchParams({admin: adminTab, page: String(adminPage), q: adminSearch.value.trim()});
+    const response = await fetch("/greeting?" + params.toString(), {credentials: "same-origin", cache: "no-store"});
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Не удалось загрузить данные.");
+    adminItems = Array.isArray(data.items) ? data.items : [];
+    adminTotal = Number(data.total || 0);
+    renderAdminTable();
+    const pages = adminTab === "users" ? Math.max(1, Math.ceil(adminTotal / Number(data.limit || 50))) : 1;
+    adminInfo.textContent = adminTab === "gifts"
+      ? "Подарков: " + adminTotal + (Number.isFinite(data.redeemed) ? " · Получено: " + data.redeemed : "")
+      : "Пользователей: " + adminTotal + " · Страница " + adminPage + " из " + pages;
+    adminPrev.disabled = adminPage <= 1;
+    adminNext.disabled = adminPage >= pages;
+    adminNote.textContent = adminTab === "gifts"
+      ? "Сохранённые коды не отображаются: сервис хранит только их хеши."
+      : "Пароли и секретные данные аккаунтов не показываются.";
+  } catch (error) {
+    adminItems = [];
+    renderAdminTable();
+    adminInfo.textContent = error.message || "Ошибка загрузки.";
+    adminNote.textContent = "Проверьте, что вы вошли под учётной записью администратора.";
+  }
+}
+adminOpenButton?.addEventListener("click", () => {
+  settingsMenu.hidden = true;
+  menuToggle.setAttribute("aria-expanded", "false");
+  adminOverlay.hidden = false;
+  adminTab = "users";
+  adminPage = 1;
+  adminSearch.value = "";
+  document.querySelectorAll("[data-admin-tab]").forEach(button => button.classList.toggle("active", button.dataset.adminTab === adminTab));
+  loadAdminData();
+  adminCloseButton.focus();
+});
+adminCloseButton?.addEventListener("click", closeAdminPanel);
+adminOverlay?.addEventListener("click", event => { if (event.target === adminOverlay) closeAdminPanel(); });
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && adminOverlay && !adminOverlay.hidden) closeAdminPanel();
+});
+document.querySelectorAll("[data-admin-tab]").forEach(button => button.addEventListener("click", () => {
+  adminTab = button.dataset.adminTab;
+  adminPage = 1;
+  document.querySelectorAll("[data-admin-tab]").forEach(tab => tab.classList.toggle("active", tab === button));
+  loadAdminData();
+}));
+adminSearch?.addEventListener("input", () => {
+  clearTimeout(adminSearchTimer);
+  adminSearchTimer = setTimeout(() => { adminPage = 1; loadAdminData(); }, 250);
+});
+adminPrev?.addEventListener("click", () => { if (adminPage > 1) { adminPage--; loadAdminData(); } });
+adminNext?.addEventListener("click", () => { adminPage++; loadAdminData(); });
+
 
 themeToggle.addEventListener("change", () => {
   document.body.classList.toggle("light-theme", themeToggle.checked);
@@ -1046,6 +1160,7 @@ function chooseSelectedBook() {
   primaryButton.disabled = true;
   selectedWork = null;
   let flightArrived = false;
+  let backTextureReady = false;
   let workLoadError = false;
   const book = selectedBook;
   const ring = selectedRing;
@@ -1098,10 +1213,10 @@ function chooseSelectedBook() {
     else {
       book.position.copy(targetPosition);
       flightArrived = true;
-      setActionStage("arrived", selectedWork
+      setActionStage("arrived", selectedWork && backTextureReady
         ? "Произведение готово — переверните карточку"
-        : "Карточка перед вами — загружаем данные произведения");
-      primaryButton.disabled = !selectedWork;
+        : "Карточка перед вами — подготавливаем обратную сторону");
+      primaryButton.disabled = !selectedWork || !backTextureReady;
       interactionBusy = false;
     }
   }
@@ -1116,9 +1231,11 @@ function chooseSelectedBook() {
     book.userData.preloadedBackMaterial?.dispose();
     book.userData.preloadedBackTexture = backTexture;
     book.userData.preloadedBackMaterial = new THREE.MeshBasicMaterial({ map: backTexture });
+    backTextureReady = true;
     if (flightArrived) {
       actionStatus.textContent = "Произведение готово — переверните карточку";
       primaryButton.disabled = false;
+      interactionBusy = false;
     }
   }).catch(error => {
     console.error("BookSphere randomizer error:", error);
@@ -1129,10 +1246,8 @@ function chooseSelectedBook() {
     };
     workLoadError = true;
     actionStatus.textContent = error.message || "Не удалось загрузить данные книги.";
-    if (flightArrived) {
-      primaryButton.disabled = true;
-      interactionBusy = false;
-    }
+    primaryButton.disabled = true;
+    if (flightArrived) interactionBusy = false;
   });
   selectedBook = book;
   selectedRing = null;
@@ -1149,8 +1264,9 @@ function flipSelectedBook() {
   const backMaterial = book.userData.preloadedBackMaterial;
   if (!backTexture || !backMaterial) {
     interactionBusy = false;
-    primaryButton.disabled = false;
-    showToast("Текстура обратной стороны ещё загружается. Попробуйте через секунду.");
+    primaryButton.disabled = true;
+    actionStatus.textContent = "Обратная сторона ещё подготавливается. Подождите немного.";
+    showToast("Карточка ещё подготавливается. Кнопка станет доступна автоматически.");
     return;
   }
   const reverseSide = new THREE.Mesh(sharedBookGeometry, backMaterial);
