@@ -609,7 +609,7 @@ function setActionStage(stage, message) {
   primaryButton.textContent = stage === "arrived" ? "Перевернуть" : "Выбрать";
   primaryButton.disabled = stage === "flying" || (stage === "arrived" && !selectedWork);
   openButton.hidden = stage !== "revealed";
-  closeButton.hidden = stage !== "revealed";
+  closeButton.hidden = stage !== "arrived" && stage !== "revealed";
   randomCardButton.hidden = true;
 }
 
