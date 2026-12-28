@@ -1729,7 +1729,7 @@ giftCodeForm.addEventListener("submit",async e=>{
   giftCodeSubmit.textContent="Проверяем код…";
   giftCodeError.textContent="";
   try{
-    const response=await fetch("https://booksphere-api.booksphere-vitya.workers.dev/greeting?code="+encodeURIComponent(normalizedCode),{headers:{Accept:"application/json"}});
+    const response=await fetch("/greeting?code="+encodeURIComponent(normalizedCode),{credentials:"same-origin",headers:{Accept:"application/json"},cache:"no-store"});
     const result=await response.json();
     if(pendingHolidayGift!==gift)return;
     if(!response.ok||!result?.name||!result?.greeting)throw new Error("Invalid code");
