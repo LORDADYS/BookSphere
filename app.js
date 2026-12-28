@@ -1543,14 +1543,7 @@ startButton.addEventListener("click", () => {
   help.style.opacity = "1";
   setTimeout(() => { intro.hidden = true; }, 650);
 });
-let introDismissed = false;
-renderer.domElement.addEventListener("pointerdown", () => {
-  if (!introDismissed) {
-    introDismissed = true;
-    intro.classList.add("hidden");
-    setTimeout(() => { intro.hidden = true; }, 650);
-  }
-}, { once: true });
+
 
 const clock = new THREE.Clock();
 function animate() {
