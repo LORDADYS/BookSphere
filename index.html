@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#080b14">
   <meta name="description" content="BookSphere — исследуй книги Author.Today в трёхмерном пространстве.">
   <title>BookSphere — книжная вселенная</title>
-  <link rel="stylesheet" href="./style.css?v=6.2.10">
+  <link rel="stylesheet" href="./style.css?v=6.2.11-production-polish">
   <script type="importmap">
     {
       "imports": {
@@ -18,6 +18,7 @@
 <body>
   <main id="app">
     <div id="scene" aria-label="Интерактивная трёхмерная сфера книг"></div>
+    <div class="sphere-veil" id="sphere-veil" aria-hidden="true"></div>
     <header class="topbar">
       <a class="brand" href="./" aria-label="BookSphere — главная">
         <span class="brand-mark">B</span>
@@ -62,8 +63,7 @@
     </section>
     <section class="intro" id="intro">
       <p class="eyebrow">ТВОЯ КНИЖНАЯ ВСЕЛЕННАЯ</p>
-      <h1>Найди свою<br><span>следующую историю.</span></h1>
-      <p class="hint">Потяни, чтобы осмотреться. Нажми на книгу, чтобы выбрать её.</p>
+      <h1>Найди свою<br><span>следующую историю</span></h1>
       <button id="start-button" type="button">Исследовать сферу <span aria-hidden="true">↗</span></button>
     </section>
     <div class="help" id="help">
@@ -113,6 +113,6 @@
         </section>
       </section>
     </div>
-  <script type="module" src="./app.js?v=6.2.9"></script>
+  <script type="module" src="./app.js?v=6.2.11-production-polish"></script>
 </body>
 </html>
