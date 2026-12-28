@@ -171,7 +171,7 @@ body.light-theme .settings-menu #admin-test-link:hover strong { color: #987342; 
 /* Feedback link in the settings menu */
 .settings-menu .feedback-link { color: inherit; text-decoration: none; }
 .settings-menu .feedback-link:hover strong { color: #d9bd91; }
-.feedback-arrow { color: #d9bd91; font-size: 16px; flex: 0 0 auto; }
+.feedback-arrow { color: inherit; font-size: 16px; flex: 0 0 auto; }
 body.light-theme .settings-menu .feedback-link:hover strong { color: #987342; }
 
 
