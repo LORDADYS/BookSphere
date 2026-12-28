@@ -423,6 +423,19 @@ async function handleAdminData(request, env) {
 }
 
 async function serveAsset(request, env) {
+  if (!env.ASSETS || typeof env.ASSETS.fetch !== "function") {
+    console.error("Pages ASSETS binding is unavailable");
+    return new Response("Static assets are temporarily unavailable.", {
+      status: 503,
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
+    });
+  }
+  const url = new URL(request.url);
+  // Pages asset serving is more reliable when the root document is addressed explicitly.
+  if (request.method === "GET" && url.pathname === "/") {
+    url.pathname = "/index.html";
+    return env.ASSETS.fetch(new Request(url, request));
+  }
   return env.ASSETS.fetch(request);
 }
 
