@@ -10,7 +10,7 @@ const countNode = document.querySelector("#book-count strong");
 const help = document.querySelector("#help");
 
 const menuToggle = document.querySelector("#menu-toggle");
-// Меню доступно и поверх синей заставки.
+// Меню управляется независимым скриптом в index.html.
 menuToggle.disabled = false;
 const settingsMenu = document.querySelector("#settings-menu");
 const themeToggle = document.querySelector("#theme-toggle");
@@ -71,28 +71,7 @@ randomSpinToggle.addEventListener("change", () => {
   showToast("Быстрая раскрутка отключена");
 });
 
-menuToggle.addEventListener("click", () => {
-  if (menuToggle.disabled) return;
-  const isOpening = settingsMenu.hidden;
-  settingsMenu.hidden = !isOpening;
-  menuToggle.setAttribute("aria-expanded", String(isOpening));
-  syncMenuInteractionState();
-});
-
-// Close the settings menu when the user clicks outside it or presses Escape.
-document.addEventListener("pointerdown", event => {
-  if (settingsMenu.hidden) return;
-  if (settingsMenu.contains(event.target) || menuToggle.contains(event.target)) return;
-  settingsMenu.hidden = true;
-  menuToggle.setAttribute("aria-expanded", "false");
-  syncMenuInteractionState();
-});
-document.addEventListener("keydown", event => {
-  if (event.key !== "Escape" || settingsMenu.hidden) return;
-  settingsMenu.hidden = true;
-  menuToggle.setAttribute("aria-expanded", "false");
-  syncMenuInteractionState();
-});
+// Menu interactions are initialized in index.html, independently of the 3D module.
 const adminOpenButton = document.querySelector("#admin-panel-open");
 // The admin UI is shown only for the single owner account (user ID 1).
 fetch("/api/auth/session", {credentials: "same-origin", cache: "no-store"})
@@ -1542,13 +1521,7 @@ renderer.domElement.addEventListener("pointermove", onPointerMove);
 renderer.domElement.addEventListener("pointerup", onPointerUp);
 renderer.domElement.addEventListener("pointercancel", () => { dragging = false; });
 
-startButton.addEventListener("click", () => {
-  menuToggle.disabled = false;
-  sphereVeil?.classList.add("hidden");
-  intro.classList.add("hidden");
-  help.style.opacity = "1";
-  setTimeout(() => { intro.hidden = true; }, 650);
-});
+// The intro button is handled by the independent bootstrap script in index.html.
 
 
 const clock = new THREE.Clock();
