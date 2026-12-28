@@ -1260,22 +1260,20 @@ function chooseSelectedBook() {
     workLoadError = true;
     try {
       // Keep the card usable even if Author.Today or canvas texture creation fails.
-      const fallbackTexture = new THREE.DataTexture(
-        new Uint8Array([
-          25, 37, 55, 255, 36, 52, 73, 255,
-          36, 52, 73, 255, 25, 37, 55, 255
-        ]),
-        2,
-        2,
-        THREE.RGBAFormat,
-        THREE.UnsignedByteType
-      );
-      fallbackTexture.colorSpace = THREE.SRGBColorSpace;
-      fallbackTexture.needsUpdate = true;
+      // Use the same designed BookSphere reverse-side artwork as the normal
+      // path; never expose the 2×2 diagnostic DataTexture as a visible card.
+      const fallbackTexture = makeBackTexture({
+        title: "Произведение временно недоступно",
+        authors: ["Попробуйте выбрать другую карточку"],
+        audioBook: false
+      });
       book.userData.preloadedBackTexture?.dispose();
       book.userData.preloadedBackMaterial?.dispose();
       book.userData.preloadedBackTexture = fallbackTexture;
-      book.userData.preloadedBackMaterial = new THREE.MeshBasicMaterial({ map: fallbackTexture });
+      book.userData.preloadedBackMaterial = new THREE.MeshBasicMaterial({
+        map: fallbackTexture,
+        side: THREE.FrontSide
+      });
       backTextureReady = true;
       actionStatus.textContent = "Данные произведения недоступны, но карточку можно перевернуть.";
       if (flightArrived) {
