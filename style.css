@@ -395,3 +395,11 @@ body.light-theme .admin-table td { color:#263047; }
 body.light-theme .admin-section-card { color:#263047; background:linear-gradient(145deg,rgba(197,167,122,.16),rgba(80,95,120,.025)); }
 body.light-theme .admin-section-card small,body.light-theme .admin-section-placeholder p { color:#66728a; }
 body.light-theme .admin-section-placeholder h3 { color:#72552f; }
+
+
+/* Пока открыто любое меню, карточки и их действия полностью недоступны. */
+#app.menu-interaction-paused .book-actions,
+#app.menu-interaction-paused .random-card-button {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
