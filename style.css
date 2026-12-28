@@ -422,4 +422,8 @@ body.light-theme .admin-section-placeholder h3 { color:#72552f; }
   pointer-events: none !important;
 }
 .sphere-veil.hidden { opacity: 0; pointer-events: none; }
+/* Во время синей заставки подсказки остаются скрыты за ней, но не удаляются. */
+#app:has(#sphere-veil:not(.hidden)) .intro .hint { visibility: hidden; }
+#app:has(#sphere-veil:not(.hidden)) .help { z-index: 0; }
+
 @media (prefers-reduced-motion: reduce) { .sphere-veil { transition-duration: .01ms; } }
