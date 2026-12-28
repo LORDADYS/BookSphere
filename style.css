@@ -345,3 +345,8 @@ body.light-theme .gift-code-copy{color:#536078}
 body.light-theme .gift-code-input{background:#fff;color:#263047;border-color:rgba(112,126,151,.5)}
 body.light-theme .gift-code-input::placeholder{color:#8792a4}
 @media(max-width:480px){.gift-code-dialog{padding:30px 20px 22px}.gift-code-dialog h2{font-size:24px}}
+
+.account-toggle { pointer-events:auto; display:inline-flex; align-items:center; justify-content:center; min-height:34px; padding:0 12px; border:1px solid rgba(210,184,142,.55); border-radius:3px; color:#e8d7bd; text-decoration:none; font-size:11px; letter-spacing:.04em; background:rgba(197,167,122,.08); }
+.account-toggle:hover { background:rgba(197,167,122,.2); }
+.topbar-actions { display:flex; align-items:center; gap:14px; pointer-events:auto; }
+@media(max-width:520px){.topbar-actions{gap:8px}.account-toggle{padding:0 9px;font-size:10px}}
