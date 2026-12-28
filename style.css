@@ -405,12 +405,12 @@ body.light-theme .admin-section-placeholder h3 { color:#72552f; }
 }
 
 
-/* Синяя заставка остаётся визуальной: нажатия проходят к карточкам сферы. */
+/* Синяя заставка блокирует выбор карточек, пока она видна. */
 .sphere-veil {
   position: absolute;
   z-index: 1;
   inset: 0;
-  pointer-events: none;
+  pointer-events: auto;
   background: linear-gradient(135deg, rgb(22, 55, 112), rgb(30, 74, 139) 52%, rgb(13, 37, 82));
   opacity: 1;
   transition: opacity .65s ease;
