@@ -421,5 +421,5 @@ body.light-theme .admin-section-placeholder h3 { color:#72552f; }
   visibility: hidden !important;
   pointer-events: none !important;
 }
-.sphere-veil.hidden { opacity: 0; }
+.sphere-veil.hidden { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .sphere-veil { transition-duration: .01ms; } }
