@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#080b14">
   <meta name="description" content="BookSphere — исследуй книги Author.Today в трёхмерном пространстве.">
   <title>BookSphere — книжная вселенная</title>
-  <link rel="stylesheet" href="./style.css?v=6.2.1.9">
+  <link rel="stylesheet" href="./style.css?v=6.2.1.10">
   <script type="importmap">
     {
       "imports": {
@@ -46,7 +46,8 @@
         <span><strong>Быстрая раскрутка карт</strong><small>Ускорять орбиты перед случайным выбором</small></span>
         <input id="random-spin-toggle" type="checkbox" role="switch">
       </label>
-      <button class="setting-row admin-panel-trigger" id="admin-panel-open" type="button">
+      <a class="setting-row feedback-link" href="https://booksphere-main.pages.dev/"><span><strong>Основная версия сайта</strong><small>Перейти на основной сайт</small></span><span class="feedback-arrow" aria-hidden="true">↗</span></a>
+      <button class="setting-row admin-panel-trigger" id="admin-panel-open" type="button" hidden>
         <span><strong>Админ-панель</strong><small>Управление пользователями и подарками</small></span>
         <span class="feedback-arrow" aria-hidden="true">↗</span>
       </button>
@@ -67,7 +68,7 @@
       <span>Перетаскивай для обзора</span>
     </div>
     <div class="book-count" id="book-count">КНИГИ В ПРОСТРАНСТВЕ <strong>—</strong></div>
-    <div class="toast" id="toast" role="status" aria-live="polite"></div><footer>BOOKSPHERE <span>·</span> ВЕРСИЯ САЙТА: 6.2.1.8 <span>·</span> ПРОСТРАНСТВО ИСТОРИЙ</footer>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div><footer>BOOKSPHERE <span>·</span> ВЕРСИЯ САЙТА: 6.2.1.10 <span>·</span> ПРОСТРАНСТВО ИСТОРИЙ</footer>
   </main>
     <div class="admin-overlay" id="admin-overlay" hidden>
       <section class="admin-dialog" role="dialog" aria-modal="true" aria-labelledby="admin-title">
@@ -90,6 +91,6 @@
         </footer>
       </section>
     </div>
-  <script type="module" src="./app.js?v=6.2.1.9"></script>
+  <script type="module" src="./app.js?v=6.2.1.10"></script>
 </body>
 </html>
