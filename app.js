@@ -71,6 +71,11 @@ menuToggle.addEventListener("click", () => {
   menuToggle.setAttribute("aria-expanded", String(isOpening));
 });
 const adminOpenButton = document.querySelector("#admin-panel-open");
+// The admin UI is shown only for the single owner account (user ID 1).
+fetch("/api/auth/session", {credentials: "same-origin", cache: "no-store"})
+  .then(response => response.ok ? response.json() : null)
+  .then(data => { if (adminOpenButton) adminOpenButton.hidden = Number(data?.user?.id) !== 1; })
+  .catch(() => { if (adminOpenButton) adminOpenButton.hidden = true; });
 const adminOverlay = document.querySelector("#admin-overlay");
 const adminCloseButton = document.querySelector("#admin-close");
 const adminSearch = document.querySelector("#admin-search");
