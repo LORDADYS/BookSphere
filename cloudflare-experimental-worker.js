@@ -397,17 +397,6 @@ async function handleAdminData(request, env) {
   return json({ items: items.results || [], total: Number(totalRow?.total || 0), limit });
 }
 
-async function serveAsset(request, env) {") + "%";
-  if (tab === "gifts") {
-    const totalRow = await env.ACCOUNTS_DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='redeemed' THEN 1 ELSE 0 END) AS redeemed FROM gifts WHERE (? = '' OR recipient LIKE ? ESCAPE '\\\\' OR profile_slug LIKE ? ESCAPE '\\\\' OR status LIKE ? ESCAPE '\\\\')").bind(q, like, like, like).first();
-    const items = await env.ACCOUNTS_DB.prepare("SELECT recipient, profile_slug, NULL AS code, status, redeemed_by, redeemed_at, greeting FROM gifts WHERE (? = '' OR recipient LIKE ? ESCAPE '\\\\' OR profile_slug LIKE ? ESCAPE '\\\\' OR status LIKE ? ESCAPE '\\\\') ORDER BY id DESC LIMIT ? OFFSET ?").bind(q, like, like, like, limit, (page - 1) * limit).all();
-    return json({ items: items.results || [], total: Number(totalRow?.total || 0), redeemed: Number(totalRow?.redeemed || 0), limit });
-  }
-  const totalRow = await env.ACCOUNTS_DB.prepare("SELECT COUNT(*) AS total FROM users WHERE (? = '' OR login LIKE ? ESCAPE '\\\\' OR author_today_nickname LIKE ? ESCAPE '\\\\' OR author_today_user_id LIKE ? ESCAPE '\\\\')").bind(q, like, like, like).first();
-  const items = await env.ACCOUNTS_DB.prepare("SELECT id, login, author_today_nickname, author_today_user_id, role, status, created_at FROM users WHERE (? = '' OR login LIKE ? ESCAPE '\\\\' OR author_today_nickname LIKE ? ESCAPE '\\\\' OR author_today_user_id LIKE ? ESCAPE '\\\\') ORDER BY id DESC LIMIT ? OFFSET ?").bind(q, like, like, like, limit, (page - 1) * limit).all();
-  return json({ items: items.results || [], total: Number(totalRow?.total || 0), limit });
-}
-
 async function serveAsset(request, env) {
   return env.ASSETS.fetch(request);
 }
