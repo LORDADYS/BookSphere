@@ -629,8 +629,8 @@ function hideActionPanel() {
 
 function makeBackTexture(work) {
   const canvas = document.createElement("canvas");
-  // Use 4× on capable devices; fall back automatically when the GPU texture limit is lower.
-  const textureScale = Math.max(1, Math.min(4, Math.floor(renderer.capabilities.maxTextureSize / 540)));
+  // Cap reverse-card texture scaling at 1.5× to keep GPU memory use bounded.
+  const textureScale = Math.max(1, Math.min(1.5, renderer.capabilities.maxTextureSize / 540));
   canvas.width = 384 * textureScale;
   canvas.height = 540 * textureScale;
   const ctx = canvas.getContext("2d");
