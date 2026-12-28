@@ -10,6 +10,8 @@ const countNode = document.querySelector("#book-count strong");
 const help = document.querySelector("#help");
 
 const menuToggle = document.querySelector("#menu-toggle");
+// До запуска сферы меню недоступно.
+menuToggle.disabled = true;
 const settingsMenu = document.querySelector("#settings-menu");
 const themeToggle = document.querySelector("#theme-toggle");
 const audioBooksMode = document.querySelector("#audio-books-mode");
@@ -70,6 +72,7 @@ randomSpinToggle.addEventListener("change", () => {
 });
 
 menuToggle.addEventListener("click", () => {
+  if (menuToggle.disabled || !sphereVeil?.classList.contains("hidden")) return;
   const isOpening = settingsMenu.hidden;
   settingsMenu.hidden = !isOpening;
   menuToggle.setAttribute("aria-expanded", String(isOpening));
@@ -1540,6 +1543,7 @@ renderer.domElement.addEventListener("pointerup", onPointerUp);
 renderer.domElement.addEventListener("pointercancel", () => { dragging = false; });
 
 startButton.addEventListener("click", () => {
+  menuToggle.disabled = false;
   sphereVeil?.classList.add("hidden");
   intro.classList.add("hidden");
   help.style.opacity = "1";
