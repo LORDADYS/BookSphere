@@ -12,34 +12,61 @@ const help = document.querySelector("#help");
 const accountToggle = document.querySelector("#account-toggle");
 const menuToggle = document.querySelector("#menu-toggle");
 const adminOpenButton = document.querySelector("#admin-panel-open");
+function removeOwnerOnlyMenu() {
+  document.querySelector("#admin-test-link")?.remove();
+  if (adminOpenButton) adminOpenButton.hidden = true;
+  const overlay = document.querySelector("#admin-overlay");
+  if (overlay) overlay.hidden = true;
+}
+function isOwnerAccount(user) {
+  return !!user && Number(user.id) === 1
+    && user.role === "admin"
+    && String(user.login || "").trim().toLowerCase() === "vitya-pupkin";
+}
 async function refreshAccount(){
   try {
     const response = await fetch("/api/auth/session", { credentials: "same-origin", cache: "no-store" });
+    if (!response.ok) throw new Error("Session check failed");
     const data = await response.json();
     if (data.authenticated && data.user) {
       accountToggle.textContent = data.user.login;
       accountToggle.href = "#";
       accountToggle.setAttribute("aria-label", "Выйти из аккаунта " + data.user.login);
-      adminOpenButton.hidden = !(Number(data.user.id) === 1 && data.user.role === "admin");
-      if (Number(data.user.id) === 1 && data.user.role === "admin" && !document.querySelector("#admin-test-link")) {
+      const isOwner = isOwnerAccount(data.user);
+      adminOpenButton.hidden = !isOwner;
+      if (isOwner && !document.querySelector("#admin-test-link")) {
         const link = document.createElement("a");
         link.id = "admin-test-link"; link.className = "setting-row feedback-link";
         link.href = "/test"; link.innerHTML = "<span><strong>Тест версия</strong><small>Открыть экспериментальную версию</small></span><span aria-hidden='true'>↗</span>";
         settingsMenu.appendChild(link);
+      } else if (!isOwner) {
+        removeOwnerOnlyMenu();
       }
-      accountToggle.addEventListener("click", async event => {
+      accountToggle.onclick = async event => {
         event.preventDefault();
-        await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+        removeOwnerOnlyMenu();
+        const response = await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+        if (!response.ok) throw new Error("Logout failed");
         location.reload();
-      }, { once: true });
+      };
     } else {
-      adminOpenButton.hidden = true;
+      removeOwnerOnlyMenu();
       accountToggle.textContent = "Войти";
       accountToggle.href = "#account";
+      accountToggle.removeAttribute("aria-label");
+      accountToggle.onclick = null;
     }
-  } catch { adminOpenButton.hidden = true; accountToggle.textContent = "Войти"; accountToggle.href = "#account"; }
+  } catch {
+    removeOwnerOnlyMenu();
+    accountToggle.textContent = "Войти";
+    accountToggle.href = "#account";
+    accountToggle.removeAttribute("aria-label");
+    accountToggle.onclick = null;
+  }
 }
 refreshAccount();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshAccount(); });
+window.addEventListener("focus", refreshAccount);
 const accountModal = document.querySelector("#account-modal");
 const accountFrame = document.querySelector("#account-frame");
 const accountModalClose = document.querySelector("#account-modal-close");
