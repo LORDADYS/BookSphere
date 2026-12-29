@@ -102,6 +102,25 @@ let adminTotal = 0;
 let adminItems = [];
 let adminSearchTimer = 0;
 
+const adminDialog = adminOverlay.querySelector(".admin-dialog");
+function confirmAdminAction(title, message, confirmLabel = "Подтвердить") {
+  return new Promise(resolve => {
+    const layer = document.createElement("div");
+    layer.className = "admin-confirm-layer";
+    const card = document.createElement("section"); card.className = "admin-confirm-card"; card.setAttribute("role","dialog"); card.setAttribute("aria-modal","true");
+    const heading = document.createElement("h3"); heading.textContent = title;
+    const copy = document.createElement("p"); copy.textContent = message;
+    const actions = document.createElement("div"); actions.className = "admin-confirm-actions";
+    const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "Отмена";
+    const accept = document.createElement("button"); accept.type = "button"; accept.className = "admin-confirm-accept"; accept.textContent = confirmLabel;
+    actions.append(cancel, accept); card.append(heading, copy, actions); layer.appendChild(card);
+    let settled = false; const finish = value => { if (settled) return; settled = true; layer.remove(); resolve(value); };
+    cancel.addEventListener("click", () => finish(false)); accept.addEventListener("click", () => finish(true));
+    layer.addEventListener("click", event => { if (event.target === layer) finish(false); });
+    layer.addEventListener("keydown", event => { if (event.key === "Escape") { event.stopPropagation(); finish(false); } });
+    adminDialog.appendChild(layer); cancel.focus();
+  });
+}
 function clearAdminData() {
   adminItems = [];
   adminTotal = 0;
@@ -158,7 +177,7 @@ function closeAdminPanel() {
 }
 function renderAdminTable() {
   const isGifts = adminTab === "gifts";
-  const columns = isGifts ? [["recipient","Получатель"],["profile_slug","Профиль"],["code","Код"],["status","Статус"],["redeemed_by","Кто получил"],["redeemed_at","Дата"],["greeting","Поздравление"]] : [["id","ID"],["login","Логин"],["author_today_nickname","Author.Today"],["author_today_user_id","ID профиля"],["role","Роль"],["status","Статус"],["created_at","Создан"],["actions","Управление"]];
+  const columns = isGifts ? [["id","ID"],["recipient","Получатель"],["profile_slug","Профиль"],["code","Код"],["status","Статус"],["redeemed_by","Кто получил"],["redeemed_at","Дата получения"],["created_at","Создан"],["greeting","Поздравление"],["gift_actions","Действия"]] : [["id","ID"],["login","Логин"],["author_today_nickname","Author.Today"],["author_today_user_id","ID профиля"],["role","Роль"],["status","Статус"],["created_at","Создан"],["actions","Управление"]];
   adminHead.replaceChildren();
   const headerRow=document.createElement("tr");
   for(const [,label] of columns){const th=document.createElement("th");th.textContent=label;headerRow.appendChild(th);}
@@ -167,7 +186,7 @@ function renderAdminTable() {
     const tr=document.createElement("tr");
     for(const [key] of columns){
       const td=document.createElement("td"),value=item[key];
-      if(!isGifts&&key==="actions"){
+      if(isGifts&&key==="gift_actions"){ if(item.status==="redeemed"){ const reissue=document.createElement("button"); reissue.type="button"; reissue.textContent="Повторно выдать"; reissue.addEventListener("click",()=>reissueGift(item,reissue)); td.appendChild(reissue); } else { td.textContent="—"; } }else if(isGifts&&key==="code"){ td.textContent="Не хранится в открытом виде"; }else if(!isGifts&&key==="actions"){
         const details=document.createElement("button");details.type="button";details.textContent="Подробнее";details.addEventListener("click",()=>showAdminUserDetails(item.id));td.appendChild(details);
         if(Number(item.id)!==1){
           const role=document.createElement("select");role.setAttribute("aria-label","Роль аккаунта");
@@ -195,9 +214,21 @@ async function showAdminUserDetails(id){
     const close=document.createElement("button");close.type="button";close.textContent="Скрыть";close.addEventListener("click",()=>{adminUserDetails.hidden=true;adminUserDetails.replaceChildren();});adminUserDetails.appendChild(close);
   }catch(error){adminUserDetails.textContent=error.message||"Ошибка загрузки.";}
 }
+async function reissueGift(item, button) {
+  if (!ownerSessionValid || !item?.id) return;
+  const approved = await confirmAdminAction("Повторная выдача подарка", "Подарок для «" + (item.recipient || "получателя") + "» снова станет доступен для получения. Продолжить?", "Разрешить повторно");
+  if (!approved) return;
+  button.disabled = true;
+  try {
+    const response = await fetch("/api/admin/gifts/reissue", {method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:item.id})});
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Не удалось повторно выдать подарок.");
+    await loadAdminData();
+  } catch (error) { adminInfo.textContent = error.message || "Ошибка повторной выдачи."; button.disabled = false; }
+}
 async function updateAdminUser(id,role,status,button){
   if(!ownerSessionValid)return;
-  if(status==="blocked"&&!confirm("Заблокировать аккаунт? Пользователь потеряет доступ, все его сессии будут завершены. Его логин и ID Author.Today останутся зарезервированы."))return;
+  if(status==="blocked"&&!await confirmAdminAction("Заблокировать аккаунт?","Пользователь потеряет доступ, все его сессии будут завершены. Логин и ID Author.Today останутся зарезервированы."))return;
   button.disabled=true;
   try{
     const response=await fetch("/api/admin/users/update",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,role,status})}),data=await response.json();
@@ -228,14 +259,14 @@ async function loadAdminData() {
     adminItems = Array.isArray(data.items) ? data.items : [];
     adminTotal = Number(data.total || 0);
     renderAdminTable();
-    const pages = adminTab === "users" ? Math.max(1, Math.ceil(adminTotal / Number(data.limit || 50))) : 1;
+    const pages = Math.max(1, Math.ceil(adminTotal / Number(data.limit || 50)));
     adminInfo.textContent = adminTab === "gifts"
       ? "Подарков: " + adminTotal + (Number.isFinite(data.redeemed) ? " · Получено: " + data.redeemed : "")
       : "Пользователей: " + adminTotal + " · Страница " + adminPage + " из " + pages;
     adminPrev.disabled = adminPage <= 1;
     adminNext.disabled = adminPage >= pages;
     adminNote.textContent = adminTab === "gifts"
-      ? "Сохранённые коды не отображаются: сервис хранит только их хеши."
+      ? "Коды хранятся в виде хешей и не могут быть показаны повторно. Для полученных подарков доступна повторная выдача."
       : "Пароли и секретные данные аккаунтов не показываются.";
   } catch (error) {
     adminItems = [];
