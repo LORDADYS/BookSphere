@@ -134,6 +134,7 @@ function enhanceAdminSelect(select, options) {
       button.classList.toggle("selected", active);
     }
   };
+  select.addEventListener("change", sync);
   for (const option of options) {
     const button = document.createElement("button");
     button.type = "button";
