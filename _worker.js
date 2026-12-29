@@ -393,11 +393,36 @@ async function proxyWorkDetails(id) {
   }
 }
 
-async function handleAdminData(request, env) {
+async function isOwnerAdmin(request, env) {
   const session = await getSession(request, env);
-  if (!session || Number(session.user_id) !== 1 || session.role !== "admin" || !session.is_shared_admin) {
-    return json({ error: "Доступ к админ-панели запрещён." }, 403);
+  return !!session && Number(session.user_id) === 1 && session.role === "admin" && !!session.is_shared_admin;
+}
+
+async function handleAdminUserUpdate(request, env) {
+  if (!await isOwnerAdmin(request, env)) return json({ error: "Доступ запрещён." }, 403);
+  const data = await readJson(request);
+  if (!data) return json({ error: "Ожидается JSON." }, 400);
+  const id = Number(data.id);
+  if (!Number.isSafeInteger(id) || id <= 1) return json({ error: "Главный аккаунт владельца нельзя изменять." }, 400);
+  const role = data.role;
+  const status = data.status;
+  if (role !== undefined && !["user", "admin"].includes(role)) return json({ error: "Недопустимая роль." }, 400);
+  if (status !== undefined && !["active", "blocked"].includes(status)) return json({ error: "Недопустимый статус." }, 400);
+  if (role === undefined && status === undefined) return json({ error: "Нет изменений." }, 400);
+  const existing = await env.ACCOUNTS_DB.prepare("SELECT id, role, status FROM users WHERE id = ?").bind(id).first();
+  if (!existing) return json({ error: "Аккаунт не найден." }, 404);
+  const nextRole = role ?? existing.role;
+  const nextStatus = status ?? existing.status;
+  await env.ACCOUNTS_DB.prepare("UPDATE users SET role = ?, status = ?, updated_at = ? WHERE id = ?")
+    .bind(nextRole, nextStatus, new Date().toISOString(), id).run();
+  if (nextStatus === "blocked") {
+    await env.ACCOUNTS_DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id).run();
   }
+  return json({ ok: true, user: { id, role: nextRole, status: nextStatus } });
+}
+
+async function handleAdminData(request, env) {
+  if (!await isOwnerAdmin(request, env)) return json({ error: "Доступ к админ-панели запрещён." }, 403);
   const url = new URL(request.url);
   const tab = url.searchParams.get("admin") === "gifts" ? "gifts" : "users";
   const page = Math.max(1, Math.min(10000, Number(url.searchParams.get("page") || 1) || 1));
@@ -409,8 +434,19 @@ async function handleAdminData(request, env) {
     const items = await env.ACCOUNTS_DB.prepare("SELECT recipient, profile_slug, NULL AS code, status, redeemed_by, redeemed_at, greeting FROM gifts WHERE (? = '' OR recipient LIKE ? OR profile_slug LIKE ? OR status LIKE ?) ORDER BY id DESC LIMIT ? OFFSET ?").bind(q, like, like, like, limit, (page - 1) * limit).all();
     return json({ items: items.results || [], total: Number(totalRow?.total || 0), redeemed: Number(totalRow?.redeemed || 0), limit });
   }
-  const totalRow = await env.ACCOUNTS_DB.prepare("SELECT COUNT(*) AS total FROM users WHERE (? = '' OR login LIKE ? OR author_today_nickname LIKE ? OR author_today_user_id LIKE ?)").bind(q, like, like, like).first();
-  const items = await env.ACCOUNTS_DB.prepare("SELECT id, login, author_today_nickname, author_today_user_id, role, status, created_at FROM users WHERE (? = '' OR login LIKE ? OR author_today_nickname LIKE ? OR author_today_user_id LIKE ?) ORDER BY id DESC LIMIT ? OFFSET ?").bind(q, like, like, like, limit, (page - 1) * limit).all();
+  const role = String(url.searchParams.get("role") || "").trim();
+  const status = String(url.searchParams.get("status") || "").trim();
+  const roleFilter = ["user", "admin"].includes(role) ? role : "";
+  const statusFilter = ["active", "blocked"].includes(status) ? status : "";
+  const userId = Number(url.searchParams.get("userId") || 0);
+  if (Number.isSafeInteger(userId) && userId > 0) {
+    const user = await env.ACCOUNTS_DB.prepare("SELECT id, login, author_today_nickname, author_today_user_id, role, status, created_at, updated_at FROM users WHERE id = ?").bind(userId).first();
+    return user ? json({ user }) : json({ error: "Аккаунт не найден." }, 404);
+  }
+  const where = "WHERE (? = '' OR login LIKE ? OR author_today_nickname LIKE ? OR author_today_user_id LIKE ?) AND (? = '' OR role = ?) AND (? = '' OR status = ?)";
+  const args = [q, like, like, like, roleFilter, roleFilter, statusFilter, statusFilter];
+  const totalRow = await env.ACCOUNTS_DB.prepare("SELECT COUNT(*) AS total FROM users " + where).bind(...args).first();
+  const items = await env.ACCOUNTS_DB.prepare("SELECT id, login, author_today_nickname, author_today_user_id, role, status, created_at, updated_at FROM users " + where + " ORDER BY id DESC LIMIT ? OFFSET ?").bind(...args, limit, (page - 1) * limit).all();
   return json({ items: items.results || [], total: Number(totalRow?.total || 0), limit });
 }
 
@@ -477,6 +513,11 @@ export default {
         console.error("Three.js dependency proxy failed", error);
         return new Response("Three.js dependency unavailable", { status: 502 });
       }
+    }
+
+    if (path === "/api/admin/users/update" && method === "POST") {
+      if (request.headers.get("Origin") && request.headers.get("Origin") !== url.origin) return json({ error: "Origin not allowed." }, 403);
+      return handleAdminUserUpdate(request, env);
     }
 
     if (path === "/greeting" && method === "GET") return handleAdminData(request, env);
