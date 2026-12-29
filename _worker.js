@@ -364,7 +364,7 @@ async function handleAdminUserUpdateProxy(request,env){
  if(origin&&origin!==u.origin)return json({error:"Origin not allowed."},403);
  const session=await getSession(request,env);
  if(!session||Number(session.user_id)!==1||session.role!=="admin"||String(session.login||"").trim().toLowerCase()!=="vitya-pupkin")return json({error:"Доступ к админ-панели запрещён."},403);
- const headers=new Headers({Accept:"application/json","Content-Type":"application/json","Origin":origin||u.origin});
+ const headers=new Headers({Accept:"application/json","Content-Type":"application/json","Origin":"https://booksphere-main.pages.dev"});
  const cookie=request.headers.get("Cookie");if(cookie)headers.set("Cookie",cookie);
  try{
   const upstream=await fetch(new Request("https://booksphere-api.booksphere-vitya.workers.dev/api/admin/users/update",{method:"POST",headers,body:await request.text(),redirect:"manual"}));
