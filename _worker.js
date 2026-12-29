@@ -362,6 +362,7 @@ async function handleGreeting(request,env){
 async function handleAdminUserUpdateProxy(request,env){
  const u=new URL(request.url),origin=request.headers.get("Origin");
  if(origin&&origin!==u.origin)return json({error:"Origin not allowed."},403);
+ if(u.hostname!=="booksphere-main.pages.dev")return json({error:"Account changes are disabled on preview deployments."},403);
  const session=await getSession(request,env);
  if(!session||Number(session.user_id)!==1||session.role!=="admin"||String(session.login||"").trim().toLowerCase()!=="vitya-pupkin")return json({error:"Доступ к админ-панели запрещён."},403);
  const headers=new Headers({Accept:"application/json","Content-Type":"application/json","Origin":"https://booksphere-main.pages.dev"});
@@ -375,6 +376,7 @@ async function handleAdminUserUpdateProxy(request,env){
 export default {async fetch(request,env){
  const u=new URL(request.url),p=u.pathname,m=request.method;
  if(p.startsWith("/api/auth/")&&m!=="OPTIONS"){
+  if(u.hostname!=="booksphere-main.pages.dev"&&m==="POST"&&!["/api/auth/login","/api/auth/logout"].includes(p))return json({error:"This action is disabled on preview deployments."},403);
   if(m==="POST"&&request.headers.get("Origin")&&request.headers.get("Origin")!==u.origin)return json({error:"Origin not allowed."},403);
   if(p==="/api/auth/register"&&m==="POST")return handleRegister(request,env);
   if(p==="/api/auth/login"&&m==="POST")return handleLogin(request,env);
