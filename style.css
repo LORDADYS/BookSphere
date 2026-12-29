@@ -368,6 +368,7 @@ body.light-theme .gift-code-input::placeholder{color:#8792a4}
 .account-modal{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px;background:rgba(3,7,14,.76);backdrop-filter:blur(8px)}.account-modal[hidden]{display:none}.account-modal-panel{position:relative;width:min(100%,500px);height:min( min(760px, calc(100dvh - 36px)), 760px);overflow:hidden;border:1px solid rgba(210,184,142,.45);border-radius:18px;background:#080b14;box-shadow:0 24px 90px #000b}.account-modal-panel iframe{display:block;width:100%;height:100%;border:0}.account-modal-close{position:absolute;z-index:2;top:9px;right:11px;width:34px;height:34px;border:1px solid #647087;border-radius:50%;background:#101827;color:#fff;font-size:24px;line-height:1;cursor:pointer}.account-modal-close:focus-visible{outline:2px solid #e8d7bd;outline-offset:3px}@media(max-width:520px){.account-modal{padding:8px}.account-modal-panel{height:calc(100dvh - 16px);border-radius:12px}}
 
 /* Owner-only admin panel */
+.admin-panel-trigger[hidden] { display:none!important; }
 .admin-panel-trigger { width:100%; border:0; border-top:1px solid rgba(157,167,187,.15); background:transparent; color:inherit; text-align:left; font:inherit; cursor:pointer; }
 .admin-panel-trigger:hover strong { color:#d9bd91; }
 .admin-overlay[hidden] { display:none!important; }
