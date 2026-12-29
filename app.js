@@ -103,6 +103,94 @@ let adminItems = [];
 let adminSearchTimer = 0;
 
 const adminDialog = adminOverlay.querySelector(".admin-dialog");
+function enhanceAdminSelect(select, options) {
+  if (!select || select.dataset.customMenu === "true") return select;
+  select.dataset.customMenu = "true";
+  const wrap = document.createElement("div");
+  wrap.className = "admin-select";
+  const trigger = document.createElement("button");
+  trigger.type = "button";
+  trigger.className = "admin-select-trigger";
+  trigger.setAttribute("aria-haspopup", "listbox");
+  trigger.setAttribute("aria-expanded", "false");
+  trigger.setAttribute("aria-label", select.getAttribute("aria-label") || "Выбрать значение");
+  const arrow = document.createElement("span");
+  arrow.className = "admin-select-arrow";
+  arrow.textContent = "⌄";
+  const label = document.createElement("span");
+  label.className = "admin-select-label";
+  trigger.append(label, arrow);
+  const menu = document.createElement("div");
+  menu.className = "admin-select-menu";
+  menu.setAttribute("role", "listbox");
+  menu.hidden = true;
+  const buttons = [];
+  const sync = () => {
+    const current = options.find(option => option.value === select.value);
+    label.textContent = current?.label || options[0]?.label || "Выбрать";
+    for (const button of buttons) {
+      const active = button.dataset.value === select.value;
+      button.setAttribute("aria-selected", String(active));
+      button.classList.toggle("selected", active);
+    }
+  };
+  for (const option of options) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "admin-select-option";
+    button.setAttribute("role", "option");
+    button.dataset.value = option.value;
+    button.textContent = option.label;
+    button.addEventListener("click", () => {
+      select.value = option.value;
+      sync();
+      menu.hidden = true;
+      trigger.setAttribute("aria-expanded", "false");
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      trigger.focus();
+    });
+    buttons.push(button);
+    menu.appendChild(button);
+  }
+  trigger.addEventListener("click", () => {
+    const opening = menu.hidden;
+    document.querySelectorAll(".admin-select-menu").forEach(other => {
+      if (other !== menu) {
+        other.hidden = true;
+        other.previousElementSibling?.setAttribute("aria-expanded", "false");
+      }
+    });
+    menu.hidden = !opening;
+    trigger.setAttribute("aria-expanded", String(opening));
+  });
+  select.classList.add("admin-native-select");
+  select.parentNode.insertBefore(wrap, select);
+  wrap.append(trigger, menu);
+  wrap.appendChild(select);
+  sync();
+  return select;
+}
+document.addEventListener("click", event => {
+  if (event.target.closest(".admin-select")) return;
+  document.querySelectorAll(".admin-select-menu:not([hidden])").forEach(menu => {
+    menu.hidden = true;
+    menu.previousElementSibling?.setAttribute("aria-expanded", "false");
+  });
+});
+document.addEventListener("keydown", event => {
+  if (event.key !== "Escape") return;
+  document.querySelectorAll(".admin-select-menu:not([hidden])").forEach(menu => {
+    menu.hidden = true;
+    menu.previousElementSibling?.setAttribute("aria-expanded", "false");
+  });
+});
+enhanceAdminSelect(adminRoleFilter, [
+  {value:"",label:"Все роли"},{value:"user",label:"Пользователь"},{value:"admin",label:"Администратор"}
+]);
+enhanceAdminSelect(adminStatusFilter, [
+  {value:"",label:"Любой статус"},{value:"active",label:"Активен"},{value:"blocked",label:"Заблокирован"}
+]);
+
 function confirmAdminAction(title, message, confirmLabel = "Подтвердить") {
   return new Promise(resolve => {
     const layer = document.createElement("div");
@@ -191,10 +279,13 @@ function renderAdminTable() {
         if(Number(item.id)!==1){
           const role=document.createElement("select");role.setAttribute("aria-label","Роль аккаунта");
           for(const [v,label] of [["user","Пользователь"],["admin","Администратор"]]){const o=document.createElement("option");o.value=v;o.textContent=label;role.appendChild(o);}role.value=item.role;
+          enhanceAdminSelect(role,[{value:"user",label:"Пользователь"},{value:"admin",label:"Администратор"}]);
           const status=document.createElement("select");status.setAttribute("aria-label","Статус аккаунта");
           for(const [v,label] of [["active","Активен"],["blocked","Заблокирован"]]){const o=document.createElement("option");o.value=v;o.textContent=label;status.appendChild(o);}status.value=item.status;
-          const save=document.createElement("button");save.type="button";save.textContent="Сохранить";save.addEventListener("click",()=>updateAdminUser(item.id,role.value,status.value,save));
-          td.append(document.createElement("br"),role,document.createElement("br"),status,document.createElement("br"),save);
+          enhanceAdminSelect(status,[{value:"active",label:"Активен"},{value:"blocked",label:"Заблокирован"}]);
+          const save=document.createElement("button");save.type="button";save.className="admin-user-save";save.textContent="Сохранить";save.addEventListener("click",()=>updateAdminUser(item.id,role.value,status.value,save));
+          const controls=document.createElement("div");controls.className="admin-user-controls";controls.append(role.parentElement,status.parentElement,save);
+          td.append(document.createElement("br"),controls);
         }else{const owner=document.createElement("span");owner.textContent="Владелец · без изменений";td.appendChild(owner);}
       }else{
         td.textContent=value==null||value===""?"—":key==="role"&&value==="admin"?"Администратор":key==="role"&&value==="user"?"Пользователь":key==="status"&&value==="active"?"Активен":key==="status"&&value==="blocked"?"Заблокирован":key==="status"&&value==="redeemed"?"Получен":key==="status"&&value==="issued"?"Выдан":String(value);
