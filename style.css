@@ -480,3 +480,26 @@ button:active, a:active, [role="button"]:active {
 .admin-table td button:disabled { opacity:.5; cursor:wait; }
 
 .admin-dialog { position:relative; }
+
+
+/* Custom in-site dropdowns for the Users admin panel. */
+.admin-native-select { display:none!important; }
+.admin-select { position:relative; display:inline-block; min-width:132px; max-width:100%; vertical-align:middle; font:inherit; }
+.admin-toolbar .admin-select { min-width:145px; }
+.admin-select-trigger { display:flex; align-items:center; justify-content:space-between; gap:14px; width:100%; min-height:36px; padding:8px 11px; border:1px solid rgba(197,167,122,.38); border-radius:7px; background:rgba(20,27,42,.94); color:#e9edf5; font:inherit; font-size:12px; text-align:left; cursor:pointer; transition:border-color .16s,background .16s; }
+.admin-select-trigger:hover,.admin-select-trigger:focus-visible,.admin-select-trigger[aria-expanded="true"] { border-color:#d9bd91; background:rgba(197,167,122,.12); outline:none; }
+.admin-select-arrow { color:#d9bd91; font-size:16px; line-height:1; }
+.admin-select-menu { position:absolute; z-index:10020; top:calc(100% + 6px); left:0; width:max(100%,170px); max-height:220px; overflow:auto; padding:5px; border:1px solid rgba(197,167,122,.42); border-radius:8px; background:#171e2d; box-shadow:0 12px 32px rgba(0,0,0,.38); }
+.admin-select-menu[hidden] { display:none!important; }
+.admin-select-option { display:block; width:100%; padding:9px 10px; border:0; border-radius:5px; background:transparent; color:#dfe5ef; font:inherit; font-size:12px; text-align:left; cursor:pointer; }
+.admin-select-option:hover,.admin-select-option:focus-visible { background:rgba(197,167,122,.15); outline:none; }
+.admin-select-option.selected { color:#e8d0a7; background:rgba(197,167,122,.12); }
+.admin-user-controls { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin-top:8px; }
+.admin-user-controls .admin-select { min-width:120px; }
+.admin-user-save { padding:8px 11px; border:1px solid rgba(197,167,122,.45); border-radius:6px; background:rgba(197,167,122,.13); color:#e8d8bd; font:inherit; font-size:11px; cursor:pointer; }
+.admin-user-save:hover { background:rgba(197,167,122,.24); }
+body.light-theme .admin-select-trigger { background:#fff; color:#293247; }
+body.light-theme .admin-select-menu { background:#fff; border-color:rgba(135,105,65,.35); box-shadow:0 12px 30px rgba(30,40,60,.18); }
+body.light-theme .admin-select-option { color:#293247; }
+body.light-theme .admin-select-option.selected { color:#76572e; background:rgba(197,167,122,.18); }
+@media(max-width:650px) { .admin-toolbar .admin-select { min-width:calc(50% - 5px); } .admin-user-controls { align-items:stretch; } .admin-user-controls .admin-select { flex:1 1 100%; } .admin-user-controls .admin-select-menu { width:100%; } }
