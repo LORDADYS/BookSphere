@@ -177,7 +177,7 @@ function closeAdminPanel() {
 }
 function renderAdminTable() {
   const isGifts = adminTab === "gifts";
-  const columns = isGifts ? [["id","ID"],["recipient","Получатель"],["profile_slug","Профиль"],["code","Код"],["status","Статус"],["redeemed_by","Кто получил"],["redeemed_at","Дата получения"],["created_at","Создан"],["greeting","Поздравление"]] : [["id","ID"],["login","Логин"],["author_today_nickname","Author.Today"],["author_today_user_id","ID профиля"],["role","Роль"],["status","Статус"],["created_at","Создан"],["actions","Управление"]];
+  const columns = isGifts ? [["id","ID подарка"],["event_id","ID открытия"],["recipient","Получатель"],["profile_slug","Профиль"],["code","Код"],["status","Статус"],["redeemed_by","Кто получил"],["redeemed_at","Дата получения"],["opened_at","Дата открытия"],["opened_by","Кто открыл"],["created_at","Создан"],["greeting","Поздравление"]] : [["id","ID"],["login","Логин"],["author_today_nickname","Author.Today"],["author_today_user_id","ID профиля"],["role","Роль"],["status","Статус"],["created_at","Создан"],["actions","Управление"]];
   adminHead.replaceChildren();
   const headerRow=document.createElement("tr");
   for(const [,label] of columns){const th=document.createElement("th");th.textContent=label;headerRow.appendChild(th);}
@@ -254,7 +254,7 @@ async function loadAdminData() {
     adminPrev.disabled = adminPage <= 1;
     adminNext.disabled = adminPage >= pages;
     adminNote.textContent = adminTab === "gifts"
-      ? "Коды хранятся в виде хешей и не могут быть показаны повторно. Для полученных подарков доступна повторная выдача."
+      ? "Коды хранятся в виде хешей. Каждое открытие подарка отображается отдельной записью."
       : "Пароли и секретные данные аккаунтов не показываются.";
   } catch (error) {
     adminItems = [];
