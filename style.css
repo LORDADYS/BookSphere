@@ -478,3 +478,5 @@ button:active, a:active, [role="button"]:active {
 .admin-confirm-actions button { padding:9px 13px; border:1px solid rgba(197,167,122,.42); border-radius:5px; background:#1b2a40; color:#edf1f8; font:inherit; font-size:12px; cursor:pointer; }
 .admin-confirm-actions .admin-confirm-accept { background:#c5a77a; color:#17130b; font-weight:700; }
 .admin-table td button:disabled { opacity:.5; cursor:wait; }
+
+.admin-dialog { position:relative; }
