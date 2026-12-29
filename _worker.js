@@ -113,7 +113,7 @@ async function getSession(request, env) {
   const tokenHash = await sha256(token);
   const now = new Date();
   const shared = await env.ACCOUNTS_DB.prepare(
-    "SELECT id AS session_id, admin_user_id AS user_id, login, author_today_nickname, 'admin' AS role, 'active' AS status, expires_at, 1 AS is_shared_admin FROM admin_sessions WHERE token_hash = ? AND expires_at > ? LIMIT 1"
+    "SELECT id AS session_id, admin_user_id AS user_id, login, author_today_nickname, 'admin' AS role, 'active' AS status, expires_at, 1 AS is_shared_admin FROM admin_sessions WHERE token_hash = ? AND admin_user_id = 1 AND lower(login) = 'vitya-pupkin' AND expires_at > ? LIMIT 1"
   ).bind(tokenHash, now.toISOString()).first();
   if (shared) {
     const expiry = new Date(shared.expires_at);
@@ -239,7 +239,7 @@ async function verifyAdminBridgeAssertion(assertion, env) {
     if (!await crypto.subtle.verify("HMAC", key, fromBase64url(parts[2]), encoder.encode(unsigned))) return null;
     const decode = value => JSON.parse(new TextDecoder().decode(fromBase64url(value)));
     const header = decode(parts[0]), claims = decode(parts[1]), now = Math.floor(Date.now() / 1000);
-    if (header.alg !== "HS256" || claims.iss !== "booksphere-main" || claims.aud !== "booksphere-experimental" || claims.sub !== "1" || claims.role !== "admin" || !claims.login || !claims.jti || !Number.isInteger(claims.iat) || !Number.isInteger(claims.exp) || claims.iat > now + 5 || claims.exp < now || claims.exp - claims.iat > 60) return null;
+    if (header.alg !== "HS256" || claims.iss !== "booksphere-main" || claims.aud !== "booksphere-experimental" || claims.sub !== "1" || claims.role !== "admin" || normalize(claims.login) !== "vitya-pupkin" || !claims.jti || !Number.isInteger(claims.iat) || !Number.isInteger(claims.exp) || claims.iat > now + 5 || claims.exp < now || claims.exp - claims.iat > 60) return null;
     return claims;
   } catch { return null; }
 }
