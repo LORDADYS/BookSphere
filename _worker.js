@@ -435,10 +435,11 @@ async function handleAdminData(request, env) {
   const q = String(url.searchParams.get("q") || "").trim().slice(0, 100);
   const like = "%" + q + "%";
   if (tab === "gifts") {
-    const filter = "WHERE (? = '' OR recipient LIKE ? OR profile_slug LIKE ? OR status LIKE ? OR COALESCE(redeemed_by, '') LIKE ? OR COALESCE(greeting, '') LIKE ?)";
-    const filterArgs = [q, like, like, like, like, like];
-    const totalRow = await env.ACCOUNTS_DB.prepare("SELECT COUNT(*) AS total, SUM(CASE WHEN status='redeemed' THEN 1 ELSE 0 END) AS redeemed FROM gifts " + filter).bind(...filterArgs).first();
-    const items = await env.ACCOUNTS_DB.prepare("SELECT id, recipient, profile_slug, NULL AS code, status, redeemed_by, redeemed_at, created_at, greeting FROM gifts " + filter + " ORDER BY id DESC LIMIT ? OFFSET ?").bind(...filterArgs, limit, (page - 1) * limit).all();
+    const from = "FROM gifts g LEFT JOIN gift_open_events e ON e.gift_id = g.id";
+    const filter = "WHERE (? = '' OR g.recipient LIKE ? OR g.profile_slug LIKE ? OR g.status LIKE ? OR COALESCE(g.redeemed_by, '') LIKE ? OR COALESCE(g.greeting, '') LIKE ? OR COALESCE(e.opened_by, '') LIKE ?)";
+    const filterArgs = [q, like, like, like, like, like, like];
+    const totalRow = await env.ACCOUNTS_DB.prepare("SELECT COUNT(*) AS total, COUNT(DISTINCT CASE WHEN g.status='redeemed' THEN g.id END) AS redeemed " + from + " " + filter).bind(...filterArgs).first();
+    const items = await env.ACCOUNTS_DB.prepare("SELECT g.id, e.id AS event_id, g.recipient, g.profile_slug, NULL AS code, g.status, g.redeemed_by, g.redeemed_at, e.opened_at, e.opened_by, g.created_at, g.greeting " + from + " " + filter + " ORDER BY g.id DESC, e.opened_at ASC, e.id ASC LIMIT ? OFFSET ?").bind(...filterArgs, limit, (page - 1) * limit).all();
     return json({ items: items.results || [], total: Number(totalRow?.total || 0), redeemed: Number(totalRow?.redeemed || 0), limit });
   }
   const role = String(url.searchParams.get("role") || "").trim();
@@ -525,6 +526,17 @@ export default {
     if (path === "/api/admin/users/update" && method === "POST") {
       if (request.headers.get("Origin") && request.headers.get("Origin") !== url.origin) return json({ error: "Origin not allowed." }, 403);
       return handleAdminUserUpdate(request, env);
+    }
+
+    if (path === "/greeting" && method === "GET" && url.searchParams.has("code")) {
+      const code = String(url.searchParams.get("code") || "").replace(/[^a-z0-9]/gi, "").toUpperCase();
+      if (code.length !== 12) return json({ error: "Invalid code" }, 400);
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));
+      const hash = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+      const gift = await env.ACCOUNTS_DB.prepare("SELECT id, recipient, greeting FROM gifts WHERE code_hash = ? LIMIT 1").bind(hash).first();
+      if (!gift) return json({ error: "Invalid code" }, 404);
+      await env.ACCOUNTS_DB.prepare("INSERT INTO gift_open_events (gift_id) VALUES (?)").bind(gift.id).run();
+      return json({ name: gift.recipient, greeting: gift.greeting });
     }
 
     if (path === "/greeting" && method === "GET") return handleAdminData(request, env);
