@@ -454,3 +454,16 @@ a:focus:not(:focus-visible),
 button:active, a:active, [role="button"]:active {
   transition-duration: 60ms !important;
 }
+
+
+/* Experimental admin user controls and account details. */
+
+.admin-toolbar select,.admin-table td select,.admin-table td button,.admin-user-details button { border:1px solid rgba(197,167,122,.38); border-radius:5px; padding:8px 9px; background:#172338; color:#edf1f8; font:inherit; font-size:11px; }
+.admin-table td button,.admin-user-details button { margin:3px 4px 3px 0; cursor:pointer; }
+.admin-table td select { max-width:145px; margin:3px 4px 3px 0; }
+.admin-table td button:disabled { opacity:.5; cursor:wait; }
+.admin-user-details { margin:0 22px 12px; padding:13px 15px; border:1px solid rgba(197,167,122,.3); border-radius:6px; background:rgba(197,167,122,.07); color:#d8deea; font-size:11px; }
+.admin-user-details p { margin:6px 0; overflow-wrap:anywhere; }
+.admin-user-details strong { color:#e8d0a8; font-size:13px; }
+.admin-toolbar select { min-width:125px; }
+@media(max-width:650px) { .admin-user-details { margin-left:13px; margin-right:13px; } .admin-toolbar select { width:100%; } }
