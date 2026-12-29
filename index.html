@@ -99,9 +99,12 @@
             <button type="button" class="admin-tab" data-admin-tab="gifts">Подарки и коды</button>
           </nav>
           <div class="admin-toolbar">
-            <input id="admin-search" type="search" placeholder="Поиск по таблице" autocomplete="off">
+            <input id="admin-search" type="search" placeholder="Поиск по логину, нику или ID" autocomplete="off">
+            <select id="admin-role-filter" aria-label="Фильтр по роли"><option value="">Все роли</option><option value="user">Пользователь</option><option value="admin">Администратор</option></select>
+            <select id="admin-status-filter" aria-label="Фильтр по статусу"><option value="">Любой статус</option><option value="active">Активен</option><option value="blocked">Заблокирован</option></select>
             <span id="admin-info" role="status" aria-live="polite">Выберите раздел.</span>
           </div>
+          <section id="admin-user-details" class="admin-user-details" hidden aria-live="polite"></section>
           <div class="admin-table-wrap"><table class="admin-table"><thead id="admin-table-head"></thead><tbody id="admin-table-body"></tbody></table></div>
           <footer class="admin-footer">
             <span id="admin-note">Данные доступны только владельцу сайта.</span>
