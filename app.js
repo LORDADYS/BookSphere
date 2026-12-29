@@ -93,6 +93,9 @@ const adminBody = document.querySelector("#admin-table-body");
 const adminPrev = document.querySelector("#admin-prev");
 const adminNext = document.querySelector("#admin-next");
 const adminNote = document.querySelector("#admin-note");
+const adminRoleFilter = document.querySelector("#admin-role-filter");
+const adminStatusFilter = document.querySelector("#admin-status-filter");
+const adminUserDetails = document.querySelector("#admin-user-details");
 let adminTab = "users";
 let adminPage = 1;
 let adminTotal = 0;
@@ -109,6 +112,8 @@ function clearAdminData() {
   if (adminPrev) adminPrev.disabled = true;
   if (adminNext) adminNext.disabled = true;
   adminSearch?.value && (adminSearch.value = "");
+  if(adminUserDetails){adminUserDetails.hidden=true;adminUserDetails.replaceChildren();}
+  if(adminRoleFilter)adminRoleFilter.value="";if(adminStatusFilter)adminStatusFilter.value="";
 }
 function revokeOwnerUi() {
   ownerSessionValid = false;
@@ -153,40 +158,52 @@ function closeAdminPanel() {
 }
 function renderAdminTable() {
   const isGifts = adminTab === "gifts";
-  const columns = isGifts
-    ? [["recipient","Получатель"],["profile_slug","Профиль"],["code","Код"],["status","Статус"],["redeemed_by","Кто получил"],["redeemed_at","Дата"],["greeting","Поздравление"]]
-    : [["id","ID"],["login","Логин"],["author_today_nickname","Author.Today"],["author_today_user_id","ID профиля"],["role","Роль"],["status","Статус"],["created_at","Создан"]];
+  const columns = isGifts ? [["recipient","Получатель"],["profile_slug","Профиль"],["code","Код"],["status","Статус"],["redeemed_by","Кто получил"],["redeemed_at","Дата"],["greeting","Поздравление"]] : [["id","ID"],["login","Логин"],["author_today_nickname","Author.Today"],["author_today_user_id","ID профиля"],["role","Роль"],["status","Статус"],["created_at","Создан"],["actions","Управление"]];
   adminHead.replaceChildren();
-  const headerRow = document.createElement("tr");
-  for (const [, label] of columns) {
-    const th = document.createElement("th");
-    th.textContent = label;
-    headerRow.appendChild(th);
-  }
-  adminHead.appendChild(headerRow);
-  adminBody.replaceChildren();
-  for (const item of adminItems) {
-    const tr = document.createElement("tr");
-    for (const [key] of columns) {
-      const td = document.createElement("td");
-      const value = item[key];
-      td.textContent = value == null || value === "" ? "—"
-        : key === "status" && value === "redeemed" ? "Получен"
-        : key === "status" && value === "issued" ? "Выдан"
-        : String(value);
+  const headerRow=document.createElement("tr");
+  for(const [,label] of columns){const th=document.createElement("th");th.textContent=label;headerRow.appendChild(th);}
+  adminHead.appendChild(headerRow);adminBody.replaceChildren();
+  for(const item of adminItems){
+    const tr=document.createElement("tr");
+    for(const [key] of columns){
+      const td=document.createElement("td"),value=item[key];
+      if(!isGifts&&key==="actions"){
+        const details=document.createElement("button");details.type="button";details.textContent="Подробнее";details.addEventListener("click",()=>showAdminUserDetails(item.id));td.appendChild(details);
+        if(Number(item.id)!==1){
+          const role=document.createElement("select");role.setAttribute("aria-label","Роль аккаунта");
+          for(const [v,label] of [["user","Пользователь"],["admin","Администратор"]]){const o=document.createElement("option");o.value=v;o.textContent=label;role.appendChild(o);}role.value=item.role;
+          const status=document.createElement("select");status.setAttribute("aria-label","Статус аккаунта");
+          for(const [v,label] of [["active","Активен"],["blocked","Заблокирован"]]){const o=document.createElement("option");o.value=v;o.textContent=label;status.appendChild(o);}status.value=item.status;
+          const save=document.createElement("button");save.type="button";save.textContent="Сохранить";save.addEventListener("click",()=>updateAdminUser(item.id,role.value,status.value,save));
+          td.append(document.createElement("br"),role,document.createElement("br"),status,document.createElement("br"),save);
+        }else{const owner=document.createElement("span");owner.textContent="Владелец · без изменений";td.appendChild(owner);}
+      }else{
+        td.textContent=value==null||value===""?"—":key==="role"&&value==="admin"?"Администратор":key==="role"&&value==="user"?"Пользователь":key==="status"&&value==="active"?"Активен":key==="status"&&value==="blocked"?"Заблокирован":key==="status"&&value==="redeemed"?"Получен":key==="status"&&value==="issued"?"Выдан":String(value);
+      }
       tr.appendChild(td);
-    }
-    adminBody.appendChild(tr);
+    }adminBody.appendChild(tr);
   }
-  if (!adminItems.length) {
-    const tr = document.createElement("tr");
-    const td = document.createElement("td");
-    td.colSpan = columns.length;
-    td.className = "admin-empty";
-    td.textContent = "Ничего не найдено.";
-    tr.appendChild(td);
-    adminBody.appendChild(tr);
-  }
+  if(!adminItems.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=columns.length;td.className="admin-empty";td.textContent="Ничего не найдено.";tr.appendChild(td);adminBody.appendChild(tr);}
+}
+async function showAdminUserDetails(id){
+  if(!ownerSessionValid)return;adminUserDetails.hidden=false;adminUserDetails.textContent="Загружаем карточку аккаунта…";
+  try{
+    const response=await fetch("/greeting?userId="+encodeURIComponent(id),{credentials:"same-origin",cache:"no-store"}),data=await response.json();
+    if(!response.ok)throw new Error(data.error||"Не удалось загрузить аккаунт.");
+    const user=data.user;adminUserDetails.replaceChildren();const heading=document.createElement("strong");heading.textContent="Аккаунт: "+user.login;adminUserDetails.appendChild(heading);
+    for(const [label,value] of [["ID",user.id],["Ник Author.Today",user.author_today_nickname],["ID профиля Author.Today",user.author_today_user_id],["Роль",user.role==="admin"?"Администратор":"Пользователь"],["Статус",user.status==="active"?"Активен":"Заблокирован"],["Создан",user.created_at],["Обновлён",user.updated_at]]){const p=document.createElement("p");p.textContent=label+": "+(value||"—");adminUserDetails.appendChild(p);}
+    const close=document.createElement("button");close.type="button";close.textContent="Скрыть";close.addEventListener("click",()=>{adminUserDetails.hidden=true;adminUserDetails.replaceChildren();});adminUserDetails.appendChild(close);
+  }catch(error){adminUserDetails.textContent=error.message||"Ошибка загрузки.";}
+}
+async function updateAdminUser(id,role,status,button){
+  if(!ownerSessionValid)return;
+  if(status==="blocked"&&!confirm("Заблокировать аккаунт? Пользователь потеряет доступ, все его сессии будут завершены. Его логин и ID Author.Today останутся зарезервированы."))return;
+  button.disabled=true;
+  try{
+    const response=await fetch("/api/admin/users/update",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,role,status})}),data=await response.json();
+    if(!response.ok)throw new Error(data.error||"Не удалось сохранить изменения.");
+    await loadAdminData();if(!adminUserDetails.hidden)await showAdminUserDetails(id);
+  }catch(error){adminInfo.textContent=error.message||"Ошибка сохранения.";button.disabled=false;}
 }
 async function loadAdminData() {
   if (!await refreshOwnerSession() || !ownerSessionValid || adminOverlay.hidden) {
@@ -198,6 +215,8 @@ async function loadAdminData() {
   adminNext.disabled = true;
   try {
     const params = new URLSearchParams({admin: adminTab, page: String(adminPage), q: adminSearch.value.trim()});
+    if(adminTab==="users"){if(adminRoleFilter.value)params.set("role",adminRoleFilter.value);if(adminStatusFilter.value)params.set("status",adminStatusFilter.value);}
+    adminRoleFilter.hidden=adminTab!=="users";adminStatusFilter.hidden=adminTab!=="users";adminUserDetails.hidden=true;adminUserDetails.replaceChildren();
     const response = await fetch("/greeting?" + params.toString(), {credentials: "same-origin", cache: "no-store"});
     const data = await response.json();
     if (response.status === 401 || response.status === 403) {
@@ -261,6 +280,8 @@ document.querySelectorAll("[data-admin-tab]").forEach(button => button.addEventL
   document.querySelector("#admin-title").textContent = adminTab === "gifts" ? "Подарки и промокоды" : "Пользователи";
   loadAdminData();
 }));
+adminRoleFilter?.addEventListener("change",()=>{adminPage=1;loadAdminData();});
+adminStatusFilter?.addEventListener("change",()=>{adminPage=1;loadAdminData();});
 adminSearch?.addEventListener("input", () => {
   clearTimeout(adminSearchTimer);
   adminSearchTimer = setTimeout(() => { if (ownerSessionValid && !adminOverlay.hidden) { adminPage = 1; loadAdminData(); } }, 250);
