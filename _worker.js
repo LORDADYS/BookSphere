@@ -115,15 +115,7 @@ async function getSession(request, env) {
   const shared = await env.ACCOUNTS_DB.prepare(
     "SELECT id AS session_id, admin_user_id AS user_id, login, author_today_nickname, 'admin' AS role, 'active' AS status, expires_at, 1 AS is_shared_admin FROM admin_sessions WHERE token_hash = ? AND admin_user_id = 1 AND lower(login) = 'vitya-pupkin' AND expires_at > ? LIMIT 1"
   ).bind(tokenHash, now.toISOString()).first();
-  if (shared) {
-    const expiry = new Date(shared.expires_at);
-    if (expiry.getTime() - now.getTime() < 5 * 60 * 1000) {
-      const nextExpiry = new Date(now.getTime() + 30 * 60 * 1000);
-      await env.ACCOUNTS_DB.prepare("UPDATE admin_sessions SET expires_at = ?, last_seen_at = ? WHERE id = ?").bind(nextExpiry.toISOString(), now.toISOString(), shared.session_id).run();
-      shared.expires_at = nextExpiry.toISOString();
-    }
-    return shared;
-  }
+  if (shared) return shared;
   return null;
 }
 
