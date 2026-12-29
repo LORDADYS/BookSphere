@@ -73,11 +73,9 @@ randomSpinToggle.addEventListener("change", () => {
 
 // Menu interactions are initialized in index.html, independently of the 3D module.
 const adminOpenButton = document.querySelector("#admin-panel-open");
-// The admin UI is shown only for the single owner account (user ID 1).
-fetch("/api/auth/session", {credentials: "same-origin", cache: "no-store"})
-  .then(response => response.ok ? response.json() : null)
-  .then(data => { if (adminOpenButton) adminOpenButton.hidden = Number(data?.user?.id) !== 1; })
-  .catch(() => { if (adminOpenButton) adminOpenButton.hidden = true; });
+// Owner-only UI is a convenience layer; every privileged operation is also checked by the Worker.
+let ownerSessionValid = false;
+let ownerSessionCheck = null;
 const adminOverlay = document.querySelector("#admin-overlay");
 function menusAreOpen() {
   return !settingsMenu.hidden || !adminOverlay.hidden || !spinWarning.hidden;
@@ -101,10 +99,57 @@ let adminTotal = 0;
 let adminItems = [];
 let adminSearchTimer = 0;
 
+function clearAdminData() {
+  adminItems = [];
+  adminTotal = 0;
+  adminHead?.replaceChildren();
+  adminBody?.replaceChildren();
+  if (adminInfo) adminInfo.textContent = "Данные не загружены.";
+  if (adminNote) adminNote.textContent = "Доступ только владельцу сайта.";
+  if (adminPrev) adminPrev.disabled = true;
+  if (adminNext) adminNext.disabled = true;
+  adminSearch?.value && (adminSearch.value = "");
+}
+function revokeOwnerUi() {
+  ownerSessionValid = false;
+  if (adminOpenButton) adminOpenButton.hidden = true;
+  if (adminOverlay) adminOverlay.hidden = true;
+  clearTimeout(adminSearchTimer);
+  clearAdminData();
+  syncMenuInteractionState();
+}
+async function refreshOwnerSession() {
+  if (ownerSessionCheck) return ownerSessionCheck;
+  ownerSessionCheck = (async () => {
+    try {
+      const response = await fetch("/api/auth/session", {credentials: "same-origin", cache: "no-store"});
+      const data = response.ok ? await response.json() : null;
+      const user = data?.user;
+      const valid = data?.authenticated === true
+        && Number(user?.id) === 1
+        && user?.role === "admin"
+        && String(user?.login || "").trim().toLowerCase() === "vitya-pupkin";
+      if (!valid) {
+        revokeOwnerUi();
+        return false;
+      }
+      ownerSessionValid = true;
+      if (adminOpenButton) adminOpenButton.hidden = false;
+      return true;
+    } catch {
+      revokeOwnerUi();
+      return false;
+    } finally {
+      ownerSessionCheck = null;
+    }
+  })();
+  return ownerSessionCheck;
+}
 function closeAdminPanel() {
   adminOverlay.hidden = true;
+  clearAdminData();
   syncMenuInteractionState();
-  adminOpenButton?.focus();
+  if (!adminOpenButton?.hidden) adminOpenButton?.focus();
 }
 function renderAdminTable() {
   const isGifts = adminTab === "gifts";
@@ -144,6 +189,10 @@ function renderAdminTable() {
   }
 }
 async function loadAdminData() {
+  if (!await refreshOwnerSession() || !ownerSessionValid || adminOverlay.hidden) {
+    revokeOwnerUi();
+    return;
+  }
   adminInfo.textContent = "Загружаем данные…";
   adminPrev.disabled = true;
   adminNext.disabled = true;
@@ -151,7 +200,12 @@ async function loadAdminData() {
     const params = new URLSearchParams({admin: adminTab, page: String(adminPage), q: adminSearch.value.trim()});
     const response = await fetch("/greeting?" + params.toString(), {credentials: "same-origin", cache: "no-store"});
     const data = await response.json();
+    if (response.status === 401 || response.status === 403) {
+      revokeOwnerUi();
+      return;
+    }
     if (!response.ok) throw new Error(data.error || "Не удалось загрузить данные.");
+    if (!ownerSessionValid || adminOverlay.hidden) return;
     adminItems = Array.isArray(data.items) ? data.items : [];
     adminTotal = Number(data.total || 0);
     renderAdminTable();
@@ -171,7 +225,11 @@ async function loadAdminData() {
     adminNote.textContent = "Проверьте, что вы вошли под учётной записью администратора.";
   }
 }
-adminOpenButton?.addEventListener("click", () => {
+adminOpenButton?.addEventListener("click", async () => {
+  if (!await refreshOwnerSession() || !ownerSessionValid) {
+    revokeOwnerUi();
+    return;
+  }
   settingsMenu.hidden = true;
   menuToggle.setAttribute("aria-expanded", "false");
   adminOverlay.hidden = false;
@@ -205,10 +263,20 @@ document.querySelectorAll("[data-admin-tab]").forEach(button => button.addEventL
 }));
 adminSearch?.addEventListener("input", () => {
   clearTimeout(adminSearchTimer);
-  adminSearchTimer = setTimeout(() => { adminPage = 1; loadAdminData(); }, 250);
+  adminSearchTimer = setTimeout(() => { if (ownerSessionValid && !adminOverlay.hidden) { adminPage = 1; loadAdminData(); } }, 250);
 });
 adminPrev?.addEventListener("click", () => { if (adminPage > 1) { adminPage--; loadAdminData(); } });
 adminNext?.addEventListener("click", () => { adminPage++; loadAdminData(); });
+
+// Revalidate on startup, when returning to the tab, and periodically while the page stays open.
+refreshOwnerSession();
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) refreshOwnerSession();
+});
+window.addEventListener("focus", refreshOwnerSession);
+setInterval(() => {
+  if (!document.hidden) refreshOwnerSession();
+}, 60 * 1000);
 
 const adminSectionPicker = document.querySelector("#admin-section-picker");
 const adminSectionContent = document.querySelector("#admin-section-content");
@@ -395,6 +463,7 @@ function showToast(message) {
 const logoutButton = document.querySelector("#logout-button");
 logoutButton?.addEventListener("click", async () => {
   logoutButton.disabled = true;
+  revokeOwnerUi();
   try {
     const response = await fetch("/api/auth/logout", {
       method: "POST",
