@@ -117,8 +117,8 @@ async function getSession(request, env) {
   ).bind(tokenHash, now.toISOString()).first();
   if (shared) {
     const expiry = new Date(shared.expires_at);
-    if (expiry.getTime() - now.getTime() < 60 * 60 * 1000) {
-      const nextExpiry = new Date(now.getTime() + 8 * 60 * 60 * 1000);
+    if (expiry.getTime() - now.getTime() < 5 * 60 * 1000) {
+      const nextExpiry = new Date(now.getTime() + 30 * 60 * 1000);
       await env.ACCOUNTS_DB.prepare("UPDATE admin_sessions SET expires_at = ?, last_seen_at = ? WHERE id = ?").bind(nextExpiry.toISOString(), now.toISOString(), shared.session_id).run();
       shared.expires_at = nextExpiry.toISOString();
     }
@@ -270,7 +270,7 @@ async function handleLogin(request, env) {
   }
   const token = base64url(crypto.getRandomValues(new Uint8Array(32)));
   const tokenHash = await sha256(token);
-  const expiresAt = new Date(Date.now() + 8 * 60 * 60 * 1000);
+  const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
   await env.ACCOUNTS_DB.prepare(
     "INSERT INTO admin_sessions (token_hash, admin_user_id, login, author_today_nickname, expires_at) VALUES (?, ?, ?, ?, ?)"
   ).bind(tokenHash, Number(claims.sub), claims.login, claims.nickname || "", expiresAt.toISOString()).run();
