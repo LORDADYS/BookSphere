@@ -10,13 +10,69 @@ const countNode = document.querySelector("#book-count strong");
 const help = document.querySelector("#help");
 
 const menuToggle = document.querySelector("#menu-toggle");
-const adminOpenButton = document.querySelector("#admin-panel-open");
+// Меню управляется независимым скриптом в index.html.
+menuToggle.disabled = false;
 const settingsMenu = document.querySelector("#settings-menu");
 const themeToggle = document.querySelector("#theme-toggle");
 const audioBooksMode = document.querySelector("#audio-books-mode");
 let audioBooksFilter = audioBooksMode.value;
 
+const randomSpinToggle = document.querySelector("#random-spin-toggle");
+// Быстрая раскрутка всегда выключена при открытии страницы.
+let randomSpinEnabled = false;
+randomSpinToggle.checked = false;
+
+const spinWarning = document.createElement("div");
+spinWarning.className = "spin-warning-overlay";
+spinWarning.hidden = true;
+spinWarning.innerHTML = `
+  <section class="spin-warning-dialog" role="dialog" aria-modal="true" aria-labelledby="spin-warning-title" aria-describedby="spin-warning-copy">
+    <div class="spin-warning-symbol" aria-hidden="true">!</div>
+    <p class="spin-warning-eyebrow">ВАЖНО ДЛЯ ВАШЕГО САМОЧУВСТВИЯ</p>
+    <h2 id="spin-warning-title">Быстрая раскрутка</h2>
+    <div id="spin-warning-copy">
+      <p>Интенсивное движение карточек может вызвать головокружение, тошноту, головную боль или зрительный дискомфорт.</p>
+      <p>У людей с фоточувствительной эпилепсией некоторые визуальные эффекты могут спровоцировать приступ.</p>
+      <p class="spin-warning-caution">Если у вас эпилепсия, фоточувствительность или неприятные ощущения от движения на экране, не включайте эту функцию.</p>
+    </div>
+    <div class="spin-warning-actions">
+      <button type="button" class="spin-warning-cancel">Не включать</button>
+      <button type="button" class="spin-warning-confirm">Я ознакомился(лась), включить</button>
+    </div>
+  </section>`;
+document.querySelector("#app").appendChild(spinWarning);
+const spinWarningCancel = spinWarning.querySelector(".spin-warning-cancel");
+const spinWarningConfirm = spinWarning.querySelector(".spin-warning-confirm");
+
+function closeSpinWarning() {
+  spinWarning.hidden = true;
+  randomSpinToggle.checked = false;
+  randomSpinEnabled = false;
+  syncMenuInteractionState();
+}
+spinWarningCancel.addEventListener("click", closeSpinWarning);
+spinWarningConfirm.addEventListener("click", () => {
+  spinWarning.hidden = true;
+  syncMenuInteractionState();
+  randomSpinEnabled = true;
+  randomSpinToggle.checked = true;
+  showToast("Быстрая раскрутка включена");
+});
+randomSpinToggle.addEventListener("change", () => {
+  if (randomSpinToggle.checked) {
+    randomSpinToggle.checked = false;
+    randomSpinEnabled = false;
+    spinWarning.hidden = false;
+    syncMenuInteractionState();
+    spinWarningConfirm.focus();
+    return;
+  }
+  randomSpinEnabled = false;
+  showToast("Быстрая раскрутка отключена");
+});
+
 // Menu interactions are initialized in index.html, independently of the 3D module.
+const adminOpenButton = document.querySelector("#admin-panel-open");
 // Owner-only UI is a convenience layer; every privileged operation is also checked by the Worker.
 let ownerSessionValid = false;
 let ownerSessionCheck = null;
@@ -243,7 +299,7 @@ function renderAdminTable() {
 async function showAdminUserDetails(id){
   if(!ownerSessionValid)return;adminUserDetails.hidden=false;adminUserDetails.textContent="Загружаем карточку аккаунта…";
   try{
-    const response=await fetch("/greeting?admin=users&userId="+encodeURIComponent(id),{credentials:"same-origin",cache:"no-store"}),data=await response.json();
+    const response=await fetch("/greeting?userId="+encodeURIComponent(id),{credentials:"same-origin",cache:"no-store"}),data=await response.json();
     if(!response.ok)throw new Error(data.error||"Не удалось загрузить аккаунт.");
     const user=data.user;adminUserDetails.replaceChildren();const heading=document.createElement("strong");heading.textContent="Аккаунт: "+user.login;adminUserDetails.appendChild(heading);
     for(const [label,value] of [["ID",user.id],["Ник Author.Today",user.author_today_nickname],["ID профиля Author.Today",user.author_today_user_id],["Роль",user.role==="admin"?"Администратор":"Пользователь"],["Статус",user.status==="active"?"Активен":"Заблокирован"],["Создан",user.created_at],["Обновлён",user.updated_at]]){const p=document.createElement("p");p.textContent=label+": "+(value||"—");adminUserDetails.appendChild(p);}
@@ -405,63 +461,6 @@ adminBack.addEventListener("click", () => {
 
 
 
-const randomSpinToggle = document.querySelector("#random-spin-toggle");
-// Быстрая раскрутка всегда выключена при открытии страницы.
-let randomSpinEnabled = false;
-randomSpinToggle.checked = false;
-
-const spinWarning = document.createElement("div");
-spinWarning.className = "spin-warning-overlay";
-spinWarning.hidden = true;
-spinWarning.innerHTML = `
-  <section class="spin-warning-dialog" role="dialog" aria-modal="true" aria-labelledby="spin-warning-title" aria-describedby="spin-warning-copy">
-    <div class="spin-warning-symbol" aria-hidden="true">!</div>
-    <p class="spin-warning-eyebrow">ВАЖНО ДЛЯ ВАШЕГО САМОЧУВСТВИЯ</p>
-    <h2 id="spin-warning-title">Быстрая раскрутка</h2>
-    <div id="spin-warning-copy">
-      <p>Интенсивное движение карточек может вызвать головокружение, тошноту, головную боль или зрительный дискомфорт.</p>
-      <p>У людей с фоточувствительной эпилепсией некоторые визуальные эффекты могут спровоцировать приступ.</p>
-      <p class="spin-warning-caution">Если у вас эпилепсия, фоточувствительность или неприятные ощущения от движения на экране, не включайте эту функцию.</p>
-    </div>
-    <div class="spin-warning-actions">
-      <button type="button" class="spin-warning-cancel">Не включать</button>
-      <button type="button" class="spin-warning-confirm">Я ознакомился(лась), включить</button>
-    </div>
-  </section>`;
-document.querySelector("#app").appendChild(spinWarning);
-const spinWarningCancel = spinWarning.querySelector(".spin-warning-cancel");
-const spinWarningConfirm = spinWarning.querySelector(".spin-warning-confirm");
-
-function closeSpinWarning() {
-  spinWarning.hidden = true;
-  randomSpinToggle.checked = false;
-  randomSpinEnabled = false;
-}
-spinWarningCancel.addEventListener("click", closeSpinWarning);
-spinWarningConfirm.addEventListener("click", () => {
-  spinWarning.hidden = true;
-  randomSpinEnabled = true;
-  randomSpinToggle.checked = true;
-  showToast("Быстрая раскрутка включена");
-});
-randomSpinToggle.addEventListener("change", () => {
-  if (randomSpinToggle.checked) {
-    randomSpinToggle.checked = false;
-    randomSpinEnabled = false;
-    spinWarning.hidden = false;
-    spinWarningConfirm.focus();
-    return;
-  }
-  randomSpinEnabled = false;
-  showToast("Быстрая раскрутка отключена");
-});
-
-menuToggle.addEventListener("click", () => {
-  const isOpening = settingsMenu.hidden;
-  settingsMenu.hidden = !isOpening;
-  menuToggle.setAttribute("aria-expanded", String(isOpening));
-});
-
 themeToggle.addEventListener("change", () => {
   document.body.classList.toggle("light-theme", themeToggle.checked);
 });
@@ -498,7 +497,7 @@ camera.position.set(0, 0, 0);
 camera.lookAt(0, 0, -1);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 mount.appendChild(renderer.domElement);
@@ -598,7 +597,10 @@ logoutButton?.addEventListener("click", async () => {
   logoutButton.disabled = true;
   revokeOwnerUi();
   try {
-    const response = await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+    const response = await fetch("/api/auth/logout", {
+      method: "POST",
+      credentials: "same-origin"
+    });
     if (!response.ok) throw new Error("Logout failed");
     location.replace("/");
   } catch {
@@ -609,12 +611,10 @@ logoutButton?.addEventListener("click", async () => {
 
 function makeCoverTexture(index) {
   const canvas = document.createElement("canvas");
-  canvas.width = 384;
-  canvas.height = 540;
+  canvas.width = 768;
+  canvas.height = 1080;
   const ctx = canvas.getContext("2d");
-  // Drawing coordinates below remain in the original 768×1080 design space.
-  // Scale the context to fit the optimized 384×540 backing canvas.
-  ctx.scale(0.5, 0.5);
+  // Render the cover at its full 768×1080 design resolution for sharper detail.
   const palettes = [
     ["#173b5c", "#3986ad"], ["#48234f", "#a04f86"], ["#1d4937", "#4b9b69"],
     ["#263442", "#aebdca"], ["#4b2d1d", "#d06b32"], ["#541c32", "#e05268"]
@@ -647,7 +647,6 @@ function makeCoverTexture(index) {
   ctx.fillText("BOOKSPHERE", 384, 930);
   drawFiligree(ctx, 384, 790, 0.72, "rgba(5,8,14,1)");
   const texture = new THREE.CanvasTexture(canvas);
-  texture.needsUpdate = true;
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
   texture.generateMipmaps = true;
@@ -657,89 +656,6 @@ function makeCoverTexture(index) {
   return texture;
 }
 
-function makeNewYearCoverTexture() {
-  const canvas = document.createElement("canvas"); canvas.width = 384; canvas.height = 540;
-  const ctx = canvas.getContext("2d");
-  const gradient = ctx.createLinearGradient(0, 0, 384, 540);
-  gradient.addColorStop(0, "#0c5546"); gradient.addColorStop(.55, "#123c38"); gradient.addColorStop(1, "#7b2638");
-  ctx.fillStyle = gradient; ctx.fillRect(0, 0, 384, 540);
-  ctx.strokeStyle = "#e8c875"; ctx.lineWidth = 5; ctx.strokeRect(17, 17, 350, 506);
-  ctx.strokeStyle = "rgba(255,235,185,.7)"; ctx.lineWidth = 2; ctx.strokeRect(29, 29, 326, 482);
-  ctx.textAlign = "center"; ctx.fillStyle = "#ffe8aa";
-  ctx.font = "700 20px Georgia"; ctx.fillText("С НОВЫМ ГОДОМ", 192, 105);
-  ctx.font = "76px Georgia"; ctx.fillText("✦", 192, 235);
-  ctx.font = "54px Georgia"; ctx.fillText("❄  ✨  ❄", 192, 330);
-  ctx.font = "700 15px Arial"; ctx.fillText("BOOKSPHERE · 2027", 192, 455);
-  const texture = new THREE.CanvasTexture(canvas); texture.needsUpdate = true; texture.colorSpace = THREE.SRGBColorSpace;
-  texture.generateMipmaps = true; texture.minFilter = THREE.LinearMipmapLinearFilter; texture.magFilter = THREE.LinearFilter;
-  texture.anisotropy = renderer.capabilities.getMaxAnisotropy(); return texture;
-}
-const newYearFriendMaterial = new THREE.MeshStandardMaterial({ map: makeNewYearCoverTexture(), roughness: .72, metalness: .04 });
-
-function addHolidayCardBorder(card) {
-  if (!card || card.userData.holidayBorder) return;
-  // Полностью отключаем обычное свечение на праздничной карточке.
-  card.traverse(object => {
-    if (object.name === "standard-card-edge-glow") object.visible = false;
-  });
-  const border = new THREE.Group();
-  border.name = "holiday-card-border";
-  border.position.z = 0.018;
-  const makeRoundedLine = (width, height, radius, color, opacity) => {
-    const shape = new THREE.Shape();
-    const x = -width / 2, y = -height / 2;
-    shape.moveTo(x + radius, y);
-    shape.lineTo(x + width - radius, y);
-    shape.quadraticCurveTo(x + width, y, x + width, y + radius);
-    shape.lineTo(x + width, y + height - radius);
-    shape.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-    shape.lineTo(x + radius, y + height);
-    shape.quadraticCurveTo(x, y + height, x, y + height - radius);
-    shape.lineTo(x, y + radius);
-    shape.quadraticCurveTo(x, y, x + radius, y);
-    const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(shape.getPoints(12)),
-      new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthTest: true, toneMapped: false }));
-    line.renderOrder = 8;
-    return line;
-  };
-  border.add(makeRoundedLine(1.105, 1.535, 0.095, 0xe7c978, 0.96));
-  const inner = makeRoundedLine(1.055, 1.485, 0.075, 0x8fc69a, 0.72);
-  inner.position.z = 0.001;
-  border.add(inner);
-  const stemMaterial = new THREE.LineBasicMaterial({ color: 0x286b45, depthTest: true });
-  const needleMaterial = new THREE.LineBasicMaterial({ color: 0x78a96f, depthTest: true });
-  for (const side of [-1, 1]) {
-    const stem = [];
-    for (let j = 0; j <= 18; j++) {
-      const t = j / 18;
-      stem.push(new THREE.Vector3(side * (0.485 + 0.018 * Math.sin(t * Math.PI * 2)), -0.59 + t * 1.18, 0.003));
-    }
-    const trunk = new THREE.Line(new THREE.BufferGeometry().setFromPoints(stem), stemMaterial);
-    trunk.renderOrder = 9;
-    border.add(trunk);
-    const branches = [];
-    for (let j = 1; j < 18; j += 2) {
-      const t = j / 18;
-      const yy = -0.59 + t * 1.18;
-      const xx = side * (0.485 + 0.018 * Math.sin(t * Math.PI * 2));
-      for (const direction of [-1, 1]) {
-        const bx = xx - side * 0.075, by = yy + direction * 0.045;
-        branches.push(xx, yy, 0.004, bx, by, 0.004, bx, by, 0.004, bx - side * 0.035, by + direction * 0.035, 0.004);
-      }
-    }
-    const needles = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(branches, 3)), needleMaterial);
-    needles.renderOrder = 9;
-    border.add(needles);
-  }
-  const berries = [];
-  for (const side of [-1, 1]) for (const yy of [-0.43, -0.08, 0.27, 0.48]) berries.push(side * 0.49, yy, 0.008);
-  const berryPoints = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(berries, 3)),
-    new THREE.PointsMaterial({ color: 0xb83c48, size: 0.035, sizeAttenuation: true, depthTest: true }));
-  berryPoints.renderOrder = 10;
-  border.add(berryPoints);
-  card.add(border);
-  card.userData.holidayBorder = border;
-}
 function drawFiligree(ctx, x, y, scale = 1, color = "rgba(5,8,14,1)") {
   ctx.save();
   ctx.translate(x, y);
@@ -866,42 +782,6 @@ sphereConfigs.forEach((config, sphereIndex) => {
 });
 for (const book of clickable) viewedIds.add(book.userData.bookId);
 
-// Все 75 профилей друзей; два клона исключены из адресатов.
-const NEW_YEAR_FRIENDS = [["koks19","https://author.today/u/koks19"],["Максим Коробов","https://author.today/u/brianrocsoe"],["Илья Узун","https://author.today/u/id29865244"],["Марк Чернов","https://author.today/u/mark_iv"],["Кочетков Василий","https://author.today/u/koochur61vlad"],["старый муму","https://author.today/u/dimalogvinenko"],["Kuroky","https://author.today/u/kurokidean"],["Даша Матвеева","https://author.today/u/da6a_mat"],["Тетяна Воробець","https://author.today/u/vorobectetana47"],["Мария Котляр","https://author.today/u/id3658744"],["Кристалл Клиссен","https://author.today/u/klissen"],["Лена Лист","https://author.today/u/lenalist"],["Алина Буква","https://author.today/u/chuzzlya"],["Анна Де Росс","https://author.today/u/annadeross_ra"],["Набирающий Популярность","https://author.today/u/subscribe"],["Филин Железяка","https://author.today/u/eon7777"],["Корвин Винтермор","https://author.today/u/wintermor"],["LandNessidh","https://author.today/u/landnessidh"],["Виктория Роа","https://author.today/u/vroa"],["Shampaniero_j","https://author.today/u/shampanierick"],["Солярис","https://author.today/u/solyris"],["Книжное измерение","https://author.today/u/liyamfantasy1980"],["Андрей Желябов","https://author.today/u/vdcore"],["Ржавый Кот","https://author.today/u/rzhavyikot"],["Катя Нуар","https://author.today/u/katyanuar"],["Дэйрит","https://author.today/u/vinogradovaz"],["Нора Ан","https://author.today/u/nora_an"],["PurpleSlime","https://author.today/u/purpleslime"],["Эйв","https://author.today/u/yumashevamadina"],["Вадим Николаев","https://author.today/u/v_nikolaev"],["Сметанкин Дмитрий","https://author.today/u/rdiclic"],["Дин Констаповски","https://author.today/u/konstapowski"],["Nick Fried","https://author.today/u/korneeva_ksyu"],["Stigma Abyss","https://author.today/u/stigma_abyss"],["Денис Лытарь","https://author.today/u/royalhell"],["Арис Вега","https://author.today/u/stepanisenkoekaterina"],["Люми","https://author.today/u/neurolumi"],["Архипов Иван Геннадьевич","https://author.today/u/superkot12071982"],["Ricardous","https://author.today/u/richard60"],["Тим Бурн","https://author.today/u/timburn"],["Михаил Отравин","https://author.today/u/hastwar"],["Константин Морозов","https://author.today/u/konstantinmorozov3"],["Anira Saif","https://author.today/u/u139anira"],["Случайный путешесвеник","https://author.today/u/opalihinakate"],["Anna Viaro","https://author.today/u/viaro"],["Cyan","https://author.today/u/lucky_cyan"],["Мэри Кин","https://author.today/u/weatherman700"],["Некто Спит","https://author.today/u/sarvaroff92"],["Шиза","https://author.today/u/dmitrijbaranov200"],["Владимир Иванов","https://author.today/u/woodelf"],["Олег Скримин","https://author.today/u/olegskrimin"],["Игра Мирами","https://author.today/u/linaglazneva"],["Алена Корф","https://author.today/u/alena_korf"],["Gwinn","https://author.today/u/gwinnark"],["Limonad","https://author.today/u/limonad"],["Al","https://author.today/u/bav9905890"],["Кобельник Александр Эдгарович","https://author.today/u/istinazakonymirozdaniya"],["Fkyual","https://author.today/u/slojnoigorvolobuev"],["Случайный поэт","https://author.today/u/randomthepoetnew"],["Случайный странник","https://author.today/u/master_opal"],["Княз","https://author.today/u/knyazik"],["Сергей Лисовой","https://author.today/u/dns_logo"],["Андрей Мохов","https://author.today/u/andymokhov"],["Ёлка","https://author.today/u/kochurova_vi"],["Миноваев Фарид","https://author.today/u/pav45"],["Пророк26","https://author.today/u/p2626"],["BAN","https://author.today/u/anatoliybn1"],["Факел","https://author.today/u/fakel21"],["Александр Василевский","https://author.today/u/vasilevszarevo"],["Рене Леблан","https://author.today/u/ele563"],["Ваня Котик","https://author.today/u/strophe23"],["Виликиан","https://author.today/u/yann2011"],["Nikki Milano","https://author.today/u/nikki_milano"],["РобинБобин","https://author.today/u/robinbobin797"],["Lavi","https://author.today/u/lavi_loveless"]].map(([name, url]) => ({ name, url }));
-const NEW_YEAR_GREETINGS = [
-  "Пусть новый год принесёт тебе вдохновение, радость и истории, которые захочется перечитывать!",
-  "Желаю, чтобы впереди было больше счастливых открытий, тёплых встреч и смелых мечтаний!",
-  "Пусть каждый день нового года будет наполнен добром, уютом и приятными сюрпризами!",
-  "Желаю яркого года, творческих успехов и исполнения самых заветных желаний!",
-  "Пусть удача сопровождает тебя, а рядом всегда будут хорошие люди и любимые истории!",
-  "Пусть новый год подарит много поводов улыбаться, вдохновляться и гордиться собой!",
-  "Желаю новых впечатлений, душевного тепла и прекрасных страниц в твоей истории!",
-  "Пусть мечты становятся планами, планы — достижениями, а каждый день приносит радость!",
-  "Желаю здоровья, спокойствия, творческой энергии и множества счастливых моментов!",
-  "Пусть в новом году будет больше света, волшебства и приятных неожиданностей!"
-];
-function shuffleItems(items) {
-  const result = [...items];
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
-  }
-  return result;
-}
-// Два клона исключены из адресатов: остаются ровно 60 аккаунтов, включая оригинал.
-const excludedCloneUrls = new Set([
-  "https://author.today/u/randomthepoetnew",
-  "https://author.today/u/opalihinakate"
-]);
-const eligibleNewYearFriends = NEW_YEAR_FRIENDS.filter(friend => !excludedCloneUrls.has(friend.url));
-const friendGreetingArchive = shuffleItems(eligibleNewYearFriends).map((friend, index) => ({
-  ...friend,
-  greeting: friend.url === "https://author.today/u/master_opal"
-    ? "С Новым годом, Случайный странник! Пусть новый год принесёт тебе вдохновение и удачу, а гурьба твоих Случайных клонов — Случайный поэт и Случайный путешесвеник — продолжает добавлять весёлой путаницы в книжное измерение!"
-    : NEW_YEAR_GREETINGS[index % NEW_YEAR_GREETINGS.length]
-}));
-
-
 countNode.textContent = String(clickable.length);
 
 const raycaster = new THREE.Raycaster();
@@ -969,7 +849,7 @@ function makeBackTexture(work) {
   canvas.width = 384 * textureScale;
   canvas.height = 540 * textureScale;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Не удалось создать 2D-контекст текстуры оборотной стороны.");
+  if (!ctx) throw new Error("Не удалось создать 2D-контекст обратной стороны карточки.");
   ctx.scale(textureScale, textureScale);
   const gradient = ctx.createLinearGradient(0, 0, 384, 540);
   gradient.addColorStop(0, "#26374b");
@@ -1028,6 +908,71 @@ function makeBackTexture(work) {
 }
 
 
+function addHolidayCardBorder(card) {
+  if (!card || card.userData.holidayBorder) return;
+  // Полностью отключаем обычное свечение на праздничной карточке.
+  card.traverse(object => {
+    if (object.name === "standard-card-edge-glow") object.visible = false;
+  });
+  const border = new THREE.Group();
+  border.name = "holiday-card-border";
+  border.position.z = 0.018;
+  const makeRoundedLine = (width, height, radius, color, opacity) => {
+    const shape = new THREE.Shape();
+    const x = -width / 2, y = -height / 2;
+    shape.moveTo(x + radius, y);
+    shape.lineTo(x + width - radius, y);
+    shape.quadraticCurveTo(x + width, y, x + width, y + radius);
+    shape.lineTo(x + width, y + height - radius);
+    shape.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+    shape.lineTo(x + radius, y + height);
+    shape.quadraticCurveTo(x, y + height, x, y + height - radius);
+    shape.lineTo(x, y + radius);
+    shape.quadraticCurveTo(x, y, x + radius, y);
+    const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(shape.getPoints(12)),
+      new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthTest: true, toneMapped: false }));
+    line.renderOrder = 8;
+    return line;
+  };
+  border.add(makeRoundedLine(1.105, 1.535, 0.095, 0xe7c978, 0.96));
+  const inner = makeRoundedLine(1.055, 1.485, 0.075, 0x8fc69a, 0.72);
+  inner.position.z = 0.001;
+  border.add(inner);
+  const stemMaterial = new THREE.LineBasicMaterial({ color: 0x286b45, depthTest: true });
+  const needleMaterial = new THREE.LineBasicMaterial({ color: 0x78a96f, depthTest: true });
+  for (const side of [-1, 1]) {
+    const stem = [];
+    for (let j = 0; j <= 18; j++) {
+      const t = j / 18;
+      stem.push(new THREE.Vector3(side * (0.485 + 0.018 * Math.sin(t * Math.PI * 2)), -0.59 + t * 1.18, 0.003));
+    }
+    const trunk = new THREE.Line(new THREE.BufferGeometry().setFromPoints(stem), stemMaterial);
+    trunk.renderOrder = 9;
+    border.add(trunk);
+    const branches = [];
+    for (let j = 1; j < 18; j += 2) {
+      const t = j / 18;
+      const yy = -0.59 + t * 1.18;
+      const xx = side * (0.485 + 0.018 * Math.sin(t * Math.PI * 2));
+      for (const direction of [-1, 1]) {
+        const bx = xx - side * 0.075, by = yy + direction * 0.045;
+        branches.push(xx, yy, 0.004, bx, by, 0.004, bx, by, 0.004, bx - side * 0.035, by + direction * 0.035, 0.004);
+      }
+    }
+    const needles = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(branches, 3)), needleMaterial);
+    needles.renderOrder = 9;
+    border.add(needles);
+  }
+  const berries = [];
+  for (const side of [-1, 1]) for (const yy of [-0.43, -0.08, 0.27, 0.48]) berries.push(side * 0.49, yy, 0.008);
+  const berryPoints = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(berries, 3)),
+    new THREE.PointsMaterial({ color: 0xb83c48, size: 0.035, sizeAttenuation: true, depthTest: true }));
+  berryPoints.renderOrder = 10;
+  border.add(berryPoints);
+  card.add(border);
+  card.userData.holidayBorder = border;
+}
+
 function makeFriendGreetingTexture(friend) {
   const canvas = document.createElement("canvas");
   const scale = Math.max(1, Math.min(4, Math.floor(renderer.capabilities.maxTextureSize / 540)));
@@ -1051,6 +996,7 @@ function makeFriendGreetingTexture(friend) {
   texture.generateMipmaps = true; texture.minFilter = THREE.LinearMipmapLinearFilter; texture.magFilter = THREE.LinearFilter;
   texture.anisotropy = renderer.capabilities.getMaxAnisotropy(); return texture;
 }
+
 
 function createWorkInfoObject(work) {
   const element = document.createElement("article");
@@ -1104,57 +1050,12 @@ function addBookSelectionHighlight(book) {
   shape.quadraticCurveTo(x, y, x + radius, y);
   const points = shape.getPoints(120).map(point => new THREE.Vector3(point.x, point.y, 0.022));
   const outline = new THREE.Group();
-  outline.name = book.userData.isNewYearCard ? "holiday-candy-cane-selection" : "standard-selection-outline";
-  if (book.userData.isNewYearCard) {
-    // Use equally spaced samples of the rounded-rectangle path and a dense
-    // arc-length lookup. TubeGeometry then advances its UVs by equal distances
-    // along the complete perimeter, rather than by uneven curve parameters.
-    const spacedPoints = shape.getSpacedPoints(2048).map(point => new THREE.Vector3(point.x, point.y, 0.022));
-    const path = new THREE.CatmullRomCurve3(spacedPoints, true, "centripetal");
-    path.arcLengthDivisions = 8192;
-    path.updateArcLengths();
-
-    // 64 identical red bands and 64 identical white gaps. The half-band
-    // offset makes the texture seamless where the closed tube joins itself.
-    const stripeCanvas = document.createElement("canvas");
-    stripeCanvas.width = 2048;
-    stripeCanvas.height = 64;
-    const stripeContext = stripeCanvas.getContext("2d");
-    stripeContext.fillStyle = "#fff7ed";
-    stripeContext.fillRect(0, 0, stripeCanvas.width, stripeCanvas.height);
-    stripeContext.fillStyle = "#c92838";
-    const bandWidth = 16;
-    const period = bandWidth * 2;
-    const bandCount = stripeCanvas.width / period;
-    for (let index = 0; index < bandCount; index++) {
-      stripeContext.fillRect(bandWidth / 2 + index * period, 0, bandWidth, stripeCanvas.height);
-    }
-    const stripeTexture = new THREE.CanvasTexture(stripeCanvas);
-    stripeTexture.colorSpace = THREE.SRGBColorSpace;
-    stripeTexture.wrapS = THREE.ClampToEdgeWrapping;
-    stripeTexture.wrapT = THREE.ClampToEdgeWrapping;
-    // Avoid mipmap averaging that can visually merge neighboring bands.
-    stripeTexture.generateMipmaps = false;
-    stripeTexture.minFilter = THREE.LinearFilter;
-    stripeTexture.magFilter = THREE.LinearFilter;
-    stripeTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    const candyGeometry = new THREE.TubeGeometry(path, 4096, 0.025, 8, true);
-    const candyTube = new THREE.Mesh(
-      candyGeometry,
-      new THREE.MeshBasicMaterial({ map: stripeTexture, depthTest: true, toneMapped: false })
-    );
-    outline.add(candyTube);
-  } else {
-    const geometry = new THREE.BufferGeometry().setFromPoints(points);
-    const material = new THREE.LineBasicMaterial({
-      color: 0xffd58a,
-      transparent: true,
-      opacity: 1,
-      depthTest: false,
-      toneMapped: false
-    });
-    outline.add(new THREE.LineLoop(geometry, material));
-  }
+  outline.name = "standard-selection-outline";
+  const geometry = new THREE.BufferGeometry().setFromPoints(points);
+  const material = new THREE.LineBasicMaterial({
+    color: 0xffd58a, transparent: true, opacity: 1, depthTest: false, toneMapped: false
+  });
+  outline.add(new THREE.LineLoop(geometry, material));
   outline.position.z = 0;
   outline.renderOrder = 10;
   book.add(outline);
@@ -1174,6 +1075,7 @@ function removeBookSelectionHighlight(book) {
 }
 
 function pickBook(event) {
+  if (menusAreOpen()) return;
   // Пока карточка только выделена, разрешаем заменить выбор другим нажатием.
   // После запуска подбора или переворота блокируем переключение до завершения действия.
   if (interactionBusy || (selectedBook && actionStage !== "selected")) return;
@@ -1642,11 +1544,12 @@ function animateCardMist(book) {
 }
 
 function chooseSelectedBook() {
-  if (!selectedBook || interactionBusy) return;
+  if (menusAreOpen() || !selectedBook || interactionBusy) return;
   interactionBusy = true;
   primaryButton.disabled = true;
   selectedWork = null;
   let flightArrived = false;
+  let backTextureReady = false;
   let workLoadError = false;
   const book = selectedBook;
   const ring = selectedRing;
@@ -1681,8 +1584,7 @@ function chooseSelectedBook() {
   book.material = book.material.clone();
   book.material.side = THREE.DoubleSide;
 
-  const friendCard = book.userData.friendCard || null;
-  setActionStage("flying", friendCard ? "Готовим новогоднее поздравление…" : "Подбираем случайное произведение…");
+  setActionStage("flying", "Подбираем случайное произведение…");
   const targetDirection = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
   const targetPosition = camera.position.clone().add(targetDirection.multiplyScalar(3.5));
   const startPosition = book.position.clone();
@@ -1690,9 +1592,7 @@ function chooseSelectedBook() {
   const startTime = performance.now();
   const duration = 950;
 
-  const workPromise = friendCard
-    ? Promise.resolve({ id: null, title: `С Новым годом, ${friendCard.name}!`, authors: [friendCard.name], url: friendCard.url, friendCard })
-    : resolveRandomWork();
+  const workPromise = resolveRandomWork();
   function fly(now) {
     const raw = Math.min(1, (now - startTime) / duration);
     const t = 1 - Math.pow(1 - raw, 3);
@@ -1702,66 +1602,72 @@ function chooseSelectedBook() {
     else {
       book.position.copy(targetPosition);
       flightArrived = true;
-      setActionStage("arrived", workLoadError
-        ? "Не удалось подготовить оборот карточки. Закройте её и попробуйте снова."
-        : (selectedWork
-          ? (selectedWork.friendCard ? "Новогоднее поздравление готово — переверните карточку" : "Произведение готово — переверните карточку")
-          : (book.userData.friendCard ? "Карточка перед вами — готовим поздравление" : "Карточка перед вами — загружаем данные произведения")));
-      primaryButton.disabled = !selectedWork || workLoadError;
+      setActionStage("arrived", selectedWork && backTextureReady
+        ? "Произведение готово — переверните карточку"
+        : "Карточка перед вами — подготавливаем обратную сторону");
+      primaryButton.disabled = !selectedWork || !backTextureReady;
       interactionBusy = false;
     }
   }
   requestAnimationFrame(fly);
 
   workPromise.then(work => {
-    // Prepare the complete reverse side before marking the work as ready.
-    const backTexture = friendCard ? makeFriendGreetingTexture(friendCard) : makeBackTexture(work);
-    const backMaterial = new THREE.MeshBasicMaterial({ map: backTexture, side: THREE.FrontSide });
+    selectedWork = work;
+    // Build and upload the reverse-side canvas texture while the selected card is flying.
+    const backTexture = makeBackTexture(work);
     book.userData.preloadedBackTexture?.dispose();
     book.userData.preloadedBackMaterial?.dispose();
     book.userData.preloadedBackTexture = backTexture;
-    book.userData.preloadedBackMaterial = backMaterial;
-    workLoadError = false;
-    selectedWork = work;
+    book.userData.preloadedBackMaterial = new THREE.MeshBasicMaterial({ map: backTexture });
+    backTextureReady = true;
     if (flightArrived) {
-      actionStatus.textContent = friendCard ? "Новогоднее поздравление готово — переверните карточку" : "Произведение готово — переверните карточку";
+      actionStatus.textContent = "Произведение готово — переверните карточку";
       primaryButton.disabled = false;
+      interactionBusy = false;
     }
   }).catch(error => {
     console.error("BookSphere randomizer error:", error);
-    // Keep the card usable even if the work lookup or rich texture preparation fails.
+    selectedWork = {
+      title: "Не удалось загрузить книгу",
+      authors: ["Данные произведения временно недоступны"],
+      url: null
+    };
+    workLoadError = true;
     try {
-      const fallbackPixels = new Uint8Array([
-        28, 42, 61, 255, 38, 55, 77, 255,
-        38, 55, 77, 255, 28, 42, 61, 255
-      ]);
-      const fallbackTexture = new THREE.DataTexture(fallbackPixels, 2, 2, THREE.RGBAFormat);
-      fallbackTexture.colorSpace = THREE.SRGBColorSpace;
-      fallbackTexture.needsUpdate = true;
-      const fallbackMaterial = new THREE.MeshBasicMaterial({ map: fallbackTexture, side: THREE.FrontSide });
+      // Keep the card usable even if Author.Today or canvas texture creation fails.
+      // Use the same designed BookSphere reverse-side artwork as the normal
+      // path; never expose the 2×2 diagnostic DataTexture as a visible card.
+      const fallbackTexture = makeBackTexture({
+        title: "Произведение временно недоступно",
+        authors: ["Попробуйте выбрать другую карточку"],
+        audioBook: false
+      });
       book.userData.preloadedBackTexture?.dispose();
       book.userData.preloadedBackMaterial?.dispose();
       book.userData.preloadedBackTexture = fallbackTexture;
-      book.userData.preloadedBackMaterial = fallbackMaterial;
-      selectedWork = { id: null, title: "Произведение", authors: [], url: null };
-      workLoadError = false;
+      book.userData.preloadedBackMaterial = new THREE.MeshBasicMaterial({
+        map: fallbackTexture,
+        side: THREE.FrontSide
+      });
+      backTextureReady = true;
       actionStatus.textContent = "Данные произведения недоступны, но карточку можно перевернуть.";
-      if (flightArrived) primaryButton.disabled = false;
+      if (flightArrived) {
+        primaryButton.disabled = false;
+        interactionBusy = false;
+      }
     } catch (fallbackError) {
       console.error("BookSphere fallback texture error:", fallbackError);
-      selectedWork = null;
-      workLoadError = true;
-      actionStatus.textContent = "Не удалось подготовить карточку. Попробуйте обновить страницу.";
-      if (flightArrived) primaryButton.disabled = true;
+      actionStatus.textContent = "Не удалось подготовить обратную сторону карточки.";
+      primaryButton.disabled = true;
+      if (flightArrived) interactionBusy = false;
     }
-    if (flightArrived) interactionBusy = false;
   });
   selectedBook = book;
   selectedRing = null;
 }
 
 function flipSelectedBook() {
-  if (!selectedBook || !selectedWork || interactionBusy) return;
+  if (menusAreOpen() || !selectedBook || !selectedWork || interactionBusy) return;
   removeBookSelectionHighlight(selectedBook);
   interactionBusy = true;
   primaryButton.disabled = true;
@@ -1771,19 +1677,15 @@ function flipSelectedBook() {
   const backMaterial = book.userData.preloadedBackMaterial;
   if (!backTexture || !backMaterial) {
     interactionBusy = false;
-    primaryButton.disabled = false;
-    showToast("Текстура обратной стороны ещё загружается. Попробуйте через секунду.");
+    primaryButton.disabled = true;
+    actionStatus.textContent = "Обратная сторона ещё подготавливается. Подождите немного.";
+    showToast("Карточка ещё подготавливается. Кнопка станет доступна автоматически.");
     return;
   }
   const reverseSide = new THREE.Mesh(sharedBookGeometry, backMaterial);
   reverseSide.position.z = -0.003;
   reverseSide.rotation.y = Math.PI;
-  // Для новогодних карточек на обороте используем праздничную рамку,
-  // а не стандартное свечение обычной карточки.
-  const isHolidayCard = Boolean(book.userData.isNewYearCard || book.userData.friendCard);
-  if (isHolidayCard) {
-    addHolidayCardBorder(reverseSide);
-  } else {
+  {
     const reverseEdgeGlow = new THREE.Mesh(
       sharedBookGeometry,
       new THREE.MeshBasicMaterial({
@@ -1815,12 +1717,10 @@ function flipSelectedBook() {
     if (raw < 1) requestAnimationFrame(flip);
     else {
       book.quaternion.copy(flipQuaternion);
-      const isFriendGreeting = Boolean(selectedWork?.friendCard);
-      actionPanel.classList.toggle("is-new-year-greeting", isFriendGreeting);
-      setActionStage("revealed", isFriendGreeting ? `С Новым годом, ${selectedWork.friendCard.name}!` : "Случайная книга Author.Today");
-      openButton.textContent = isFriendGreeting ? "Открыть профиль" : "Открыть книгу";
+      setActionStage("revealed", "Случайная книга Author.Today");
+      openButton.textContent = "Открыть книгу";
       openButton.disabled = !selectedWork.url;
-      openButton.title = isFriendGreeting ? "Открыть профиль друга на Author.Today" : "Открыть произведение на Author.Today";
+      openButton.title = "Открыть произведение на Author.Today";
       interactionBusy = false;
     }
   }
@@ -1828,7 +1728,7 @@ function flipSelectedBook() {
 }
 
 async function chooseRandomCard() {
-  if (interactionBusy || selectedBook || actionStage !== "idle" || !clickable.length) return;
+  if (menusAreOpen() || interactionBusy || selectedBook || actionStage !== "idle" || !clickable.length) return;
   randomCardButton.disabled = true;
   interactionBusy = true;
 
@@ -1859,15 +1759,17 @@ async function chooseRandomCard() {
 randomCardButton.addEventListener("click", chooseRandomCard);
 
 primaryButton.addEventListener("click", () => {
+  if (menusAreOpen()) return;
   if (actionStage === "selected") chooseSelectedBook();
   else if (actionStage === "arrived") flipSelectedBook();
 });
 openButton.addEventListener("click", () => {
+  if (menusAreOpen()) return;
   if (selectedWork?.url) window.open(selectedWork.url, "_blank", "noopener,noreferrer");
 });
 
 closeButton.addEventListener("click", () => {
-  if (interactionBusy) return;
+  if (menusAreOpen() || interactionBusy) return;
   if (actionStage === "selected") {
     removeBookSelectionHighlight(selectedBook);
     hideActionPanel();
@@ -2097,7 +1999,11 @@ function exitHolidayRoom(){if(!holidayRoomMode)return;holidayRoomMode=false;main
 roomCodeButton.addEventListener("click",()=>{if(roomCodeInput.value!=="New Year"){showToast("Код не подошёл. Попробуй ещё раз.");roomCodeInput.focus();return;}settingsMenu.hidden=true;menuToggle.setAttribute("aria-expanded","false");roomLoading.hidden=false;roomLoading.querySelector("span").textContent="Готовим подарок…";setTimeout(()=>enterHolidayRoom(),250);});
 const settingsHeading=document.querySelector(".settings-menu-heading"),secretRoomSetting=document.querySelector("#secret-room-setting");let secretHeadingClicks=0,secretHeadingTimer;settingsHeading.addEventListener("click",()=>{secretHeadingClicks++;clearTimeout(secretHeadingTimer);if(secretHeadingClicks>=5){secretRoomSetting.hidden=false;secretHeadingClicks=0;}else{secretHeadingTimer=setTimeout(()=>{secretHeadingClicks=0;},1400);}});roomCodeInput.addEventListener("keydown",ev=>{if(ev.key==="Enter")roomCodeButton.click();});roomExitButton.addEventListener("click",exitHolidayRoom);
 
-function handlePick(event) { if(holidayRoomMode){pickHolidayGift(event);return;} pickBook(event); }
+
+function handlePick(event) {
+  if (holidayRoomMode) { pickHolidayGift(event); return; }
+  pickBook(event);
+}
 
 function updateCamera() {
   camera.rotation.order = "YXZ";
@@ -2106,14 +2012,15 @@ function updateCamera() {
 }
 
 function onPointerDown(event) {
-  if (interactionBusy) return;
-  dragging = true;holidayPointerMoved=false;
+  if (menusAreOpen() || interactionBusy) return;
+  dragging = true;
+  holidayPointerMoved = false;
   lastX = downX = event.clientX;lastY = downY = event.clientY;
   renderer.domElement.setPointerCapture?.(event.pointerId);
 }
 function onPointerMove(event) {
-  if (!dragging) return;
-  if (Math.hypot(event.clientX-downX,event.clientY-downY)>5) holidayPointerMoved=true;
+  if (menusAreOpen() || !dragging) return;
+  if (Math.hypot(event.clientX - downX, event.clientY - downY) > 5) holidayPointerMoved = true;
   if (!holidayRoomMode) {
     const deltaX = event.clientX - lastX;
     const deltaY = event.clientY - lastY;
@@ -2125,37 +2032,33 @@ function onPointerMove(event) {
   lastY = event.clientY;
 }
 function onPointerUp(event) {
-  if(!dragging)return;
-  const wasHolidayRoom=holidayRoomMode,wasClick=Math.hypot(event.clientX-downX,event.clientY-downY)<7;
-  dragging=false;if(interactionBusy)return;
-  if(wasHolidayRoom){if(wasClick&&!holidayPointerMoved)handlePick(event);return;}
-  if(wasClick)handlePick(event);
+  if (!dragging) return;
+  const wasHolidayRoom = holidayRoomMode;
+  const wasClick = Math.hypot(event.clientX - downX, event.clientY - downY) < 7;
+  dragging = false;
+  if (menusAreOpen() || interactionBusy) return;
+  if (wasHolidayRoom) {
+    if (wasClick && !holidayPointerMoved) handlePick(event);
+    return;
+  }
+  if (wasClick) handlePick(event);
 }
 renderer.domElement.addEventListener("pointerdown", onPointerDown);
 renderer.domElement.addEventListener("pointermove", onPointerMove);
 renderer.domElement.addEventListener("pointerup", onPointerUp);
 renderer.domElement.addEventListener("pointercancel", () => { dragging = false; });
 
-startButton.addEventListener("click", () => {
-  sphereVeil?.classList.add("hidden");
-  intro.classList.add("hidden");
-  help.style.opacity = "1";
-  setTimeout(() => { intro.hidden = true; }, 650);
-});
-let introDismissed = false;
-renderer.domElement.addEventListener("pointerdown", () => {
-  if (!introDismissed) {
-    introDismissed = true;
-    intro.classList.add("hidden");
-    setTimeout(() => { intro.hidden = true; }, 650);
-  }
-}, { once: true });
+// The intro button is handled by the independent bootstrap script in index.html.
+
 
 const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
-  if (!holidayRoomMode) { for (const ring of rings) ring.group.rotation.y += ring.speed * dt * orbitSpeedMultiplier; stars.rotation.y += dt * 0.002; }
+  if (!holidayRoomMode) {
+    for (const ring of rings) ring.group.rotation.y += ring.speed * dt * orbitSpeedMultiplier;
+    stars.rotation.y += dt * 0.002;
+  }
   renderer.render(scene, camera);
   cssRenderer.render(scene, camera);
 }
