@@ -436,8 +436,8 @@ async function handleAdminData(request, env) {
   const like = "%" + q + "%";
   if (tab === "gifts") {
     const from = "FROM gifts g LEFT JOIN gift_open_events e ON e.gift_id = g.id";
-    const filter = "WHERE (? = '' OR g.recipient LIKE ? OR g.profile_slug LIKE ? OR g.status LIKE ? OR COALESCE(g.redeemed_by, '') LIKE ? OR COALESCE(g.greeting, '') LIKE ? OR COALESCE(e.opened_by, '') LIKE ?)";
-    const filterArgs = [q, like, like, like, like, like, like];
+    const filter = "WHERE (? = '' OR g.recipient LIKE ? OR g.profile_slug LIKE ? OR g.status LIKE ? OR COALESCE(g.redeemed_by, '') LIKE ? OR COALESCE(g.greeting, '') LIKE ? OR COALESCE(e.opened_at, '') LIKE ? OR COALESCE(e.opened_by, '') LIKE ?)";
+    const filterArgs = [q, like, like, like, like, like, like, like];
     const totalRow = await env.ACCOUNTS_DB.prepare("SELECT COUNT(*) AS total, COUNT(DISTINCT CASE WHEN g.status='redeemed' THEN g.id END) AS redeemed " + from + " " + filter).bind(...filterArgs).first();
     const items = await env.ACCOUNTS_DB.prepare("SELECT g.id, e.id AS event_id, g.recipient, g.profile_slug, NULL AS code, g.status, g.redeemed_by, g.redeemed_at, e.opened_at, e.opened_by, g.created_at, g.greeting " + from + " " + filter + " ORDER BY g.id DESC, e.opened_at ASC, e.id ASC LIMIT ? OFFSET ?").bind(...filterArgs, limit, (page - 1) * limit).all();
     return json({ items: items.results || [], total: Number(totalRow?.total || 0), redeemed: Number(totalRow?.redeemed || 0), limit });
