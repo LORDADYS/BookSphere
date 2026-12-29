@@ -413,11 +413,16 @@ async function handleAdminUserUpdate(request, env) {
   if (!existing) return json({ error: "Аккаунт не найден." }, 404);
   const nextRole = role ?? existing.role;
   const nextStatus = status ?? existing.status;
-  await env.ACCOUNTS_DB.prepare("UPDATE users SET role = ?, status = ?, updated_at = ? WHERE id = ?")
-    .bind(nextRole, nextStatus, new Date().toISOString(), id).run();
+  const changes = [
+    env.ACCOUNTS_DB.prepare("UPDATE users SET role = ?, status = ?, updated_at = ? WHERE id = ?")
+      .bind(nextRole, nextStatus, new Date().toISOString(), id)
+  ];
   if (nextStatus === "blocked") {
-    await env.ACCOUNTS_DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id).run();
+    changes.push(env.ACCOUNTS_DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id));
   }
+  // Apply the block and session revocation atomically so a failed revocation
+  // cannot leave an account marked blocked while old sessions remain valid.
+  await env.ACCOUNTS_DB.batch(changes);
   return json({ ok: true, user: { id, role: nextRole, status: nextStatus } });
 }
 
