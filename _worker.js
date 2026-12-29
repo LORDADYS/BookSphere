@@ -426,18 +426,6 @@ async function handleAdminUserUpdate(request, env) {
   return json({ ok: true, user: { id, role: nextRole, status: nextStatus } });
 }
 
-async function handleAdminGiftReissue(request, env) {
-  if (!await isOwnerAdmin(request, env)) return json({ error: "Доступ к админ-панели запрещён." }, 403);
-  const data = await readJson(request);
-  const id = Number(data?.id);
-  if (!Number.isSafeInteger(id) || id <= 0) return json({ error: "Некорректный ID подарка." }, 400);
-  const gift = await env.ACCOUNTS_DB.prepare("SELECT id, status FROM gifts WHERE id = ?").bind(id).first();
-  if (!gift) return json({ error: "Подарок не найден." }, 404);
-  if (gift.status !== "redeemed") return json({ error: "Повторно выдать можно только уже полученный подарок." }, 409);
-  await env.ACCOUNTS_DB.prepare("UPDATE gifts SET status = 'issued', redeemed_by = NULL, redeemed_at = NULL WHERE id = ? AND status = 'redeemed'").bind(id).run();
-  return json({ ok: true, id, status: "issued" });
-}
-
 async function handleAdminData(request, env) {
   if (!await isOwnerAdmin(request, env)) return json({ error: "Доступ к админ-панели запрещён." }, 403);
   const url = new URL(request.url);
@@ -532,11 +520,6 @@ export default {
         console.error("Three.js dependency proxy failed", error);
         return new Response("Three.js dependency unavailable", { status: 502 });
       }
-    }
-
-    if (path === "/api/admin/gifts/reissue" && method === "POST") {
-      if (request.headers.get("Origin") && request.headers.get("Origin") !== url.origin) return json({ error: "Origin not allowed." }, 403);
-      return handleAdminGiftReissue(request, env);
     }
 
     if (path === "/api/admin/users/update" && method === "POST") {
