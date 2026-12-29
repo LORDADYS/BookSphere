@@ -467,3 +467,14 @@ button:active, a:active, [role="button"]:active {
 .admin-user-details strong { color:#e8d0a8; font-size:13px; }
 .admin-toolbar select { min-width:125px; }
 @media(max-width:650px) { .admin-user-details { margin-left:13px; margin-right:13px; } .admin-toolbar select { width:100%; } }
+
+
+/* Admin dialogs stay inside the BookSphere interface. */
+.admin-confirm-layer { position:absolute; inset:0; z-index:30; display:grid; place-items:center; padding:20px; background:rgba(3,7,14,.76); backdrop-filter:blur(5px); border-radius:inherit; }
+.admin-confirm-card { width:min(100%,430px); padding:23px; border:1px solid rgba(197,167,122,.48); border-radius:10px; background:#111d2e; color:#f2e6d2; box-shadow:0 22px 70px #0009; }
+.admin-confirm-card h3 { margin:0 0 10px; color:#e8d0a8; font:600 20px/1.25 Georgia,serif; }
+.admin-confirm-card p { margin:0; color:#c4cede; font-size:13px; line-height:1.6; }
+.admin-confirm-actions { display:flex; justify-content:flex-end; gap:9px; margin-top:20px; }
+.admin-confirm-actions button { padding:9px 13px; border:1px solid rgba(197,167,122,.42); border-radius:5px; background:#1b2a40; color:#edf1f8; font:inherit; font-size:12px; cursor:pointer; }
+.admin-confirm-actions .admin-confirm-accept { background:#c5a77a; color:#17130b; font-weight:700; }
+.admin-table td button:disabled { opacity:.5; cursor:wait; }
