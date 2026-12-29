@@ -465,3 +465,53 @@ a:focus:not(:focus-visible),
 button:active, a:active, [role="button"]:active {
   transition-duration: 60ms !important;
 }
+
+
+/* Public admin controls ported from the verified experimental build. */
+/* Experimental admin user controls and account details. */
+
+.admin-toolbar select,.admin-table td select,.admin-table td button,.admin-user-details button { border:1px solid rgba(197,167,122,.38); border-radius:5px; padding:8px 9px; background:#172338; color:#edf1f8; font:inherit; font-size:11px; }
+.admin-table td button,.admin-user-details button { margin:3px 4px 3px 0; cursor:pointer; }
+.admin-table td select { max-width:145px; margin:3px 4px 3px 0; }
+.admin-table td button:disabled { opacity:.5; cursor:wait; }
+.admin-user-details { margin:0 22px 12px; padding:13px 15px; border:1px solid rgba(197,167,122,.3); border-radius:6px; background:rgba(197,167,122,.07); color:#d8deea; font-size:11px; }
+.admin-user-details p { margin:6px 0; overflow-wrap:anywhere; }
+.admin-user-details strong { color:#e8d0a8; font-size:13px; }
+.admin-toolbar select { min-width:125px; }
+@media(max-width:650px) { .admin-user-details { margin-left:13px; margin-right:13px; } .admin-toolbar select { width:100%; } }
+
+
+/* Admin dialogs stay inside the BookSphere interface. */
+.admin-confirm-layer { position:absolute; inset:0; z-index:30; display:grid; place-items:center; padding:20px; background:rgba(3,7,14,.76); backdrop-filter:blur(5px); border-radius:inherit; }
+.admin-confirm-card { width:min(100%,430px); padding:23px; border:1px solid rgba(197,167,122,.48); border-radius:10px; background:#111d2e; color:#f2e6d2; box-shadow:0 22px 70px #0009; }
+.admin-confirm-card h3 { margin:0 0 10px; color:#e8d0a8; font:600 20px/1.25 Georgia,serif; }
+.admin-confirm-card p { margin:0; color:#c4cede; font-size:13px; line-height:1.6; }
+.admin-confirm-actions { display:flex; justify-content:flex-end; gap:9px; margin-top:20px; }
+.admin-confirm-actions button { padding:9px 13px; border:1px solid rgba(197,167,122,.42); border-radius:5px; background:#1b2a40; color:#edf1f8; font:inherit; font-size:12px; cursor:pointer; }
+.admin-confirm-actions .admin-confirm-accept { background:#c5a77a; color:#17130b; font-weight:700; }
+.admin-table td button:disabled { opacity:.5; cursor:wait; }
+
+.admin-dialog { position:relative; }
+
+
+/* Custom in-site dropdowns for the Users admin panel. */
+.admin-native-select { display:none!important; }
+.admin-select { position:relative; display:inline-block; min-width:132px; max-width:100%; vertical-align:middle; font:inherit; }
+.admin-toolbar .admin-select { min-width:145px; }
+.admin-select-trigger { display:flex; align-items:center; justify-content:space-between; gap:14px; width:100%; min-height:36px; padding:8px 11px; border:1px solid rgba(197,167,122,.38); border-radius:7px; background:rgba(20,27,42,.94); color:#e9edf5; font:inherit; font-size:12px; text-align:left; cursor:pointer; transition:border-color .16s,background .16s; }
+.admin-select-trigger:hover,.admin-select-trigger:focus-visible,.admin-select-trigger[aria-expanded="true"] { border-color:#d9bd91; background:rgba(197,167,122,.12); outline:none; }
+.admin-select-arrow { color:#d9bd91; font-size:16px; line-height:1; }
+.admin-select-menu { position:absolute; z-index:10020; top:calc(100% + 6px); left:0; width:max(100%,170px); max-height:220px; overflow:auto; padding:5px; border:1px solid rgba(197,167,122,.42); border-radius:8px; background:#171e2d; box-shadow:0 12px 32px rgba(0,0,0,.38); }
+.admin-select-menu[hidden] { display:none!important; }
+.admin-select-option { display:block; width:100%; padding:9px 10px; border:0; border-radius:5px; background:transparent; color:#dfe5ef; font:inherit; font-size:12px; text-align:left; cursor:pointer; }
+.admin-select-option:hover,.admin-select-option:focus-visible { background:rgba(197,167,122,.15); outline:none; }
+.admin-select-option.selected { color:#e8d0a7; background:rgba(197,167,122,.12); }
+.admin-user-controls { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin-top:8px; }
+.admin-user-controls .admin-select { min-width:120px; }
+.admin-user-save { padding:8px 11px; border:1px solid rgba(197,167,122,.45); border-radius:6px; background:rgba(197,167,122,.13); color:#e8d8bd; font:inherit; font-size:11px; cursor:pointer; }
+.admin-user-save:hover { background:rgba(197,167,122,.24); }
+body.light-theme .admin-select-trigger { background:#fff; color:#293247; }
+body.light-theme .admin-select-menu { background:#fff; border-color:rgba(135,105,65,.35); box-shadow:0 12px 30px rgba(30,40,60,.18); }
+body.light-theme .admin-select-option { color:#293247; }
+body.light-theme .admin-select-option.selected { color:#76572e; background:rgba(197,167,122,.18); }
+@media(max-width:650px) { .admin-toolbar .admin-select { min-width:calc(50% - 5px); } .admin-user-controls { align-items:stretch; } .admin-user-controls .admin-select { flex:1 1 100%; } .admin-user-controls .admin-select-menu { width:100%; } }
