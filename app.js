@@ -177,7 +177,7 @@ function closeAdminPanel() {
 }
 function renderAdminTable() {
   const isGifts = adminTab === "gifts";
-  const columns = isGifts ? [["id","ID"],["recipient","Получатель"],["profile_slug","Профиль"],["code","Код"],["status","Статус"],["redeemed_by","Кто получил"],["redeemed_at","Дата получения"],["created_at","Создан"],["greeting","Поздравление"],["gift_actions","Действия"]] : [["id","ID"],["login","Логин"],["author_today_nickname","Author.Today"],["author_today_user_id","ID профиля"],["role","Роль"],["status","Статус"],["created_at","Создан"],["actions","Управление"]];
+  const columns = isGifts ? [["id","ID"],["recipient","Получатель"],["profile_slug","Профиль"],["code","Код"],["status","Статус"],["redeemed_by","Кто получил"],["redeemed_at","Дата получения"],["created_at","Создан"],["greeting","Поздравление"]] : [["id","ID"],["login","Логин"],["author_today_nickname","Author.Today"],["author_today_user_id","ID профиля"],["role","Роль"],["status","Статус"],["created_at","Создан"],["actions","Управление"]];
   adminHead.replaceChildren();
   const headerRow=document.createElement("tr");
   for(const [,label] of columns){const th=document.createElement("th");th.textContent=label;headerRow.appendChild(th);}
@@ -186,7 +186,7 @@ function renderAdminTable() {
     const tr=document.createElement("tr");
     for(const [key] of columns){
       const td=document.createElement("td"),value=item[key];
-      if(isGifts&&key==="gift_actions"){ if(item.status==="redeemed"){ const reissue=document.createElement("button"); reissue.type="button"; reissue.textContent="Повторно выдать"; reissue.addEventListener("click",()=>reissueGift(item,reissue)); td.appendChild(reissue); } else { td.textContent="—"; } }else if(isGifts&&key==="code"){ td.textContent="Не хранится в открытом виде"; }else if(!isGifts&&key==="actions"){
+      if(isGifts&&key==="code"){ td.textContent="Не хранится в открытом виде"; }else if(!isGifts&&key==="actions"){
         const details=document.createElement("button");details.type="button";details.textContent="Подробнее";details.addEventListener("click",()=>showAdminUserDetails(item.id));td.appendChild(details);
         if(Number(item.id)!==1){
           const role=document.createElement("select");role.setAttribute("aria-label","Роль аккаунта");
@@ -213,18 +213,6 @@ async function showAdminUserDetails(id){
     for(const [label,value] of [["ID",user.id],["Ник Author.Today",user.author_today_nickname],["ID профиля Author.Today",user.author_today_user_id],["Роль",user.role==="admin"?"Администратор":"Пользователь"],["Статус",user.status==="active"?"Активен":"Заблокирован"],["Создан",user.created_at],["Обновлён",user.updated_at]]){const p=document.createElement("p");p.textContent=label+": "+(value||"—");adminUserDetails.appendChild(p);}
     const close=document.createElement("button");close.type="button";close.textContent="Скрыть";close.addEventListener("click",()=>{adminUserDetails.hidden=true;adminUserDetails.replaceChildren();});adminUserDetails.appendChild(close);
   }catch(error){adminUserDetails.textContent=error.message||"Ошибка загрузки.";}
-}
-async function reissueGift(item, button) {
-  if (!ownerSessionValid || !item?.id) return;
-  const approved = await confirmAdminAction("Повторная выдача подарка", "Подарок для «" + (item.recipient || "получателя") + "» снова станет доступен для получения. Продолжить?", "Разрешить повторно");
-  if (!approved) return;
-  button.disabled = true;
-  try {
-    const response = await fetch("/api/admin/gifts/reissue", {method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:item.id})});
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Не удалось повторно выдать подарок.");
-    await loadAdminData();
-  } catch (error) { adminInfo.textContent = error.message || "Ошибка повторной выдачи."; button.disabled = false; }
 }
 async function updateAdminUser(id,role,status,button){
   if(!ownerSessionValid)return;
