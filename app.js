@@ -157,15 +157,28 @@ async function loadAdminData() {
     adminNote.textContent="Доступ разрешён только владельцу сайта.";
   }
 }
-adminOpenButton?.addEventListener("click",()=>{
-  settingsMenu.hidden=true; menuToggle.setAttribute("aria-expanded","false");
-  adminOverlay.hidden=false; adminTab="users"; adminPage=1; adminSearch.value="";
-  if(adminSectionPicker) adminSectionPicker.hidden=false;
-  if(adminSectionContent) adminSectionContent.hidden=true;
-  if(adminSectionPlaceholder) adminSectionPlaceholder.hidden=true;
-  if(adminBack) adminBack.hidden=true;
-  document.querySelectorAll("[data-admin-tab]").forEach(button=>button.classList.remove("active"));
-  adminCloseButton.focus();
+adminOpenButton?.addEventListener("click",async()=>{
+  adminOpenButton.disabled=true;
+  try {
+    const response=await fetch("/api/auth/session",{credentials:"same-origin",cache:"no-store"});
+    const data=response.ok?await response.json():null;
+    if(!data?.authenticated||!isOwnerAccount(data.user)){
+      removeOwnerOnlyMenu();
+      return;
+    }
+    settingsMenu.hidden=true; menuToggle.setAttribute("aria-expanded","false");
+    adminOverlay.hidden=false; adminTab="users"; adminPage=1; adminSearch.value="";
+    if(adminSectionPicker) adminSectionPicker.hidden=false;
+    if(adminSectionContent) adminSectionContent.hidden=true;
+    if(adminSectionPlaceholder) adminSectionPlaceholder.hidden=true;
+    if(adminBack) adminBack.hidden=true;
+    document.querySelectorAll("[data-admin-tab]").forEach(button=>button.classList.remove("active"));
+    adminCloseButton.focus();
+  } catch {
+    removeOwnerOnlyMenu();
+  } finally {
+    adminOpenButton.disabled=false;
+  }
 });
 adminCloseButton?.addEventListener("click",closeAdminPanel);
 adminOverlay?.addEventListener("click",event=>{if(event.target===adminOverlay)closeAdminPanel();});
