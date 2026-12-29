@@ -1,4 +1,5 @@
 const ALLOWED_ORIGINS = new Set([
+  "https://booksphere-main.pages.dev",
   "https://lordadys.github.io",
   "http://localhost:8000",
   "http://127.0.0.1:8000"
@@ -30,7 +31,7 @@ const GREETING_CODES = {
     "greeting": "С Новым годом! Желаю тебе: больше поводов посмеяться, интересных открытий и хороших новостей."
   },
   "f718a03171c0bcd5d75dd6155c59a8d6639e6de3b10a1a630dec80e8b4966023": {
-    "name": "Kuroky",
+    "name": "llywellyn",
     "greeting": "С Новым годом! Желаю тебе: успешно завершить задуманные проекты, освоить новое и добиться заметных результатов."
   },
   "66483497ded221aefad5ae1fd36cc4b10dfd7f42e656e6a648b788517c54d22b": {
@@ -239,7 +240,7 @@ const GREETING_CODES = {
   },
   "61ceabf8c031c1b0b4982258c98d66c416490ecf525f27628c06e28af0f034dd": {
     "name": "Княз",
-    "greeting": "С Новым годом! Желаю тебе: полезного опыта, интересных знакомств и новых ориентиров."
+    "greeting": "С Новым годом! Желаю, чтобы в новом году твоя RealRPG наконец перестала жить исключительно в планах и получила первую главу, героев и собственный мир. А то проект уже столько ждёт автора, что скоро сам начнёт писать себя! Пусть вдохновение не только приходит, но и добирается до клавиатуры — очень хочется увидеть, как эта задумка оживёт."
   },
   "85a6da82e300f117aa83a53eb2f1f1cef4fb234b2d8e19237f986c6301e4856f": {
     "name": "Сергей Лисовой",
@@ -305,13 +306,40 @@ const GREETING_CODES = {
   "549e95699b312b01573988a632f9e111672667995639ddcdd9f705f314547417": {
     "name": "Ксения Родионова",
     "greeting": "С Новым годом! Желаю тебе радостных событий, удачных начинаний и побольше приятных открытий на каждом шагу."
-  }
+  },
+  "53be5294feed73ae588b4571ef68c98754765a17db7b72303ae6bea7cbbdab2c": {"name":"Vitya Pupkin","greeting":"С Новым годом, Витя! Желаю тебе вдохновения для BookSphere, удачных идей, интересных книг и чтобы каждый задуманный проект постепенно становился реальностью. Пусть впереди будет много хороших открытий и поводов гордиться своей работой."}
 };
+
+const GREETING_PROFILE_SLUGS = {"vitya pupkin":"vitya_pupkin","koks19":"koks19","максим коробов":"brianrocsoe","илья узун":"id29865244","марк чернов":"mark_iv","кочетков василий":"koochur61vlad","старый муму":"dimalogvinenko","llywellyn":"llywellyn","даша матвеева":"da6a_mat","тетяна воробець":"vorobectetana47","мария котляр":"id3658744","кристалл клиссен":"klissen","лена лист":"lenalist","алина буква":"chuzzlya","анна де росс":"annadeross_ra","набирающий популярность":"subscribe","филин железяка":"eon7777","корвин винтермор":"wintermor","landnessidh":"landnessidh","виктория роа":"vroa","shampaniero_j":"shampanierick","солярис":"solyris","книжное измерение":"liyamfantasy1980","андрей желябов":"vdcore","ржавый кот":"rzhavyikot","катя нуар":"katyanuar","дэйрит":"vinogradovaz","нора ан":"nora_an","purpleslime":"purpleslime","эйв":"yumashevamadina","вадим николаев":"v_nikolaev","сметанкин дмитрий":"rdiclic","дин констаповски":"konstapowski","nick fried":"korneeva_ksyu","stigma abyss":"stigma_abyss","денис лытарь":"royalhell","арис вега":"stepanisenkoekaterina","люми":"neurolumi","архипов иван геннадьевич":"superkot12071982","ricardous":"richard60","тим бурн":"timburn","михаил отравин":"hastwar","константин морозов":"konstantinmorozov3","anira saif":"u139anira","anna viaro":"viaro","cyan":"lucky_cyan","мэри кин":"weatherman700","некто спит":"sarvaroff92","шиза":"dmitrijbaranov200","владимир иванов":"woodelf","олег скримин":"olegskrimin","игра мирами":"linaglazneva","алена корф":"alena_korf","gwinn":"gwinnark","limonad":"limonad","al":"bav9905890","кобельник александр эдгарович":"istinazakonymirozdaniya","fkyual":"slojnoigorvolobuev","случайный странник":"master_opal","княз":"knyazik","сергей лисовой":"dns_logo","андрей мохов":"andymokhov","ёлка":"kochurova_vi","миноваев фарид":"pav45","пророк26":"p2626","ban":"anatoliybn1","факел":"fakel21","александр василевский":"vasilevszarevo","рене леблан":"ele563","ваня котик":"strophe23","виликиан":"yann2011","nikki milano":"nikki_milano","робинбобин":"robinbobin797","lavi":"kurokidean","кристина вайс":"waiss","ксения родионова":"thedeadone1188"};
+const SESSION_COOKIE = "bs_session";
+function getCookie(request,name){const c=request.headers.get("Cookie")||"";for(const p of c.split(";")){const i=p.indexOf("=");if(i>=0&&p.slice(0,i).trim()===name)return p.slice(i+1).trim();}return "";}
+function normalizeProfileSlug(value){let s=String(value||"").trim();if(!s)return "";if(s.startsWith("https://")||s.startsWith("http://")){try{s=new URL(s).pathname;}catch{return "";}}s=s.split("?")[0].split("#")[0];while(s.startsWith("/"))s=s.slice(1);while(s.endsWith("/"))s=s.slice(0,-1);const a=s.split("/").filter(Boolean);if(a.length)s=a[a.length-1];if(s.startsWith("@"))s=s.slice(1);return s.toLowerCase();}
+async function getGreetingSession(request,env){const token=getCookie(request,SESSION_COOKIE);if(!token||token.length<30||token.length>100)return null;const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));const h=[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,"0")).join("");return await env.ACCOUNTS_DB.prepare("SELECT s.user_id,u.login,u.author_today_nickname,u.author_today_user_id,u.author_today_user_id_normalized,u.role,u.status FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? LIMIT 1").bind(h,new Date().toISOString()).first();}
+async function handleAdminUserUpdate(request,env,headers){
+  const session=await getGreetingSession(request,env);
+  if(!session||session.status!=="active")return json({error:"Authentication required"},401,headers);
+  if(Number(session.user_id)!==1||session.role!=="admin"||String(session.login||"").trim().toLowerCase()!=="vitya-pupkin")return json({error:"Owner access required"},403,headers);
+  let data;try{data=await request.json();}catch{return json({error:"Expected JSON body"},400,headers);}
+  const id=Number(data?.id);
+  if(!Number.isSafeInteger(id)||id<=1)return json({error:"The owner account cannot be changed"},400,headers);
+  const role=data.role,status=data.status;
+  if(role!==undefined&&!["user","admin"].includes(role))return json({error:"Invalid role"},400,headers);
+  if(status!==undefined&&!["active","blocked"].includes(status))return json({error:"Invalid status"},400,headers);
+  if(role===undefined&&status===undefined)return json({error:"No changes supplied"},400,headers);
+  const existing=await env.ACCOUNTS_DB.prepare("SELECT id,role,status FROM users WHERE id=?").bind(id).first();
+  if(!existing)return json({error:"Account not found"},404,headers);
+  if(role==="admin"&&existing.role!=="admin")return json({error:"New administrator accounts are not permitted"},403,headers);
+  const nextRole=role??existing.role,nextStatus=status??existing.status;
+  const statements=[env.ACCOUNTS_DB.prepare("UPDATE users SET role=?,status=?,updated_at=? WHERE id=?").bind(nextRole,nextStatus,new Date().toISOString(),id)];
+  if(nextStatus==="blocked")statements.push(env.ACCOUNTS_DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(id));
+  await env.ACCOUNTS_DB.batch(statements);
+  return json({ok:true,user:{id,role:nextRole,status:nextStatus}},200,headers);
+}
 
 function corsHeaders(origin) {
   const headers = new Headers({
     "Vary": "Origin",
-    "Access-Control-Allow-Methods": "GET, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Accept, Content-Type",
     "Access-Control-Max-Age": "86400"
   });
@@ -336,26 +364,86 @@ function parseAudiobookCatalog(html, page) {
   return { ids, page, lastPage: Math.max(page, ...pageNumbers, ...dataPageNumbers), count: ids.length };
 }
 
+const ADMIN_PANEL="<!doctype html><html lang=\"ru\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>BookSphere Admin</title><style>body{margin:0;background:#0b1220;color:#eee;font:14px system-ui;padding:24px}h1{color:#d8b77e}button,input{padding:10px;margin:4px;background:#172338;color:#eee;border:1px solid #445}table{width:100%;border-collapse:collapse;margin-top:15px}td,th{text-align:left;padding:9px;border-bottom:1px solid #334}th{color:#d8b77e}pre{white-space:pre-wrap;max-width:420px}small{color:#9baac0}</style><h1>BookSphere · Администрирование</h1><button id=\"u\">Пользователи</button><button id=\"g\">Подарки</button><input id=\"q\" placeholder=\"Поиск\"><span id=\"info\"></span><table><thead id=\"h\"></thead><tbody id=\"b\"></tbody></table><script>\nconst $=x=>document.getElementById(x);let tab=\"users\",all=[];\nasync function load(){const r=await fetch(\"?admin=\"+tab+\"&q=\"+encodeURIComponent($(\"q\").value),{credentials:\"same-origin\",cache:\"no-store\"});const d=await r.json();if(!r.ok){$(\"info\").textContent=d.error;return}all=d.items;$(\"info\").textContent=\"Всего: \"+d.total+(\"redeemed\" in d?\" · Получено: \"+d.redeemed:\"\");render()}\nfunction cell(tr,v){const td=document.createElement(\"td\");td.textContent=v==null?\"—\":String(v);tr.appendChild(td)}\nfunction render(){const gifts=tab===\"gifts\";$(\"h\").innerHTML=gifts?\"<tr><th>Получатель</th><th>Профиль</th><th>Код</th><th>Статус</th><th>Кто получил</th><th>Дата</th><th>Поздравление</th></tr>\":\"<tr><th>ID</th><th>Логин</th><th>Author.Today</th><th>Профиль</th><th>Роль</th><th>Статус</th><th>Создан</th></tr>\";$(\"b\").replaceChildren();all.filter(x=>Object.values(x).join(\" \").toLowerCase().includes($(\"q\").value.toLowerCase())).forEach(x=>{const tr=document.createElement(\"tr\");if(gifts){cell(tr,x.recipient);cell(tr,x.profile_slug);cell(tr,x.code||\"Код не сохранён\");cell(tr,x.status===\"redeemed\"?\"Получен\":\"Выдан\");cell(tr,x.redeemed_by);cell(tr,x.redeemed_at);cell(tr,x.greeting)}else{cell(tr,x.id);cell(tr,x.login);cell(tr,x.author_today_nickname);cell(tr,x.author_today_user_id);cell(tr,x.role);cell(tr,x.status);cell(tr,x.created_at)}$(\"b\").appendChild(tr)})}\n$(\"u\").onclick=()=>{tab=\"users\";load()};$(\"g\").onclick=()=>{tab=\"gifts\";load()};$(\"q\").oninput=()=>render();load();\n</script></html>";
+
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
     const headers = corsHeaders(origin);
     if (request.method === "OPTIONS") {
       if (origin && !ALLOWED_ORIGINS.has(origin)) return new Response(null, { status: 403 });
       return new Response(null, { status: 204, headers });
     }
-    if (request.method !== "GET") return json({ error: "Method not allowed" }, 405, headers);
-    if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ error: "Origin not allowed" }, 403, headers);
+        if (origin && !ALLOWED_ORIGINS.has(origin)) return json({ error: "Origin not allowed" }, 403, headers);
 
     const url = new URL(request.url);
+    if (url.pathname === "/api/admin/users/update") {
+      if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, headers);
+      return handleAdminUserUpdate(request, env, headers);
+    }
+    if (request.method !== "GET") return json({ error: "Method not allowed" }, 405, headers);
+
+    if (url.pathname === "/greeting" && url.searchParams.has("admin")) {
+      const adminSession=await getGreetingSession(request,env);
+      if(!adminSession||adminSession.status!=="active") return json({error:"Authentication required"},401,headers);
+      if(Number(adminSession.user_id)!==1||adminSession.role!=="admin"||String(adminSession.login||"").trim().toLowerCase()!=="vitya-pupkin") return json({error:"Owner access required"},403,headers);
+      const action=url.searchParams.get("admin");
+      if(action==="panel") return new Response(ADMIN_PANEL,{headers:{"Content-Type":"text/html; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY"}});
+      if(action==="users"){
+        const page=Math.max(1,Number(url.searchParams.get("page")||1)),limit=50,offset=(page-1)*limit,q=(url.searchParams.get("q")||"").slice(0,100),like="%"+q+"%";
+        const userId=Number(url.searchParams.get("userId")||0);
+        if(Number.isSafeInteger(userId)&&userId>0){
+          const user=await env.ACCOUNTS_DB.prepare("SELECT id,login,author_today_nickname,author_today_user_id,role,status,created_at,updated_at FROM users WHERE id=?").bind(userId).first();
+          return user?json({user},200,headers):json({error:"Account not found"},404,headers);
+        }
+        const role=url.searchParams.get("role")==="admin"?"admin":url.searchParams.get("role")==="user"?"user":"";
+        const status=url.searchParams.get("status")==="active"?"active":url.searchParams.get("status")==="blocked"?"blocked":"";
+        const where="WHERE (?='' OR login LIKE ? OR author_today_nickname LIKE ? OR author_today_user_id LIKE ?) AND (?='' OR role=?) AND (?='' OR status=?)";
+        const args=[q,like,like,like,role,role,status,status];
+        const count=await env.ACCOUNTS_DB.prepare("SELECT COUNT(*) AS total FROM users "+where).bind(...args).first();
+        const rows=await env.ACCOUNTS_DB.prepare("SELECT id,login,author_today_nickname,author_today_user_id,role,status,created_at,updated_at FROM users "+where+" ORDER BY id DESC LIMIT ? OFFSET ?").bind(...args,limit,offset).all();
+        return json({items:rows.results||[],total:Number(count?.total||0),page,limit},200,headers);
+      }
+      if(action==="gifts"){
+        const rows=await env.ACCOUNTS_DB.prepare("SELECT r.code_hash,r.redeemed_at,u.login AS redeemed_by,u.author_today_nickname AS redeemed_nickname,u.author_today_user_id AS redeemed_profile FROM greeting_redemptions r LEFT JOIN users u ON u.id=r.user_id").all();
+        const redemptions=new Map((rows.results||[]).map(r=>[r.code_hash,r]));
+        const opened=await env.ACCOUNTS_DB.prepare("SELECT e.id AS event_id,e.code_hash,e.opened_at,COALESCE(e.opened_by_login,u.login) AS opened_by FROM gift_open_events e LEFT JOIN users u ON u.id=e.opened_by_user_id ORDER BY e.opened_at DESC,e.id DESC").all();
+        const events=new Map();
+        for(const event of opened.results||[]){if(!events.has(event.code_hash))events.set(event.code_hash,[]);events.get(event.code_hash).push(event);}
+        const items=[];
+        for(const [hash,g] of Object.entries(GREETING_CODES)){
+          const r=redemptions.get(hash),name=String(g.name||""),history=events.get(hash)||[];
+          const base={recipient:name,profile_slug:GREETING_PROFILE_SLUGS[name.trim().toLowerCase()]||"",code:null,greeting:g.greeting||"",status:r?"redeemed":"issued",redeemed_by:r?.redeemed_by||null,redeemed_nickname:r?.redeemed_nickname||null,redeemed_profile:r?.redeemed_profile||null,redeemed_at:r?.redeemed_at||null};
+          if(!history.length)items.push({...base,event_id:null,opened_at:null,opened_by:null});
+          else for(const event of history)items.push({...base,event_id:event.event_id,opened_at:event.opened_at,opened_by:event.opened_by||null});
+        }
+        const q=(url.searchParams.get("q")||"").trim().toLowerCase();
+        const filtered=q?items.filter(item=>Object.values(item).some(value=>String(value??"").toLowerCase().includes(q))):items;
+        const page=Math.max(1,Number(url.searchParams.get("page")||1)),limit=50,offset=(page-1)*limit;
+        return json({items:filtered.slice(offset,offset+limit),total:filtered.length,redeemed:items.filter(x=>x.status==="redeemed").length,limit,codeStorage:"Gift codes are hash-only; every opening is logged separately."},200,headers);
+      }
+      return json({error:"Unknown admin action"},404,headers);
+    }
     if (url.pathname === "/greeting") {
-      const code = (url.searchParams.get("code") || "").replace(/[^a-z0-9]/gi, "").toUpperCase();
-      if (code.length !== 12) return json({ error: "Invalid code" }, 400, headers);
-      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));
-      const hash = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
-      const greeting = GREETING_CODES[hash];
-      if (!greeting) return json({ error: "Invalid code" }, 404, headers);
-      return json(greeting, 200, headers);
+      const session=await getGreetingSession(request,env);
+      if(!session||session.status!=="active") return json({error:"Authentication required"},401,headers);
+      const saved=await env.ACCOUNTS_DB.prepare("SELECT code_hash FROM greeting_redemptions WHERE user_id=? LIMIT 1").bind(session.user_id).first();
+      if(saved){const old=GREETING_CODES[saved.code_hash];if(!old)return json({error:"Saved greeting unavailable"},500,headers);await env.ACCOUNTS_DB.prepare("INSERT INTO gift_open_events (code_hash,opened_by_user_id,opened_by_login) VALUES (?,?,?)").bind(saved.code_hash,session.user_id,session.login||"").run();return json(old,200,headers);}
+      const code=(url.searchParams.get("code")||"").replace(/[^a-z0-9]/gi,"").toUpperCase();
+      if(!code) return json({redeemed:false},200,headers);
+      if(code.length!==12) return json({error:"Invalid code"},400,headers);
+      const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(code));
+      const hash=[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,"0")).join("");
+      const greeting=GREETING_CODES[hash];
+      if(!greeting) return json({error:"Invalid code"},404,headers);
+      const expected=GREETING_PROFILE_SLUGS[String(greeting.name||"").trim().toLowerCase()];
+      const actual=normalizeProfileSlug(session.author_today_user_id||session.author_today_user_id_normalized);
+      const nickname=String(session.author_today_nickname||"").trim().toLowerCase();
+      if(!expected||actual!==expected||nickname!==String(greeting.name||"").trim().toLowerCase()) return json({error:"Profile details do not match this gift"},403,headers);
+      try{await env.ACCOUNTS_DB.prepare("INSERT INTO greeting_redemptions (user_id,code_hash,recipient_slug,redeemed_at) VALUES (?,?,?,?)").bind(session.user_id,hash,expected,new Date().toISOString()).run();}
+      catch(error){const existing=await env.ACCOUNTS_DB.prepare("SELECT code_hash FROM greeting_redemptions WHERE user_id=? LIMIT 1").bind(session.user_id).first();if(existing&&GREETING_CODES[existing.code_hash]){await env.ACCOUNTS_DB.prepare("INSERT INTO gift_open_events (code_hash,opened_by_user_id,opened_by_login) VALUES (?,?,?)").bind(existing.code_hash,session.user_id,session.login||"").run();return json(GREETING_CODES[existing.code_hash],200,headers);}return json({error:"This gift has already been redeemed"},409,headers);}
+      await env.ACCOUNTS_DB.prepare("INSERT INTO gift_open_events (code_hash,opened_by_user_id,opened_by_login) VALUES (?,?,?)").bind(hash,session.user_id,session.login||"").run();
+      return json(greeting,200,headers);
     }
 
     const catalogMatch = url.pathname.match(/^\/audiobooks\/?$/);

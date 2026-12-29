@@ -10,6 +10,7 @@ const countNode = document.querySelector("#book-count strong");
 const help = document.querySelector("#help");
 
 const accountToggle = document.querySelector("#account-toggle");
+const logoutButton = document.querySelector("#logout-button");
 const menuToggle = document.querySelector("#menu-toggle");
 const adminOpenButton = document.querySelector("#admin-panel-open");
 function removeOwnerOnlyMenu() {
@@ -29,6 +30,7 @@ async function refreshAccount(){
     if (!response.ok) throw new Error("Session check failed");
     const data = await response.json();
     if (data.authenticated && data.user) {
+      if (logoutButton) logoutButton.hidden = false;
       accountToggle.textContent = data.user.login;
       accountToggle.href = "#";
       accountToggle.setAttribute("aria-label", "Выйти из аккаунта " + data.user.login);
@@ -50,6 +52,7 @@ async function refreshAccount(){
         location.reload();
       };
     } else {
+      if (logoutButton) logoutButton.hidden = true;
       removeOwnerOnlyMenu();
       accountToggle.textContent = "Войти";
       accountToggle.href = "#account";
@@ -57,6 +60,7 @@ async function refreshAccount(){
       accountToggle.onclick = null;
     }
   } catch {
+    if (logoutButton) logoutButton.hidden = true;
     removeOwnerOnlyMenu();
     accountToggle.textContent = "Войти";
     accountToggle.href = "#account";
@@ -67,6 +71,17 @@ async function refreshAccount(){
 refreshAccount();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshAccount(); });
 window.addEventListener("focus", refreshAccount);
+logoutButton?.addEventListener("click", async () => {
+  logoutButton.disabled = true;
+  try {
+    const response = await fetch("/api/auth/logout", {method:"POST", credentials:"same-origin"});
+    if (!response.ok) throw new Error("Logout failed");
+    location.reload();
+  } catch {
+    logoutButton.disabled = false;
+    showToast("Не удалось выйти из аккаунта. Попробуйте ещё раз.");
+  }
+});
 const accountModal = document.querySelector("#account-modal");
 const accountFrame = document.querySelector("#account-frame");
 const accountModalClose = document.querySelector("#account-modal-close");
@@ -109,6 +124,8 @@ function syncMenuInteractionState() {
   document.querySelector("#app").classList.toggle("menu-interaction-paused", paused);
   if (paused) dragging = false;
 }
+const menuVisibilityObserver = new MutationObserver(syncMenuInteractionState);
+menuVisibilityObserver.observe(settingsMenu, {attributes:true, attributeFilter:["hidden"]});
 const adminCloseButton = document.querySelector("#admin-close");
 const adminSearch = document.querySelector("#admin-search");
 const adminInfo = document.querySelector("#admin-info");
@@ -159,6 +176,7 @@ function enhanceAdminSelect(select, options) {
     }
   };
   select.addEventListener("change", sync);
+  select._syncAdminSelect = sync;
   for (const option of options) {
     const button = document.createElement("button");
     button.type = "button";
@@ -166,6 +184,7 @@ function enhanceAdminSelect(select, options) {
     button.setAttribute("role", "option");
     button.dataset.value = option.value;
     button.textContent = option.label;
+    button.disabled = !!option.disabled;
     button.addEventListener("click", () => {
       select.value = option.value;
       sync();
@@ -245,7 +264,8 @@ function clearAdminData() {
   if (adminNext) adminNext.disabled = true;
   adminSearch?.value && (adminSearch.value = "");
   if(adminUserDetails){adminUserDetails.hidden=true;adminUserDetails.replaceChildren();}
-  if(adminRoleFilter)adminRoleFilter.value="";if(adminStatusFilter)adminStatusFilter.value="";
+  if(adminRoleFilter){adminRoleFilter.value="";adminRoleFilter._syncAdminSelect?.();}
+  if(adminStatusFilter){adminStatusFilter.value="";adminStatusFilter._syncAdminSelect?.();}
 }
 function revokeOwnerUi() {
   ownerSessionValid = false;
@@ -303,8 +323,11 @@ function renderAdminTable() {
         const details=document.createElement("button");details.type="button";details.textContent="Подробнее";details.addEventListener("click",()=>showAdminUserDetails(item.id));td.appendChild(details);
         if(Number(item.id)!==1){
           const role=document.createElement("select");role.setAttribute("aria-label","Роль аккаунта");
-          for(const [v,label] of [["user","Пользователь"],["admin","Администратор"]]){const o=document.createElement("option");o.value=v;o.textContent=label;role.appendChild(o);}role.value=item.role;
-          enhanceAdminSelect(role,[{value:"user",label:"Пользователь"},{value:"admin",label:"Администратор"}]);
+          const roleOptions=item.role==="admin"
+            ? [{value:"user",label:"Пользователь"},{value:"admin",label:"Администратор",disabled:true}]
+            : [{value:"user",label:"Пользователь"}];
+          for(const option of roleOptions){const o=document.createElement("option");o.value=option.value;o.textContent=option.label;o.disabled=!!option.disabled;role.appendChild(o);}role.value=item.role;
+          enhanceAdminSelect(role,roleOptions);
           const status=document.createElement("select");status.setAttribute("aria-label","Статус аккаунта");
           for(const [v,label] of [["active","Активен"],["blocked","Заблокирован"]]){const o=document.createElement("option");o.value=v;o.textContent=label;status.appendChild(o);}status.value=item.status;
           enhanceAdminSelect(status,[{value:"active",label:"Активен"},{value:"blocked",label:"Заблокирован"}]);
@@ -516,10 +539,12 @@ function closeSpinWarning() {
   spinWarning.hidden = true;
   randomSpinToggle.checked = false;
   randomSpinEnabled = false;
+  syncMenuInteractionState();
 }
 spinWarningCancel.addEventListener("click", closeSpinWarning);
 spinWarningConfirm.addEventListener("click", () => {
   spinWarning.hidden = true;
+  syncMenuInteractionState();
   randomSpinEnabled = true;
   randomSpinToggle.checked = true;
   showToast("Быстрая раскрутка включена");
@@ -529,17 +554,12 @@ randomSpinToggle.addEventListener("change", () => {
     randomSpinToggle.checked = false;
     randomSpinEnabled = false;
     spinWarning.hidden = false;
+    syncMenuInteractionState();
     spinWarningConfirm.focus();
     return;
   }
   randomSpinEnabled = false;
   showToast("Быстрая раскрутка отключена");
-});
-
-menuToggle.addEventListener("click", () => {
-  const isOpening = settingsMenu.hidden;
-  settingsMenu.hidden = !isOpening;
-  menuToggle.setAttribute("aria-expanded", String(isOpening));
 });
 
 themeToggle.addEventListener("change", () => {
@@ -1242,7 +1262,7 @@ function removeBookSelectionHighlight(book) {
 function pickBook(event) {
   // Пока карточка только выделена, разрешаем заменить выбор другим нажатием.
   // После запуска подбора или переворота блокируем переключение до завершения действия.
-  if (interactionBusy || (selectedBook && actionStage !== "selected")) return;
+  if (menusAreOpen() || interactionBusy || (selectedBook && actionStage !== "selected")) return;
   const rect = renderer.domElement.getBoundingClientRect();
   pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
   pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
@@ -1894,7 +1914,7 @@ function flipSelectedBook() {
 }
 
 async function chooseRandomCard() {
-  if (interactionBusy || selectedBook || actionStage !== "idle" || !clickable.length) return;
+  if (menusAreOpen() || interactionBusy || selectedBook || actionStage !== "idle" || !clickable.length) return;
   randomCardButton.disabled = true;
   interactionBusy = true;
 
@@ -2163,7 +2183,7 @@ function exitHolidayRoom(){if(!holidayRoomMode)return;holidayRoomMode=false;main
 roomCodeButton.addEventListener("click",()=>{if(roomCodeInput.value!=="New Year"){showToast("Код не подошёл. Попробуй ещё раз.");roomCodeInput.focus();return;}settingsMenu.hidden=true;menuToggle.setAttribute("aria-expanded","false");roomLoading.hidden=false;roomLoading.querySelector("span").textContent="Готовим подарок…";setTimeout(()=>enterHolidayRoom(),250);});
 const settingsHeading=document.querySelector(".settings-menu-heading"),secretRoomSetting=document.querySelector("#secret-room-setting");let secretHeadingClicks=0,secretHeadingTimer;settingsHeading.addEventListener("click",()=>{secretHeadingClicks++;clearTimeout(secretHeadingTimer);if(secretHeadingClicks>=5){secretRoomSetting.hidden=false;secretHeadingClicks=0;}else{secretHeadingTimer=setTimeout(()=>{secretHeadingClicks=0;},1400);}});roomCodeInput.addEventListener("keydown",ev=>{if(ev.key==="Enter")roomCodeButton.click();});roomExitButton.addEventListener("click",exitHolidayRoom);
 
-function handlePick(event) { if(holidayRoomMode){pickHolidayGift(event);return;} pickBook(event); }
+function handlePick(event) { if (menusAreOpen()) return; if(holidayRoomMode){pickHolidayGift(event);return;} pickBook(event); }
 
 function updateCamera() {
   camera.rotation.order = "YXZ";
@@ -2172,13 +2192,13 @@ function updateCamera() {
 }
 
 function onPointerDown(event) {
-  if (interactionBusy) return;
+  if (menusAreOpen() || interactionBusy) return;
   dragging = true;holidayPointerMoved=false;
   lastX = downX = event.clientX;lastY = downY = event.clientY;
   renderer.domElement.setPointerCapture?.(event.pointerId);
 }
 function onPointerMove(event) {
-  if (!dragging) return;
+  if (menusAreOpen() || !dragging) return;
   if (Math.hypot(event.clientX-downX,event.clientY-downY)>5) holidayPointerMoved=true;
   if (!holidayRoomMode) {
     const deltaX = event.clientX - lastX;
@@ -2192,6 +2212,7 @@ function onPointerMove(event) {
 }
 function onPointerUp(event) {
   if(!dragging)return;
+  if(menusAreOpen()){dragging=false;return;}
   const wasHolidayRoom=holidayRoomMode,wasClick=Math.hypot(event.clientX-downX,event.clientY-downY)<7;
   dragging=false;if(interactionBusy)return;
   if(wasHolidayRoom){if(wasClick&&!holidayPointerMoved)handlePick(event);return;}
@@ -2202,12 +2223,6 @@ renderer.domElement.addEventListener("pointermove", onPointerMove);
 renderer.domElement.addEventListener("pointerup", onPointerUp);
 renderer.domElement.addEventListener("pointercancel", () => { dragging = false; });
 
-startButton.addEventListener("click", () => {
-  sphereVeil?.classList.add("hidden");
-  intro.classList.add("hidden");
-  help.style.opacity = "1";
-  setTimeout(() => { intro.hidden = true; }, 650);
-});
 let introDismissed = false;
 renderer.domElement.addEventListener("pointerdown", () => {
   if (!introDismissed) {

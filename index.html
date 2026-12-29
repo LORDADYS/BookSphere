@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#080b14">
   <meta name="description" content="BookSphere — исследуй книги Author.Today в трёхмерном пространстве.">
   <title>BookSphere — книжная вселенная</title>
-  <link rel="stylesheet" href="./style.css?v=6.2.3.4-owner-admin-port">
+  <link rel="stylesheet" href="./style.css?v=6.2.3.5-safe-port">
   <script type="importmap">
     {
       "imports": {
@@ -60,6 +60,7 @@
         <span class="feedback-arrow" aria-hidden="true">↗</span>
       </a>
       <button class="setting-row admin-panel-trigger" id="admin-panel-open" type="button" hidden><span><strong>Админ-панель</strong><small>Управление пользователями и подарками</small></span><span aria-hidden="true">↗</span></button>
+      <button class="account-logout" id="logout-button" type="button" hidden>Выйти из аккаунта</button>
     </section>
     <section class="intro" id="intro">
       <p class="eyebrow">ТВОЯ КНИЖНАЯ ВСЕЛЕННАЯ</p>
@@ -116,6 +117,20 @@
         </section>
       </section>
     </div>
-  <script type="module" src="./app.js?v=6.2.3.4-owner-admin-port"></script>
+  <script id="menu-fallback-controls">
+    (() => {
+      const menuButton=document.querySelector("#menu-toggle"),menu=document.querySelector("#settings-menu");
+      const veil=document.querySelector("#sphere-veil"),intro=document.querySelector("#intro");
+      const startButton=document.querySelector("#start-button"),help=document.querySelector("#help");
+      if(menuButton&&menu){
+        menuButton.disabled=false;
+        menuButton.addEventListener("click",()=>{const opening=menu.hidden;menu.hidden=!opening;menuButton.setAttribute("aria-expanded",String(opening));});
+        document.addEventListener("pointerdown",event=>{if(menu.hidden||menu.contains(event.target)||menuButton.contains(event.target))return;menu.hidden=true;menuButton.setAttribute("aria-expanded","false");});
+        document.addEventListener("keydown",event=>{if(event.key!=="Escape"||menu.hidden)return;menu.hidden=true;menuButton.setAttribute("aria-expanded","false");});
+      }
+      startButton?.addEventListener("click",()=>{veil?.classList.add("hidden");intro?.classList.add("hidden");if(help)help.style.opacity="1";setTimeout(()=>{if(intro)intro.hidden=true;},650);});
+    })();
+  </script>
+  <script type="module" src="./app.js?v=6.2.3.5-safe-port"></script>
 </body>
 </html>
