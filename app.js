@@ -1240,6 +1240,7 @@ function removeBookSelectionHighlight(book) {
 }
 
 function pickBook(event) {
+  if (menusAreOpen()) return;
   // Пока карточка только выделена, разрешаем заменить выбор другим нажатием.
   // После запуска подбора или переворота блокируем переключение до завершения действия.
   if (interactionBusy || (selectedBook && actionStage !== "selected")) return;
@@ -2172,13 +2173,13 @@ function updateCamera() {
 }
 
 function onPointerDown(event) {
-  if (interactionBusy) return;
+  if (menusAreOpen() || interactionBusy) return;
   dragging = true;holidayPointerMoved=false;
   lastX = downX = event.clientX;lastY = downY = event.clientY;
   renderer.domElement.setPointerCapture?.(event.pointerId);
 }
 function onPointerMove(event) {
-  if (!dragging) return;
+  if (menusAreOpen() || !dragging) return;
   if (Math.hypot(event.clientX-downX,event.clientY-downY)>5) holidayPointerMoved=true;
   if (!holidayRoomMode) {
     const deltaX = event.clientX - lastX;
@@ -2193,7 +2194,7 @@ function onPointerMove(event) {
 function onPointerUp(event) {
   if(!dragging)return;
   const wasHolidayRoom=holidayRoomMode,wasClick=Math.hypot(event.clientX-downX,event.clientY-downY)<7;
-  dragging=false;if(interactionBusy)return;
+  dragging=false;if(menusAreOpen()||interactionBusy)return;
   if(wasHolidayRoom){if(wasClick&&!holidayPointerMoved)handlePick(event);return;}
   if(wasClick)handlePick(event);
 }
