@@ -123,6 +123,7 @@ const adminGiftOpenFilter = document.querySelector("#admin-gift-open-filter");
 const adminUserDetails = document.querySelector("#admin-user-details");
 let adminTab = "users";
 let adminPage = 1;
+let adminLoadedPage = 1;
 let adminPageLimit = 50;
 let adminTotal = 0;
 let adminItems = [];
@@ -379,6 +380,7 @@ async function loadAdminData() {
     adminItems = Array.isArray(data.items) ? data.items : [];
     adminTotal = Number(data.total || 0);
     adminPageLimit = Number(data.limit || 50);
+    adminLoadedPage = adminPage;
     renderAdminTable();
     const pages = Math.max(1, Math.ceil(adminTotal / adminPageLimit));
     adminInfo.textContent = (adminTab === "gifts" ? "Записей подарков: " + adminTotal + (Number.isFinite(data.redeemed) ? " · Получено: " + data.redeemed : "") : "Пользователей: " + adminTotal) + " · Страница " + adminPage + " из " + pages;
@@ -388,10 +390,12 @@ async function loadAdminData() {
       ? "Коды хранятся в виде хешей. Каждое открытие подарка отображается отдельной записью."
       : "Пароли и секретные данные аккаунтов не показываются.";
   } catch (error) {
-    adminItems = [];
-    renderAdminTable();
-    adminInfo.textContent = error.message || "Ошибка загрузки.";
-    adminNote.textContent = "Проверьте, что вы вошли под учётной записью администратора.";
+    // Keep the last successfully loaded page and restore pagination controls after a failed request.
+    adminPage = adminLoadedPage;
+    adminInfo.textContent = (error.message || "Ошибка загрузки.") + " Можно повторить переход.";
+    adminPrev.disabled = adminPage <= 1;
+    adminNext.disabled = adminPage * adminPageLimit >= adminTotal;
+    adminNote.textContent = "Не удалось загрузить страницу. Проверьте соединение и повторите попытку.";
   }
 }
 adminOpenButton?.addEventListener("click", async () => {
