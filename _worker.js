@@ -383,7 +383,7 @@ async function handleGreeting(request,env){
   if(!["users","gifts"].includes(admin))return json({error:"Unsupported admin section."},400);
   const session=await getSession(request,env);
   if(!session||Number(session.user_id)!==1||session.role!=="admin"||String(session.login||"").trim().toLowerCase()!=="vitya-pupkin")return json({error:"Доступ к админ-панели запрещён."},403);
-  const target=new URL(request.url);target.hostname="booksphere-api.booksphere.workers.dev";target.protocol="https:";
+  const target=new URL(request.url);target.hostname="booksphere-api.booksphere-vitya.workers.dev";target.protocol="https:";
   const headers=new Headers({Accept:"application/json"});
   const cookie=request.headers.get("Cookie");if(cookie)headers.set("Cookie",cookie);
   try{
