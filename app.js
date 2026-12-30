@@ -122,6 +122,7 @@ const adminStatusFilter = document.querySelector("#admin-status-filter");
 const adminUserDetails = document.querySelector("#admin-user-details");
 let adminTab = "users";
 let adminPage = 1;
+let adminPageLimit = 50;
 let adminTotal = 0;
 let adminItems = [];
 let adminSearchTimer = 0;
@@ -293,16 +294,17 @@ function renderAdminTable() {
   const isGifts = adminTab === "gifts";
   const tableElement = adminBody.closest("table");
   if (tableElement) tableElement.classList.toggle("admin-gifts-table", isGifts);
-  const columns = isGifts ? [["id","ID подарка"],["event_id","ID открытия"],["recipient","Получатель"],["profile_slug","Профиль"],["code","Код"],["status","Статус"],["redeemed_by","Кто получил"],["redeemed_at","Дата получения"],["opened_at","Дата открытия"],["opened_by","Кто открыл"],["created_at","Создан"],["greeting","Поздравление"]] : [["id","ID"],["login","Логин"],["author_today_nickname","Author.Today"],["author_today_user_id","ID профиля"],["role","Роль"],["status","Статус"],["created_at","Создан"],["actions","Управление"]];
+  const columns = isGifts ? [["row_number","№"],["id","ID подарка"],["event_id","ID открытия"],["recipient","Получатель"],["profile_slug","Профиль"],["code","Код"],["status","Статус"],["redeemed_by","Кто получил"],["redeemed_at","Дата получения"],["opened_at","Дата открытия"],["opened_by","Кто открыл"],["created_at","Создан"],["greeting","Поздравление"]] : [["row_number","№"],["id","ID"],["login","Логин"],["author_today_nickname","Author.Today"],["author_today_user_id","ID профиля"],["role","Роль"],["status","Статус"],["created_at","Создан"],["actions","Управление"]];
   adminHead.replaceChildren();
   const headerRow=document.createElement("tr");
   for(const [,label] of columns){const th=document.createElement("th");th.textContent=label;headerRow.appendChild(th);}
   adminHead.appendChild(headerRow);adminBody.replaceChildren();
-  for(const item of adminItems){
+  for(let rowIndex=0;rowIndex<adminItems.length;rowIndex++){
+    const item=adminItems[rowIndex];
     const tr=document.createElement("tr");
     for(const [key] of columns){
       const td=document.createElement("td"),value=item[key];
-      if(isGifts&&key==="code"){ td.textContent="Не хранится в открытом виде"; }else if(!isGifts&&key==="actions"){
+      if(key==="row_number"){td.textContent=String((adminPage-1)*adminPageLimit+rowIndex+1);}else if(isGifts&&key==="code"){ td.textContent="Не хранится в открытом виде"; }else if(!isGifts&&key==="actions"){
         const details=document.createElement("button");details.type="button";details.textContent="Подробнее";details.addEventListener("click",()=>showAdminUserDetails(item.id));td.appendChild(details);
         if(Number(item.id)!==1){
           const role=document.createElement("select");role.setAttribute("aria-label","Роль аккаунта");
@@ -365,8 +367,9 @@ async function loadAdminData() {
     if (!ownerSessionValid || adminOverlay.hidden) return;
     adminItems = Array.isArray(data.items) ? data.items : [];
     adminTotal = Number(data.total || 0);
+    adminPageLimit = Number(data.limit || 50);
     renderAdminTable();
-    const pages = Math.max(1, Math.ceil(adminTotal / Number(data.limit || 50)));
+    const pages = Math.max(1, Math.ceil(adminTotal / adminPageLimit));
     adminInfo.textContent = adminTab === "gifts"
       ? "Подарков: " + adminTotal + (Number.isFinite(data.redeemed) ? " · Получено: " + data.redeemed : "")
       : "Пользователей: " + adminTotal + " · Страница " + adminPage + " из " + pages;
