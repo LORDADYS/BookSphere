@@ -389,7 +389,7 @@ body.light-theme .gift-code-input::placeholder{color:#8792a4}
 .admin-table th { position:sticky; top:0; background:#172338; color:#d9bd91; white-space:nowrap; }
 .admin-table td { color:#d8deea; }
 .admin-empty { text-align:center!important; color:#9da7bb!important; padding:28px!important; }
-.admin-footer { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 22px 18px; color:#9da7bb; font-size:10px; flex:0 0 auto; }
+.admin-footer { position:relative; z-index:1; left:auto; bottom:auto; pointer-events:auto; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 22px 18px; color:#9da7bb; font-size:10px; flex:0 0 auto; }
 .admin-footer div { display:flex; gap:7px; }
 .admin-footer button:disabled { opacity:.35; cursor:not-allowed; }
 body.light-theme .admin-dialog { background:#f8faff; color:#263047; }
