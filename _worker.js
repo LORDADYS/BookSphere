@@ -1,5 +1,6 @@
 const SESSION_COOKIE = "bs_session";
 const SESSION_SECONDS = 365 * 24 * 60 * 60;
+const OWNER_SESSION_SECONDS = 7 * 24 * 60 * 60;
 const RENEW_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 const PBKDF2_ITERATIONS = 100000;
 const encoder = new TextEncoder();
@@ -133,7 +134,8 @@ async function getSession(request, env) {
   if (!row || row.status !== "active") return null;
 
   const expiry = new Date(row.expires_at);
-  if (expiry.getTime() - now.getTime() < RENEW_WINDOW_MS) {
+  // Owner sessions have a fixed seven-day lifetime and are never extended.
+  if (Number(row.user_id) !== 1 && expiry.getTime() - now.getTime() < RENEW_WINDOW_MS) {
     const nextExpiry = new Date(now.getTime() + SESSION_SECONDS * 1000);
     await env.ACCOUNTS_DB.prepare(
       "UPDATE sessions SET expires_at = ?, last_seen_at = ? WHERE id = ?"
@@ -147,7 +149,8 @@ async function createSession(userId, env) {
   const tokenBytes = crypto.getRandomValues(new Uint8Array(32));
   const token = base64url(tokenBytes);
   const tokenHash = await sha256(token);
-  const expiresAt = new Date(Date.now() + SESSION_SECONDS * 1000);
+  const lifetime = Number(userId) === 1 ? OWNER_SESSION_SECONDS : SESSION_SECONDS;
+  const expiresAt = new Date(Date.now() + lifetime * 1000);
   await env.ACCOUNTS_DB.prepare(
     "INSERT INTO sessions (user_id, token_hash, expires_at) VALUES (?, ?, ?)"
   ).bind(userId, tokenHash, expiresAt.toISOString()).run();
