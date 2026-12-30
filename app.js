@@ -383,7 +383,7 @@ async function loadAdminData() {
     const pages = Math.max(1, Math.ceil(adminTotal / adminPageLimit));
     adminInfo.textContent = (adminTab === "gifts" ? "Записей подарков: " + adminTotal + (Number.isFinite(data.redeemed) ? " · Получено: " + data.redeemed : "") : "Пользователей: " + adminTotal) + " · Страница " + adminPage + " из " + pages;
     adminPrev.disabled = adminPage <= 1;
-    adminNext.disabled = adminPage >= pages;
+    adminNext.disabled = adminItems.length < adminPageLimit;
     adminNote.textContent = adminTab === "gifts"
       ? "Коды хранятся в виде хешей. Каждое открытие подарка отображается отдельной записью."
       : "Пароли и секретные данные аккаунтов не показываются.";
@@ -438,7 +438,7 @@ adminSearch?.addEventListener("input", () => {
   adminSearchTimer = setTimeout(() => { if (ownerSessionValid && !adminOverlay.hidden) { adminPage = 1; loadAdminData(); } }, 250);
 });
 adminPrev?.addEventListener("click", () => { if (adminPage > 1) { adminPage--; loadAdminData(); } });
-adminNext?.addEventListener("click", () => { if (!adminNext.disabled && adminPage * adminPageLimit < adminTotal) { adminPage++; loadAdminData(); } });
+adminNext?.addEventListener("click", () => { if (adminNext.disabled || adminItems.length < adminPageLimit) return; adminPage++; loadAdminData(); });
 
 // Revalidate on startup, when returning to the tab, and periodically while the page stays open.
 refreshOwnerSession();
