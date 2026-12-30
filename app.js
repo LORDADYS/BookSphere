@@ -1969,7 +1969,7 @@ function greetingTexture(f){
  x.font="100px Georgia";x.fillText("❄  ✨  ❄",384,285);
  x.fillStyle="#fff8e9";x.font="bold 54px Georgia";wrapCanvasText(x,f.name,384,430,620,68,3);
  // Fit every word of the greeting into the available area; never truncate with an ellipsis.
- const words=String(f.greeting||"").trim().split(/\\s+/).filter(Boolean);
+ const words=String(f.greeting||"").trim().split(/\s+/).filter(Boolean);
  const maxWidth=600,areaTop=575,areaBottom=875;
  let greetingLines=[],fontSize=36,lineHeight=44;
  for(;fontSize>=18;fontSize--){
