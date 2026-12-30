@@ -1709,7 +1709,7 @@ function animateCardMist(book) {
 }
 
 function chooseSelectedBook() {
-  if (!selectedBook || interactionBusy) return;
+  if (menusAreOpen() || !selectedBook || interactionBusy) return;
   interactionBusy = true;
   primaryButton.disabled = true;
   selectedWork = null;
@@ -1828,7 +1828,7 @@ function chooseSelectedBook() {
 }
 
 function flipSelectedBook() {
-  if (!selectedBook || !selectedWork || interactionBusy) return;
+  if (menusAreOpen() || !selectedBook || !selectedWork || interactionBusy) return;
   removeBookSelectionHighlight(selectedBook);
   interactionBusy = true;
   primaryButton.disabled = true;
@@ -1895,7 +1895,7 @@ function flipSelectedBook() {
 }
 
 async function chooseRandomCard() {
-  if (interactionBusy || selectedBook || actionStage !== "idle" || !clickable.length) return;
+  if (menusAreOpen() || interactionBusy || selectedBook || actionStage !== "idle" || !clickable.length) return;
   randomCardButton.disabled = true;
   interactionBusy = true;
 
