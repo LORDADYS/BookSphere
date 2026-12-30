@@ -244,6 +244,7 @@ function setAdminFilterVisibility(select, visible) {
   if (!select) return;
   const control = select.parentElement?.classList.contains("admin-select") ? select.parentElement : select;
   control.hidden = !visible;
+  control.style.display = visible ? "" : "none";
 }
 function clearAdminData() {
   adminItems = [];
