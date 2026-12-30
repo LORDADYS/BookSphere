@@ -1105,13 +1105,32 @@ function makeFriendGreetingTexture(friend) {
   gradient.addColorStop(0, "#0b463b"); gradient.addColorStop(.52, "#124b42"); gradient.addColorStop(1, "#641d32");
   ctx.fillStyle = gradient; ctx.fillRect(0, 0, 384, 540);
   ctx.fillStyle = "rgba(255,232,174,.12)"; ctx.beginPath(); ctx.arc(192, 210, 145, 0, Math.PI*2); ctx.fill();
-  // На обороте новогодней карточки не рисуем обычную прямоугольную рамку.
   ctx.textAlign = "center"; ctx.fillStyle = "#ffe8aa"; ctx.font = "700 14px Arial"; ctx.fillText("✦ С НОВЫМ ГОДОМ ✦", 192, 55);
   ctx.font = "48px Georgia"; ctx.fillText("❄  ✨  ❄", 192, 126);
   ctx.fillStyle = "#fff8e9"; ctx.font = "700 24px Georgia";
   wrapCanvasText(ctx, friend.name, 192, 205, 320, 31, 3);
-  ctx.fillStyle = "#f7dfad"; ctx.font = "18px Georgia";
-  wrapCanvasText(ctx, friend.greeting, 192, 310, 310, 27, 5);
+  const words = String(friend.greeting || "").trim().split(/\s+/).filter(Boolean);
+  const maxWidth = 310, areaTop = 278, areaBottom = 438;
+  let lines = [], fontSize = 18, lineHeight = 23;
+  for (; fontSize >= 8; fontSize -= .5) {
+    ctx.font = fontSize + "px Georgia";
+    const candidate = []; let line = "";
+    for (const word of words) {
+      const test = line ? line + " " + word : word;
+      if (line && ctx.measureText(test).width > maxWidth) { candidate.push(line); line = word; }
+      else line = test;
+    }
+    if (line) candidate.push(line);
+    const candidateLineHeight = Math.ceil(fontSize * 1.25);
+    if (candidate.length * candidateLineHeight <= areaBottom - areaTop) {
+      lines = candidate; lineHeight = candidateLineHeight; break;
+    }
+  }
+  if (!lines.length) { ctx.font = "8px Georgia"; lineHeight = 10; lines = [String(friend.greeting || "")]; fontSize = 8; }
+  ctx.fillStyle = "#f7dfad"; ctx.font = fontSize + "px Georgia";
+  const blockHeight = lines.length * lineHeight;
+  const firstBaseline = areaTop + (areaBottom - areaTop - blockHeight) / 2 + fontSize;
+  lines.forEach((line, index) => ctx.fillText(line, 192, firstBaseline + index * lineHeight, maxWidth));
   ctx.fillStyle = "#ffe8aa"; ctx.font = "38px Georgia"; ctx.fillText("🎄", 192, 480);
   const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
   texture.generateMipmaps = true; texture.minFilter = THREE.LinearMipmapLinearFilter; texture.magFilter = THREE.LinearFilter;
