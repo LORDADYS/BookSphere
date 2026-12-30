@@ -1960,7 +1960,36 @@ let holidayRoomMode=false,holidayRoom=null,holidayGifts=[],activeGreetingCard=nu
 const roomCodeInput=document.querySelector("#secret-room-code"),roomCodeButton=document.querySelector("#secret-room-enter"),roomLoading=document.querySelector("#room-loading"),roomControls=document.querySelector("#room-controls"),roomExitButton=document.querySelector("#room-exit"),roomHint=document.querySelector("#room-hint");
 function roomMaterial(color){return new THREE.MeshStandardMaterial({color,roughness:.78});}
 function roomBox(g,size,pos,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(...size),mat);m.position.set(...pos);g.add(m);return m;}
-function greetingTexture(f){const c=document.createElement("canvas");c.width=768;c.height=1080;const x=c.getContext("2d"),gr=x.createLinearGradient(0,0,768,1080);gr.addColorStop(0,"#0b463b");gr.addColorStop(.55,"#174b43");gr.addColorStop(1,"#641d32");x.fillStyle=gr;x.fillRect(0,0,768,1080);x.strokeStyle="#f4d99b";x.lineWidth=12;x.strokeRect(28,28,712,1024);x.textAlign="center";x.fillStyle="#ffe8aa";x.font="bold 42px Georgia";x.fillText("✦ С НОВЫМ ГОДОМ ✦",384,145);x.font="100px Georgia";x.fillText("❄  ✨  ❄",384,285);x.fillStyle="#fff8e9";x.font="bold 54px Georgia";wrapCanvasText(x,f.name,384,430,620,68,3);x.fillStyle="#f7dfad";x.font="36px Georgia";wrapCanvasText(x,f.greeting,384,610,600,54,7);x.fillStyle="#ffe8aa";x.font="100px Georgia";x.fillText("🎄",384,930);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
+function greetingTexture(f){
+ const c=document.createElement("canvas");c.width=768;c.height=1080;
+ const x=c.getContext("2d"),gr=x.createLinearGradient(0,0,768,1080);
+ gr.addColorStop(0,"#0b463b");gr.addColorStop(.55,"#174b43");gr.addColorStop(1,"#641d32");
+ x.fillStyle=gr;x.fillRect(0,0,768,1080);x.strokeStyle="#f4d99b";x.lineWidth=12;x.strokeRect(28,28,712,1024);
+ x.textAlign="center";x.fillStyle="#ffe8aa";x.font="bold 42px Georgia";x.fillText("✦ С НОВЫМ ГОДОМ ✦",384,145);
+ x.font="100px Georgia";x.fillText("❄  ✨  ❄",384,285);
+ x.fillStyle="#fff8e9";x.font="bold 54px Georgia";wrapCanvasText(x,f.name,384,430,620,68,3);
+ // Fit every word of the greeting into the available area; never truncate with an ellipsis.
+ const words=String(f.greeting||"").trim().split(/\\s+/).filter(Boolean);
+ const maxWidth=600,areaTop=575,areaBottom=875;
+ let greetingLines=[],fontSize=36,lineHeight=44;
+ for(;fontSize>=18;fontSize--){
+  x.font=fontSize+"px Georgia";const candidate=[];let line="";
+  for(const word of words){
+   const test=line?line+" "+word:word;
+   if(line&&x.measureText(test).width>maxWidth){candidate.push(line);line=word;}else line=test;
+  }
+  if(line)candidate.push(line);
+  const candidateLineHeight=Math.ceil(fontSize*1.28);
+  if(candidate.length*candidateLineHeight<=areaBottom-areaTop){greetingLines=candidate;lineHeight=candidateLineHeight;break;}
+ }
+ if(!greetingLines.length){x.font="18px Georgia";lineHeight=23;greetingLines=[String(f.greeting||"")];}
+ x.fillStyle="#f7dfad";x.font=fontSize+"px Georgia";
+ const blockHeight=greetingLines.length*lineHeight;
+ const firstBaseline=areaTop+(areaBottom-areaTop-blockHeight)/2+fontSize;
+ greetingLines.forEach((line,index)=>x.fillText(line,384,firstBaseline+index*lineHeight,maxWidth));
+ x.fillStyle="#ffe8aa";x.font="100px Georgia";x.fillText("🎄",384,930);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
 async function loadDecoratedFir(){
  const modelUrl="https://tevy.dev/models/christmas-tree/v1/lod0.glb";
  const [{GLTFLoader},{KTX2Loader},{MeshoptDecoder}]=await Promise.all([
