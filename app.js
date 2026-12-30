@@ -189,7 +189,8 @@ function enhanceAdminSelect(select, options) {
     trigger.setAttribute("aria-expanded", String(opening));
   });
   select.classList.add("admin-native-select");
-  select.parentNode.insertBefore(wrap, select);
+  const parent = select.parentNode;
+  if (parent) parent.insertBefore(wrap, select);
   wrap.append(trigger, menu);
   wrap.appendChild(select);
   sync();
@@ -290,6 +291,8 @@ function closeAdminPanel() {
 }
 function renderAdminTable() {
   const isGifts = adminTab === "gifts";
+  const tableElement = adminBody.closest("table");
+  if (tableElement) tableElement.classList.toggle("admin-gifts-table", isGifts);
   const columns = isGifts ? [["id","ID подарка"],["event_id","ID открытия"],["recipient","Получатель"],["profile_slug","Профиль"],["code","Код"],["status","Статус"],["redeemed_by","Кто получил"],["redeemed_at","Дата получения"],["opened_at","Дата открытия"],["opened_by","Кто открыл"],["created_at","Создан"],["greeting","Поздравление"]] : [["id","ID"],["login","Логин"],["author_today_nickname","Author.Today"],["author_today_user_id","ID профиля"],["role","Роль"],["status","Статус"],["created_at","Создан"],["actions","Управление"]];
   adminHead.replaceChildren();
   const headerRow=document.createElement("tr");
@@ -337,7 +340,7 @@ async function updateAdminUser(id,role,status,button){
   try{
     const response=await fetch("/api/admin/users/update",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,role,status})}),data=await response.json();
     if(!response.ok)throw new Error(data.error||"Не удалось сохранить изменения.");
-    await loadAdminData();if(!adminUserDetails.hidden)await showAdminUserDetails(id);
+    await loadAdminData();adminInfo.textContent="Изменения сохранены.";if(!adminUserDetails.hidden)await showAdminUserDetails(id);
   }catch(error){adminInfo.textContent=error.message||"Ошибка сохранения.";button.disabled=false;}
 }
 async function loadAdminData() {
