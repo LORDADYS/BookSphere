@@ -119,6 +119,7 @@ const adminNext = document.querySelector("#admin-next");
 const adminNote = document.querySelector("#admin-note");
 const adminRoleFilter = document.querySelector("#admin-role-filter");
 const adminStatusFilter = document.querySelector("#admin-status-filter");
+const adminGiftOpenFilter = document.querySelector("#admin-gift-open-filter");
 const adminUserDetails = document.querySelector("#admin-user-details");
 let adminTab = "users";
 let adminPage = 1;
@@ -217,6 +218,9 @@ enhanceAdminSelect(adminRoleFilter, [
 enhanceAdminSelect(adminStatusFilter, [
   {value:"",label:"Любой статус"},{value:"active",label:"Активен"},{value:"blocked",label:"Заблокирован"}
 ]);
+enhanceAdminSelect(adminGiftOpenFilter, [
+  {value:"",label:"Все подарки"},{value:"opened",label:"Открытые"},{value:"not_opened",label:"Не открытые"}
+]);
 
 function confirmAdminAction(title, message, confirmLabel = "Подтвердить") {
   return new Promise(resolve => {
@@ -247,7 +251,7 @@ function clearAdminData() {
   if (adminNext) adminNext.disabled = true;
   adminSearch?.value && (adminSearch.value = "");
   if(adminUserDetails){adminUserDetails.hidden=true;adminUserDetails.replaceChildren();}
-  if(adminRoleFilter)adminRoleFilter.value="";if(adminStatusFilter)adminStatusFilter.value="";
+  if(adminRoleFilter)adminRoleFilter.value="";if(adminStatusFilter)adminStatusFilter.value="";if(adminGiftOpenFilter)adminGiftOpenFilter.value="";
 }
 function revokeOwnerUi() {
   ownerSessionValid = false;
@@ -356,7 +360,8 @@ async function loadAdminData() {
   try {
     const params = new URLSearchParams({admin: adminTab, page: String(adminPage), q: adminSearch.value.trim()});
     if(adminTab==="users"){if(adminRoleFilter.value)params.set("role",adminRoleFilter.value);if(adminStatusFilter.value)params.set("status",adminStatusFilter.value);}
-    adminRoleFilter.hidden=adminTab!=="users";adminStatusFilter.hidden=adminTab!=="users";adminUserDetails.hidden=true;adminUserDetails.replaceChildren();
+    if(adminTab==="gifts"&&adminGiftOpenFilter.value)params.set("opened",adminGiftOpenFilter.value);
+    adminRoleFilter.hidden=adminTab!=="users";adminStatusFilter.hidden=adminTab!=="users";adminGiftOpenFilter.hidden=adminTab!=="gifts";adminUserDetails.hidden=true;adminUserDetails.replaceChildren();
     const response = await fetch("/greeting?" + params.toString(), {credentials: "same-origin", cache: "no-store"});
     const data = await response.json();
     if (response.status === 401 || response.status === 403) {
@@ -370,9 +375,7 @@ async function loadAdminData() {
     adminPageLimit = Number(data.limit || 50);
     renderAdminTable();
     const pages = Math.max(1, Math.ceil(adminTotal / adminPageLimit));
-    adminInfo.textContent = adminTab === "gifts"
-      ? "Подарков: " + adminTotal + (Number.isFinite(data.redeemed) ? " · Получено: " + data.redeemed : "")
-      : "Пользователей: " + adminTotal + " · Страница " + adminPage + " из " + pages;
+    adminInfo.textContent = (adminTab === "gifts" ? "Записей подарков: " + adminTotal + (Number.isFinite(data.redeemed) ? " · Получено: " + data.redeemed : "") : "Пользователей: " + adminTotal) + " · Страница " + adminPage + " из " + pages;
     adminPrev.disabled = adminPage <= 1;
     adminNext.disabled = adminPage >= pages;
     adminNote.textContent = adminTab === "gifts"
@@ -423,12 +426,13 @@ document.querySelectorAll("[data-admin-tab]").forEach(button => button.addEventL
 }));
 adminRoleFilter?.addEventListener("change",()=>{adminPage=1;loadAdminData();});
 adminStatusFilter?.addEventListener("change",()=>{adminPage=1;loadAdminData();});
+adminGiftOpenFilter?.addEventListener("change",()=>{adminPage=1;loadAdminData();});
 adminSearch?.addEventListener("input", () => {
   clearTimeout(adminSearchTimer);
   adminSearchTimer = setTimeout(() => { if (ownerSessionValid && !adminOverlay.hidden) { adminPage = 1; loadAdminData(); } }, 250);
 });
 adminPrev?.addEventListener("click", () => { if (adminPage > 1) { adminPage--; loadAdminData(); } });
-adminNext?.addEventListener("click", () => { adminPage++; loadAdminData(); });
+adminNext?.addEventListener("click", () => { if (!adminNext.disabled && adminPage * adminPageLimit < adminTotal) { adminPage++; loadAdminData(); } });
 
 // Revalidate on startup, when returning to the tab, and periodically while the page stays open.
 refreshOwnerSession();
