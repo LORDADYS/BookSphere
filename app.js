@@ -240,6 +240,11 @@ function confirmAdminAction(title, message, confirmLabel = "Подтвердит
     adminDialog.appendChild(layer); cancel.focus();
   });
 }
+function setAdminFilterVisibility(select, visible) {
+  if (!select) return;
+  const control = select.parentElement?.classList.contains("admin-select") ? select.parentElement : select;
+  control.hidden = !visible;
+}
 function clearAdminData() {
   adminItems = [];
   adminTotal = 0;
@@ -361,7 +366,7 @@ async function loadAdminData() {
     const params = new URLSearchParams({admin: adminTab, page: String(adminPage), q: adminSearch.value.trim()});
     if(adminTab==="users"){if(adminRoleFilter.value)params.set("role",adminRoleFilter.value);if(adminStatusFilter.value)params.set("status",adminStatusFilter.value);}
     if(adminTab==="gifts"&&adminGiftOpenFilter.value)params.set("opened",adminGiftOpenFilter.value);
-    adminRoleFilter.hidden=adminTab!=="users";adminStatusFilter.hidden=adminTab!=="users";adminGiftOpenFilter.hidden=adminTab!=="gifts";adminUserDetails.hidden=true;adminUserDetails.replaceChildren();
+    setAdminFilterVisibility(adminRoleFilter,adminTab==="users");setAdminFilterVisibility(adminStatusFilter,adminTab==="users");setAdminFilterVisibility(adminGiftOpenFilter,adminTab==="gifts");adminUserDetails.hidden=true;adminUserDetails.replaceChildren();
     const response = await fetch("/greeting?" + params.toString(), {credentials: "same-origin", cache: "no-store"});
     const data = await response.json();
     if (response.status === 401 || response.status === 403) {
