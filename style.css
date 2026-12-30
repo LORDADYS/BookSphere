@@ -556,3 +556,36 @@ body.light-theme .admin-select-option.selected { color:#76572e; background:rgba(
   .admin-section-content:not([hidden]) { min-height:0; }
   .admin-table-wrap { min-height:110px; }
 }
+
+
+/* Wider gifts ledger: readable columns first, horizontal scrolling when needed. */
+.admin-dialog { width:min(96vw,1600px); }
+.admin-table.admin-gifts-table { width:max(100%,2200px); min-width:2200px; table-layout:auto; }
+.admin-table.admin-gifts-table th,
+.admin-table.admin-gifts-table td { min-width:145px; max-width:360px; padding:12px 14px; white-space:normal; overflow-wrap:anywhere; }
+.admin-table.admin-gifts-table th:nth-child(1),
+.admin-table.admin-gifts-table td:nth-child(1),
+.admin-table.admin-gifts-table th:nth-child(2),
+.admin-table.admin-gifts-table td:nth-child(2) { min-width:110px; }
+.admin-table.admin-gifts-table th:nth-child(3),
+.admin-table.admin-gifts-table td:nth-child(3),
+.admin-table.admin-gifts-table th:nth-child(4),
+.admin-table.admin-gifts-table td:nth-child(4),
+.admin-table.admin-gifts-table th:nth-child(7),
+.admin-table.admin-gifts-table td:nth-child(7),
+.admin-table.admin-gifts-table th:nth-child(10),
+.admin-table.admin-gifts-table td:nth-child(10) { min-width:190px; }
+.admin-table.admin-gifts-table th:nth-child(5),
+.admin-table.admin-gifts-table td:nth-child(5) { min-width:210px; }
+.admin-table.admin-gifts-table th:nth-child(8),
+.admin-table.admin-gifts-table td:nth-child(8),
+.admin-table.admin-gifts-table th:nth-child(9),
+.admin-table.admin-gifts-table td:nth-child(9),
+.admin-table.admin-gifts-table th:nth-child(11),
+.admin-table.admin-gifts-table td:nth-child(11) { min-width:190px; }
+.admin-table.admin-gifts-table th:nth-child(12),
+.admin-table.admin-gifts-table td:nth-child(12) { min-width:320px; }
+@media(max-width:650px) {
+  .admin-dialog { width:100%; }
+  .admin-table.admin-gifts-table { min-width:2100px; }
+}
