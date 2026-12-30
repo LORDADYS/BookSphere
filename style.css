@@ -515,3 +515,7 @@ body.light-theme .admin-select-menu { background:#fff; border-color:rgba(135,105
 body.light-theme .admin-select-option { color:#293247; }
 body.light-theme .admin-select-option.selected { color:#76572e; background:rgba(197,167,122,.18); }
 @media(max-width:650px) { .admin-toolbar .admin-select { min-width:calc(50% - 5px); } .admin-user-controls { align-items:stretch; } .admin-user-controls .admin-select { flex:1 1 100%; } .admin-user-controls .admin-select-menu { width:100%; } }
+
+/* Keep the sign-in dialog geometrically centered in the viewport. */
+.account-modal { justify-items:center; }
+.account-modal-panel { box-sizing:border-box; justify-self:center; margin-inline:auto; }
