@@ -330,13 +330,17 @@ const GREETING_CODES = {
     "name": "Петлявин",
     "greeting": "С Новым годом! Желаю неиссякаемого чувства юмора, новых сюжетных находок и ярких персонажей. Пусть инопланетные технологии никогда не подводят, межгалактические путешествия проходят успешно, а земные читатели с удовольствием следят за твоими историями!"
   },
+  "0606a5167623d59a1f0972c78eca34f44945054c2f67bd5f4c7dd48e77121013": {
+    "name": "А.Перехожий",
+    "greeting": "С Новым годом! Желаю тебе вдохновения, интересных сюжетов, ярких героев и благодарных читателей. Пусть новые идеи легко превращаются в увлекательные истории, а творчество приносит радость и приятные открытия!"
+  },
   "6efa62ee549f659692b95081ccbfa3cf3e97b972c85b010bfd7242caaf93591b": {
     "name": "Агни Канова",
     "greeting": "С Новым годом! Желаю вдохновения, смелых идей и историй, которые находят дорогу к сердцам читателей. Пусть впереди будет больше радостных открытий, тёплых встреч и поводов гордиться тем, что создаёшь!"
   }
 };
 
-const GREETING_PROFILE_SLUGS = {"vitya pupkin":"vitya_pupkin","koks19":"koks19","максим коробов":"brianrocsoe","илья узун":"id29865244","марк чернов":"mark_iv","кочетков василий":"koochur61vlad","старый муму":"dimalogvinenko","llywellyn":"llywellyn","даша матвеева":"da6a_mat","тетяна воробець":"vorobectetana47","мария котляр":"id3658744","кристалл клиссен":"klissen","лена лист":"lenalist","алина буква":"chuzzlya","анна де росс":"annadeross_ra","набирающий популярность":"subscribe","филин железяка":"eon7777","корвин винтермор":"wintermor","landnessidh":"landnessidh","виктория роа":"vroa","shampaniero_j":"shampanierick","солярис":"solyris","книжное измерение":"liyamfantasy1980","андрей желябов":"vdcore","ржавый кот":"rzhavyikot","катя нуар":"katyanuar","дэйрит":"vinogradovaz","нора ан":"nora_an","purpleslime":"purpleslime","эйв":"yumashevamadina","вадим николаев":"v_nikolaev","сметанкин дмитрий":"rdiclic","дин констаповски":"konstapowski","nick fried":"korneeva_ksyu","stigma abyss":"stigma_abyss","денис лытарь":"royalhell","арис вега":"stepanisenkoekaterina","люми":"neurolumi","архипов иван геннадьевич":"superkot12071982","ricardous":"richard60","тим бурн":"timburn","михаил отравин":"hastwar","константин морозов":"konstantinmorozov3","anira saif":"u139anira","anna viaro":"viaro","cyan":"lucky_cyan","мэри кин":"weatherman700","некто спит":"sarvaroff92","шиза":"dmitrijbaranov200","владимир иванов":"woodelf","олег скримин":"olegskrimin","игра мирами":"linaglazneva","алена корф":"alena_korf","gwinn":"gwinnark","limonad":"limonad","al":"bav9905890","кобельник александр эдгарович":"istinazakonymirozdaniya","fkyual":"slojnoigorvolobuev","случайный странник":"master_opal","княз":"knyazik","сергей лисовой":"dns_logo","андрей мохов":"andymokhov","ёлка":"kochurova_vi","миноваев фарид":"pav45","пророк26":"p2626","ban":"anatoliybn1","факел":"fakel21","александр василевский":"vasilevszarevo","рене леблан":"ele563","ваня котик":"strophe23","виликиан":"yann2011","nikki milano":"nikki_milano","робинбобин":"robinbobin797","lavi":"kurokidean","кристина вайс":"waiss","ксения родионова":"thedeadone1188","палка-копалка":"palka_kopalka27","олександр богданов":"bogdanov_xander","dr.sigma":"qpdb69mw","кай серов":"kayseverov","петлявин":"celevgen009","агни канова":"nica_68_90"};
+const GREETING_PROFILE_SLUGS = {"vitya pupkin":"vitya_pupkin","koks19":"koks19","максим коробов":"brianrocsoe","илья узун":"id29865244","марк чернов":"mark_iv","кочетков василий":"koochur61vlad","старый муму":"dimalogvinenko","llywellyn":"llywellyn","даша матвеева":"da6a_mat","тетяна воробець":"vorobectetana47","мария котляр":"id3658744","кристалл клиссен":"klissen","лена лист":"lenalist","алина буква":"chuzzlya","анна де росс":"annadeross_ra","набирающий популярность":"subscribe","филин железяка":"eon7777","корвин винтермор":"wintermor","landnessidh":"landnessidh","виктория роа":"vroa","shampaniero_j":"shampanierick","солярис":"solyris","книжное измерение":"liyamfantasy1980","андрей желябов":"vdcore","ржавый кот":"rzhavyikot","катя нуар":"katyanuar","дэйрит":"vinogradovaz","нора ан":"nora_an","purpleslime":"purpleslime","эйв":"yumashevamadina","вадим николаев":"v_nikolaev","сметанкин дмитрий":"rdiclic","дин констаповски":"konstapowski","nick fried":"korneeva_ksyu","stigma abyss":"stigma_abyss","денис лытарь":"royalhell","арис вега":"stepanisenkoekaterina","люми":"neurolumi","архипов иван геннадьевич":"superkot12071982","ricardous":"richard60","тим бурн":"timburn","михаил отравин":"hastwar","константин морозов":"konstantinmorozov3","anira saif":"u139anira","anna viaro":"viaro","cyan":"lucky_cyan","мэри кин":"weatherman700","некто спит":"sarvaroff92","шиза":"dmitrijbaranov200","владимир иванов":"woodelf","олег скримин":"olegskrimin","игра мирами":"linaglazneva","алена корф":"alena_korf","gwinn":"gwinnark","limonad":"limonad","al":"bav9905890","кобельник александр эдгарович":"istinazakonymirozdaniya","fkyual":"slojnoigorvolobuev","случайный странник":"master_opal","княз":"knyazik","сергей лисовой":"dns_logo","андрей мохов":"andymokhov","ёлка":"kochurova_vi","миноваев фарид":"pav45","пророк26":"p2626","ban":"anatoliybn1","факел":"fakel21","александр василевский":"vasilevszarevo","рене леблан":"ele563","ваня котик":"strophe23","виликиан":"yann2011","nikki milano":"nikki_milano","робинбобин":"robinbobin797","lavi":"kurokidean","кристина вайс":"waiss","ксения родионова":"thedeadone1188","палка-копалка":"palka_kopalka27","олександр богданов":"bogdanov_xander","dr.sigma":"qpdb69mw","кай северов":"kayseverov","петлявин":"celevgen009","а.перехожий":"alena_27_perekhozhiy","агни канова":"nica_68_90"};
 const SESSION_COOKIE = "bs_session";
 function getCookie(request,name){const c=request.headers.get("Cookie")||"";for(const p of c.split(";")){const i=p.indexOf("=");if(i>=0&&p.slice(0,i).trim()===name)return p.slice(i+1).trim();}return "";}
 function normalizeProfileSlug(value){let s=String(value||"").trim();if(!s)return "";if(s.startsWith("https://")||s.startsWith("http://")){try{s=new URL(s).pathname;}catch{return "";}}s=s.split("?")[0].split("#")[0];while(s.startsWith("/"))s=s.slice(1);while(s.endsWith("/"))s=s.slice(0,-1);const a=s.split("/").filter(Boolean);if(a.length)s=a[a.length-1];if(s.startsWith("@"))s=s.slice(1);return s.toLowerCase();}
@@ -455,6 +459,7 @@ export default {
     if (url.pathname === "/greeting") {
       const session=await getGreetingSession(request,env);
       if(!session||session.status!=="active") return json({error:"Authentication required"},401,headers);
+      const isOwner=Number(session.user_id)===1&&session.role==="admin"&&String(session.login||"").trim().toLowerCase()==="vitya-pupkin";
       const code=(url.searchParams.get("code")||"").replace(/[^a-z0-9]/gi,"").toUpperCase();
       if(!code) return json({redeemed:false},200,headers);
       if(code.length!==12) return json({error:"Invalid code"},400,headers);
@@ -462,20 +467,15 @@ export default {
       const hash=[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,"0")).join("");
       const greeting=GREETING_CODES[hash];
       if(!greeting) return json({error:"Invalid code"},404,headers);
-      const saved=await env.ACCOUNTS_DB.prepare("SELECT code_hash FROM greeting_redemptions WHERE user_id=? LIMIT 1").bind(session.user_id).first();
-      if(saved){
-        if(saved.code_hash!==hash) return json({error:"A different gift has already been redeemed for this account"},409,headers);
-        await env.ACCOUNTS_DB.prepare("INSERT INTO gift_open_events (code_hash,opened_by_user_id,opened_by_login) VALUES (?,?,?)").bind(hash,session.user_id,session.login||"").run();
-        return json(greeting,200,headers);
+      const recipientKey=String(greeting.name||"").trim().toLowerCase();
+      const expectedSlug=normalizeProfileSlug(GREETING_PROFILE_SLUGS[recipientKey]||"");
+      if(!isOwner){
+        const accountNickname=String(session.author_today_nickname||"").trim().toLowerCase();
+        const accountSlug=normalizeProfileSlug(session.author_today_user_id||"");
+        if(!expectedSlug||accountNickname!==recipientKey||accountSlug!==expectedSlug) return json({error:"Этот подарок предназначен другому аккаунту Author.Today"},403,headers);
       }
-      const expected=GREETING_PROFILE_SLUGS[String(greeting.name||"").trim().toLowerCase()];
-      const actual=normalizeProfileSlug(session.author_today_user_id||session.author_today_user_id_normalized);
-      const nickname=String(session.author_today_nickname||"").trim().toLowerCase();
-      if(!expected||actual!==expected||nickname!==String(greeting.name||"").trim().toLowerCase()) return json({error:"Profile details do not match this gift"},403,headers);
-      try{await env.ACCOUNTS_DB.prepare("INSERT INTO greeting_redemptions (user_id,code_hash,recipient_slug,redeemed_at) VALUES (?,?,?,?)").bind(session.user_id,hash,expected,new Date().toISOString()).run();}
-      catch(error){const existing=await env.ACCOUNTS_DB.prepare("SELECT code_hash FROM greeting_redemptions WHERE user_id=? LIMIT 1").bind(session.user_id).first();if(existing&&GREETING_CODES[existing.code_hash]){await env.ACCOUNTS_DB.prepare("INSERT INTO gift_open_events (code_hash,opened_by_user_id,opened_by_login) VALUES (?,?,?)").bind(existing.code_hash,session.user_id,session.login||"").run();return json(GREETING_CODES[existing.code_hash],200,headers);}return json({error:"This gift has already been redeemed"},409,headers);}
       await env.ACCOUNTS_DB.prepare("INSERT INTO gift_open_events (code_hash,opened_by_user_id,opened_by_login) VALUES (?,?,?)").bind(hash,session.user_id,session.login||"").run();
-      return json(greeting,200,headers);
+      return json({...greeting,profile_url:expectedSlug?"https://author.today/u/"+expectedSlug:""},200,headers);
     }
 
     const catalogMatch = url.pathname.match(/^\/audiobooks\/?$/);
